@@ -24,11 +24,11 @@ jobs:
       BASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
       PROJECT_REF: awatzrapqrteybgspqlq
       ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
-      OWNER_EMAIL: ${{ secrets.STAGING_OWNER_EMAIL }}
+      OWNER_EMAIL: r01609066610@gmail.com
       OWNER_PASSWORD: ${{ secrets.STAGING_OWNER_PASSWORD }}
-      ADMIN_EMAIL: ${{ secrets.STAGING_ADMIN_EMAIL }}
+      ADMIN_EMAIL: rakib12301111@gmail.com
       ADMIN_PASSWORD: ${{ secrets.STAGING_ADMIN_PASSWORD }}
-      MEMBER_EMAIL: ${{ secrets.STAGING_MEMBER_EMAIL }}
+      MEMBER_EMAIL: r94043908@gmail.com
       MEMBER_PASSWORD: ${{ secrets.STAGING_MEMBER_PASSWORD }}
       EXPECTED_OWNER_EMAIL: r01609066610@gmail.com
       EXPECTED_ADMIN_EMAIL: rakib12301111@gmail.com
