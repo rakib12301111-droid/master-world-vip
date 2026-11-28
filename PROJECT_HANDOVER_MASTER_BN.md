@@ -1080,3 +1080,22 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - Updated workflows: `.github/workflows/staging-auth-preflight-only.yml` and `.github/workflows/validate-staging-supabase.yml`. This is a configuration/code guard only; it does not change any Auth user or password.
 - PR/CI review pending. After merge, the narrow push trigger should automatically re-run read-only Auth preflight. Password login still requires correct `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD` and confirmed Owner email.
 - Do not ask for or paste passwords into chat. Update only the GitHub repository Actions Secrets if a password is missing/wrong.
+
+
+## ২৯ নভেম্বর ২০২৬ — Pinned-email Auth preflight runtime result (password credentials rejected)
+
+- PR #39 `Pin Staging Auth emails to confirmed Owner/Admin/Member identities` merged; merge commit `61dac1d6c32691487f9fb4bef134bfdedb5df679`.
+- Static Migration Safety check passed before merge.
+- The narrow push trigger automatically ran the read-only Auth preflight: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46174513652
+- Job `Verify confirmed Staging Owner, Admin and Member logins`, ID `141070074887`.
+- First validation step passed: Staging URL/project-ref binding and pinned Owner/Admin/Member emails match the confirmed identities. This proves the earlier mutable `STAGING_ADMIN_EMAIL` mismatch has been eliminated.
+- Password-grant step then attempted all three accounts. Logs safely report:
+  - Owner login rejected: account or Supabase Auth password rejected.
+  - Admin login rejected: account or Supabase Auth password rejected.
+  - Member login rejected: account or Supabase Auth password rejected.
+- No raw Auth response body, password, API key or token was printed. This result does not distinguish an incorrect password from an account not existing in this Staging project; all three need their Staging Auth account/password confirmed. Email-not-confirmed was not the safe error category returned.
+- No DB migration, role change, Worker deployment/execution, payment, payout, Production change or scheduler action occurred. Auth preflight is read-only.
+- Next required action: set/reset the password for each of the three existing Staging Supabase Auth users using Supabase Auth account recovery/admin process; then update GitHub Actions secrets `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD` with those Staging Auth passwords. Never paste passwords into chat. Do not use Gmail passwords unless intentionally identical to the Supabase Auth password.
+- After the secrets are corrected, rerun `MASTER WORLD VIP — Staging Auth Preflight Only`. Continue only when all three exact email/UID/confirmed-account checks PASS.
+- Real revenue status remains NOT LIVE: current worker only runs read-only checks/local text/JSON/CSV processing; payment integration is Facebook Setup-specific and sandbox by default; no verified live customer Work & Earn orders, settled revenue, member payout or Owner profit are evidenced. Do not activate financial Worker or 24/7 scheduler before verified provider settlement, customer contracts/orders, refund reserves, and end-to-end tests.
+- Production migration remains gated by exact approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS`; no such approval was given.
