@@ -74,6 +74,7 @@ jobs:
           create table if not exists auth.users (
             id uuid primary key default gen_random_uuid(),
             email text unique,
+            email_confirmed_at timestamptz,
             phone text,
             phone_confirmed_at timestamptz,
             confirmed_at timestamptz,
@@ -83,6 +84,7 @@ jobs:
             created_at timestamptz not null default now(),
             updated_at timestamptz not null default now()
           );
+          alter table auth.users add column if not exists email_confirmed_at timestamptz;
           alter table auth.users add column if not exists phone text;
           alter table auth.users add column if not exists phone_confirmed_at timestamptz;
           alter table auth.users add column if not exists confirmed_at timestamptz;
@@ -113,6 +115,7 @@ jobs:
           create table auth.users (
             id uuid primary key default gen_random_uuid(),
             email text unique,
+            email_confirmed_at timestamptz,
             phone text,
             phone_confirmed_at timestamptz,
             confirmed_at timestamptz,
