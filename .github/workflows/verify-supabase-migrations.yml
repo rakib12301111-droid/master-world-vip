@@ -6,6 +6,7 @@ on:
       - "supabase/migrations/**"
       - "scripts/verify-staging-worker-safety.py"
       - ".github/workflows/validate-staging-supabase.yml"
+      - ".github/workflows/staging-auth-preflight-only.yml"
       - "supabase/functions/project-automation-worker/index.ts"
       - "supabase/functions/stage-server-code/index.ts"
       - "supabase/audits/**"

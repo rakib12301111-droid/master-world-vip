@@ -1022,3 +1022,20 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - Live Staging Auth acceptance এখনো **pending**: workflow manual-only; Owner email confirmation এবং তিনটি Supabase Auth password-grant login বাস্তবভাবে সফল হওয়ার প্রমাণ প্রয়োজন। GitHub Secrets values assistant পড়েনি/বদলায়নি।
 - Staging backup + isolated restore Run `46172616466` আগেই সফল; এই পরিবর্তনে সেটি পুনরায় চালানো হয়নি।
 - Production migration, payment, Worker execution এবং 24/7 scheduler চালু করা হয়নি। Production migration-এর পৃথক exact approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS` বাধ্যতামূলক।
+
+
+## ২৯ নভেম্বর ২০২৬ — Read-only Staging Auth preflight workflow প্রস্তুত (PR review pending)
+
+- নতুন manual-only workflow: `.github/workflows/staging-auth-preflight-only.yml`.
+- উদ্দেশ্য: Staging database migration/role assignment/Worker deployment-এর আগে Owner, Admin ও Member-এর password-grant login, exact email, exact expected Auth UID এবং email confirmation timestamp যাচাই করা।
+- Expected identity:
+  - Owner: `r01609066610@gmail.com` / `2e6f748e-06f5-4ba4-9a4a-b4752dc6b182`
+  - Admin: `rakib12301111@gmail.com` / `d7b0f46e-9728-47b7-92e7-9a8de30e7efd`
+  - Member: `r94043908@gmail.com` / `e82dfcac-a59d-4d8d-890f-47f9c78a8d84`
+- Workflow শুধু Auth password-grant API ব্যবহার করে; database URL/access token/service-role key লাগে না। কোনো DB backup/migration, role change, Worker/AI function deployment, payment বা Production operation করে না। Response body/token/password log-এ প্রকাশ করে না; temporary response files মুছে ফেলে।
+- Required existing GitHub Actions secrets: `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STAGING_OWNER_EMAIL/PASSWORD`, `STAGING_ADMIN_EMAIL/PASSWORD`, `STAGING_MEMBER_EMAIL/PASSWORD`.
+- Email/password secrets-এর values এই কাজের সময় পড়া বা পরিবর্তন করা হয়নি। Gmail password নয়, প্রতিটি Staging Supabase Auth account-এর নিজস্ব password ব্যবহার করতে হবে।
+- Change commit: `c4ebf9c5de63c84feba9975701d5529c2f3d0768`, branch `staging-auth-preflight-only-20261129`. PR review/CI pending; main-এ merged বা live-tested বলা যাবে না।
+- **Blocking external action:** Owner account-এর Staging Auth email confirmed হতে হবে এবং তিনটি Auth password সঠিক GitHub Secrets-এ থাকতে হবে। Assistant GitHub secrets API-তে access পায় না এবং password reset/confirmation অনুমান করে করবে না।
+- PR merge/CI pass-এর পর GitHub Actions থেকে `MASTER WORLD VIP — Staging Auth Preflight Only` manually run করতে হবে। তিনটি PASS না পাওয়া পর্যন্ত full Staging migration/RBAC/Worker acceptance workflow চালানো যাবে না।
+- Production migration, payment, Worker execution এবং 24/7 scheduler বন্ধ থাকবে; Production migration-এর exact approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS` অপরিবর্তিত।
