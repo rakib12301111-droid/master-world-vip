@@ -47,3 +47,12 @@ Updated: 2026-11-27
 - Do not enable the scheduler or worker until the manual Staging workflow has passed encrypted backup/restore, migration preview/apply, three distinct Owner/Admin/Member Auth logins, role/RPC checks and Worker deployment.
 - The scheduled workflow invokes at most one worker cycle every five minutes. GitHub scheduled Actions are best-effort and may be delayed; this is a Staging canary, **not a guaranteed production-grade 24/7 service**. A dedicated reliable scheduler/worker service and monitoring are still required before production claims.
 - The workflow never prints the service-role secret or worker task/result payload. Payment/deposit/withdrawal/payout remain disabled.
+
+
+## ২৮ নভেম্বর ২০২৬ — বর্তমান Staging test identity mapping
+
+- `STAGING_OWNER_EMAIL` → `r01609066610@gmail.com`
+- `STAGING_ADMIN_EMAIL` → `rakib12301111@gmail.com`
+- `STAGING_MEMBER_EMAIL` → `r94043908@gmail.com`
+
+প্রতিটি account-এর জন্য নিজস্ব `STAGING_*_PASSWORD` Secret-এ সংশ্লিষ্ট Supabase Auth password রাখতে হবে। তিনটি account আলাদা এবং email-confirmed/password-login-ready না হলে workflow-এর Auth preflight ব্যর্থ হওয়াই সঠিক নিরাপত্তা আচরণ। এই নথি Secret values পরিবর্তন করে না এবং mapping একাই account confirmation বা successful login প্রমাণ করে না।
