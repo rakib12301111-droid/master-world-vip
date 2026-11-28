@@ -896,12 +896,12 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 The project owner supplied the following three distinct Supabase Staging Auth user IDs and requested that the project records be updated and checked. This section records the supplied mapping in the order provided, cross-checking the two existing IDs against Section 43:
 
 - Owner — `r01609066610@gmail.com` — UID `2e6f748e-06f5-4ba4-9a4a-b4752dc6b182` (new Owner account; replaces the obsolete Owner identity recorded in Section 43 for current Staging bootstrap purposes).
-- Admin — `r94043908@gmail.com` — UID `e82dfcac-a59d-4d8d-890f-47f9c78a8d84` (matches the Admin UID previously audited in Section 43).
-- Member — `rakib12301111@gmail.com` — UID `d7b0f46e-9728-47b7-92e7-9a8de30e7efd` (matches the Member UID previously audited in Section 43).
+- Admin — `rakib12301111@gmail.com` — UID `d7b0f46e-9728-47b7-92e7-9a8de30e7efd` (confirmed by the project owner; matches the Admin mapping proposed in PR #34).
+- Member — `r94043908@gmail.com` — UID `e82dfcac-a59d-4d8d-890f-47f9c78a8d84` (confirmed by the project owner; matches the Member mapping proposed in PR #34).
 
 Verification boundaries:
 - The Owner UID and email were supplied by the project owner in chat and match the Supabase User Details they shared; the detail panel previously showed no Confirmed timestamp at the time of the earlier screenshot. A later sign-in timestamp was shared, but it does not independently prove email confirmation or successful password-grant login.
-- The Admin and Member UIDs match the prior read-only Staging Auth audit in Section 43.
+- The Admin and Member email/UID assignments are explicitly confirmed by the project owner in chat; Section 43's earlier role labels were reversed and must not be treated as authoritative.
 - This is a documentation reconciliation only. It does not change Supabase Auth users, assign database roles, read or modify GitHub secret values, reset passwords, run Actions, apply migrations, or activate Production, payments, workers, or schedulers.
-- PR #34's proposed Admin/Member email mapping conflicts with the previously audited mapping recorded in Section 43. Do not merge that PR until the Admin/Member mapping is reconciled with these owner-supplied IDs.
+- PR #34's proposed Admin/Member email mapping matches the project owner's explicit confirmation. Its identity mapping is reconciled; PR #34 still requires normal code review and Staging validation before merge/apply.
 - Remaining required check: confirm the Owner email status in Supabase User Details, set/reset the Owner Supabase Auth password through Supabase's supported recovery flow, update GitHub Actions secret `STAGING_OWNER_PASSWORD` without disclosing it, then run the Staging Auth preflight and confirm all three distinct users pass. Gmail and Supabase Auth passwords may differ.
