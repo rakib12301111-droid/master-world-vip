@@ -9,6 +9,7 @@ on:
       - 'supabase/tests/project-automation-kill-switch-runtime.sql'
       - 'supabase/tests/revenue-order-to-member-settlement-runtime.sql'
       - 'scripts/verify-plan-customer-order-gates.py'
+      - 'supabase/tests/owner-admin-member-rbac-runtime.sql'
       - '.github/workflows/validate-migrations-disposable.yml'
   push:
     branches: [main, planning/4000-automated-project-economy]
@@ -18,6 +19,7 @@ on:
       - 'supabase/tests/project-automation-kill-switch-runtime.sql'
       - 'supabase/tests/revenue-order-to-member-settlement-runtime.sql'
       - 'scripts/verify-plan-customer-order-gates.py'
+      - 'supabase/tests/owner-admin-member-rbac-runtime.sql'
 
 permissions:
   contents: read
@@ -250,4 +252,12 @@ jobs:
           python scripts/verify-plan-customer-order-gates.py
           for database_url in "$TEST_DB_URL" "$LEGACY_DB_URL"; do
             psql "$database_url" -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue-order-to-member-settlement-runtime.sql
+          done
+
+      - name: Verify Owner/Admin/Member role boundaries on both disposable databases
+        run: |
+          set -euo pipefail
+          export PGSSLMODE=disable
+          for database_url in "$TEST_DB_URL" "$LEGACY_DB_URL"; do
+            psql "$database_url" -X -v ON_ERROR_STOP=1 -f supabase/tests/owner-admin-member-rbac-runtime.sql
           done
