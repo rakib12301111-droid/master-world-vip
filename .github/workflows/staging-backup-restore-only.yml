@@ -64,8 +64,7 @@ jobs:
           done
           docker logs mwvip-staging-restore-db || true
           exit 1
-      - name: Create encrypted Staging backup
-        id: backup
+      - name: Parse Staging connection variables for following step
         shell: bash
         run: |
           set -euo pipefail
@@ -77,10 +76,16 @@ jobs:
           for k,v in vals.items():
               if not v: raise SystemExit("::error::Incomplete Staging connection URI")
               if k=="PGPASSWORD": print(f"::add-mask::{v}")
-              os.environ[k]=v
           with open(os.environ["GITHUB_ENV"],"a") as f:
-              for k,v in vals.items(): f.write(f"{k}={v}\n")
+              for k,v in vals.items():
+                  f.write(f"{k}<<MWVIP_ENV_EOF\n{v}\nMWVIP_ENV_EOF\n")
           PY
+      - name: Create encrypted Staging backup
+        id: backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PGHOST" && test -n "$PGPASSWORD"
           mkdir -p backup
           docker run --rm --network host \
             --env PGHOST --env PGPORT --env PGDATABASE --env PGUSER --env PGPASSWORD --env PGSSLMODE \
