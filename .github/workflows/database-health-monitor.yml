@@ -65,8 +65,29 @@ jobs:
                 WHERE table_schema='public' AND table_type='BASE TABLE';
               SELECT count(*) AS invalid_or_not_ready_indexes
                 FROM pg_index WHERE NOT indisvalid OR NOT indisready;
+              SELECT current_database() AS database_name,
+                     current_user AS connected_database_role,
+                     split_part(current_user, '.', 2) AS pooler_project_ref;
               SELECT count(*) AS unvalidated_constraints
                 FROM pg_constraint WHERE NOT convalidated;
+              SELECT n.nspname AS schema_name,
+                     c.relname AS table_name,
+                     con.conname AS constraint_name,
+                     CASE con.contype
+                       WHEN 'c' THEN 'CHECK'
+                       WHEN 'f' THEN 'FOREIGN KEY'
+                       WHEN 'p' THEN 'PRIMARY KEY'
+                       WHEN 'u' THEN 'UNIQUE'
+                       WHEN 'x' THEN 'EXCLUSION'
+                       ELSE con.contype::text
+                     END AS constraint_type,
+                     pg_get_constraintdef(con.oid, true) AS definition,
+                     con.convalidated AS validated
+                FROM pg_constraint con
+                JOIN pg_class c ON c.oid=con.conrelid
+                JOIN pg_namespace n ON n.oid=c.relnamespace
+                WHERE NOT con.convalidated
+                ORDER BY n.nspname, c.relname, con.conname;
               SELECT (to_regclass('supabase_migrations.schema_migrations') IS NOT NULL)
                 AS migration_history_table_present;
               COMMIT;"
@@ -78,6 +99,9 @@ jobs:
           set -euo pipefail
           INVALID_INDEXES="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_index WHERE NOT indisvalid OR NOT indisready;")"
           UNVALIDATED_CONSTRAINTS="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_constraint WHERE NOT convalidated;")"
+          if [ "$UNVALIDATED_CONSTRAINTS" -gt 0 ]; then
+            echo "::error::Found $UNVALIDATED_CONSTRAINTS unvalidated constraint(s). See exact schema/table/name/type/definition in the read-only health artifact. No constraint was altered."
+          fi
           HISTORY_PRESENT="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT (to_regclass('supabase_migrations.schema_migrations') IS NOT NULL)::int;")"
           if [ "$INVALID_INDEXES" -gt 0 ] || [ "$UNVALIDATED_CONSTRAINTS" -gt 0 ] || [ "$HISTORY_PRESENT" != "1" ]; then
             echo "::error::Database health gate failed. See the read-only report artifact."
