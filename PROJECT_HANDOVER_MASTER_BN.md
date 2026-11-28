@@ -922,3 +922,15 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - Staging-এ RBAC/RPC integration এবং real Worker cycle এখনও যাচাই করা হয়নি।
 - GitHub Pages-এর main-branch deploy সফল হয়েছে, কিন্তু এই PR branch-এর পরিবর্তন main-এ merge/deploy হয়নি।
 - Production migration, live payment collection/payout, worker ও 24/7 scheduler **বন্ধ** থাকবে যতক্ষণ না Staging gate ও পৃথক Production approval পূরণ হয়।
+
+
+## 28 নভেম্বর ২০২৬ — PR #34 Merge ও Pages প্রকাশনা
+
+- PR #34 সফলভাবে Squash Merge হয়েছে: [PR #34](https://github.com/rakib12301111-droid/master-world-vip/pull/34)
+- Merge commit: `bb2c26edbff8572f08f7f64fb5fdd71ca761d776`.
+- GitHub Pages deployment run #46170650713: **success**; published website content, Update Center audit link, manifest ও PWA cache verification সফল। [Deployment run](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46170650713)
+- Main branch post-merge disposable migration validation #46170650762 এবং read-only database audit #46170650850 যাচাই চলমান/ফলাফলের অপেক্ষায় ছিল এই নোট লেখার সময়।
+- Main branch DB Safety Pipeline #46170650749: Production Session Pooler URI এবং প্রয়োজনীয় backup secret validation সফল; encrypted Production logical backup তৈরি হচ্ছিল। এই run **Staging backup নয়** এবং এর restore/dry-run ধাপ শেষ না হওয়া পর্যন্ত ফলাফল pending। [DB Safety Pipeline](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46170650749)
+- Staging acceptance workflow `.github/workflows/validate-staging-supabase.yml` এখনও manual-only। এটি প্রথমে Staging backup+isolated restore করে, এরপর তিনটি Auth password-grant login preflight পাস না করলে Staging migration preview/apply-তে যায় না। Owner-এর `STAGING_OWNER_PASSWORD` secret সঠিকভাবে সেট না হওয়া পর্যন্ত এই workflow নিরাপদে সম্পূর্ণ করা যাবে না।
+- Supabase Staging/Production প্রকল্পের MCP read permission এই session-এ পাওয়া যায়নি; তাই Auth/RBAC live state সরাসরি Supabase connector দিয়ে যাচাই করা হয়নি।
+- Production migration, live payment, Production Worker এবং 24/7 scheduler এখনো চালু করা হয়নি। Staging Auth/RBAC ও Worker acceptance এবং পৃথক Production safety/approval gate বাধ্যতামূলক।
