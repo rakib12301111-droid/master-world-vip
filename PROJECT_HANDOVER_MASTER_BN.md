@@ -989,3 +989,21 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - Warning only: GitHub reports Node.js 20 deprecation for `actions/checkout@v4` and `actions/upload-artifact@v4`, forced onto Node.js 24. This did not fail the run and is not the backup/restore root cause.
 - Status: **Staging encrypted backup creation + isolated restore + evidence upload verified successful.** The previous Run #1 failure was fixed by correcting the generated env-file newline and Bash Docker command continuations.
 - Scope: This is a Staging backup/restore test, not Production migration or live-system activation. No Production migration, Auth password reset, payment, worker, or scheduler was executed.
+
+
+## ২৮ নভেম্বর ২০২৬ — Staging Auth identity guard প্রস্তুত (PR review pending)
+
+- বর্তমান Owner-confirmed Staging identity mapping-কে authoritative ধরা হবে; পুরোনো Section 43-এ থাকা আগের Owner/Admin/Member email ও UID mapping **superseded / আর ব্যবহারযোগ্য নয়**:
+  - Owner: `r01609066610@gmail.com` — UID `2e6f748e-06f5-4ba4-9a4a-b4752dc6b182`
+  - Admin: `rakib12301111@gmail.com` — UID `d7b0f46e-9728-47b7-92e7-9a8de30e7efd`
+  - Member: `r94043908@gmail.com` — UID `e82dfcac-a59d-4d8d-890f-47f9c78a8d84`
+- `.github/workflows/validate-staging-supabase.yml`-এ নিরাপত্তা guard যোগ করা হয়েছে:
+  1. Auth preflight-এ GitHub email Secrets তিনটি Owner-confirmed email-এর সঙ্গে exact match না করলে workflow থামবে—কোনো migration হবে না।
+  2. Password-grant login-এর JWT থেকে পাওয়া তিনটি `sub` UID প্রত্যাশিত UID-এর সঙ্গে না মিললে Owner RPC দিয়ে Admin/Member role assignment হবে না।
+  3. Existing three-account distinctness এবং Owner/Admin/Member role RPC checks বহাল আছে।
+- Change commit on review branch: `802fa7898dcd7d0f016b4319a61fe6212c520c1c`.
+- Branch: `staging-auth-identity-guard-20261128`. Pull request review/CI এখনো pending; main-এ merge হয়েছে বলা যাবে না।
+- এই পরিবর্তন GitHub Secrets-এর কোনো value পড়েনি বা বদলায়নি। কোনো password reset, Auth confirmation, Staging migration, Production migration, payment, Worker বা scheduler action করা হয়নি।
+- **বর্তমান বাধা:** Owner account-এর email confirmation এবং তিনটি `STAGING_*_PASSWORD` Secret-এর সঠিক Supabase Auth password দিয়ে login সফল হওয়া এখনো বাস্তব run-এ প্রমাণিত নয়। Gmail password Supabase Auth password-এর বিকল্প নয়।
+- আগের Staging encrypted backup + isolated restore Run `46172616466` সফল; সেটি আলাদাভাবে verified এবং পুনরায় চালানোর প্রয়োজন নেই।
+- পরবর্তী নিরাপদ ধাপ: PR review/merge-এর পর Owner নিশ্চিতকরণ ও তিনটি Auth password Secrets সঠিক করে Staging-only workflow manual dispatch; তারপর তিনটি login, exact UID, role RPC এবং Admin-only RPC authorization evidence পরীক্ষা। Production migration-এর জন্য পৃথক exact approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS` অপরিবর্তিতভাবে আবশ্যক।
