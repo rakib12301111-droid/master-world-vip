@@ -890,3 +890,35 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - No password reset, role assignment, migration preview/apply, backup run, Edge Function deployment, worker/scheduler activation, Production change, or payment action was performed in this audit.
 - Next safe steps: Owner clicks the newly sent confirmation link; verify all three Staging Actions email/password secrets match their respective Supabase Auth credentials; then the repository owner manually dispatches the Staging-only workflow and checks encrypted backup + isolated restore, three logins/distinct UIDs, migration preview/apply, RBAC/RPC checks and function deployment. The GitHub Actions connector available in this session has no workflow-dispatch action, so no dispatch is claimed.
 - Keep the worker scheduler disabled until Staging acceptance passes. Production migrations still require the exact separate approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
+
+
+## ২৫. ২৮ নভেম্বর ২০২৬ — সর্বশেষ Owner/Admin/Member mapping সংশোধন (প্রস্তুতি; Auth/Secrets এখনো আলাদাভাবে যাচাইযোগ্য)
+
+ব্যবহারকারীর সর্বশেষ নির্দেশনা অনুযায়ী আগের role mapping supersede করে নিচের mapping নির্ধারণ করা হয়েছে:
+- **OWNER:** `r01609066610@gmail.com` — নতুন যোগ করা Supabase Auth account; email confirmation এবং password login সফল হয়েছে—এমন প্রমাণ এখনো নেই।
+- **OWNER UID:** `2e6f748e-06f5-4ba4-9a4a-b4752dc6b182` — owner-supplied Staging Auth UID.
+- **ADMIN UID:** `d7b0f46e-9728-47b7-92e7-9a8de30e7efd` — owner-confirmed UID for `rakib12301111@gmail.com`.
+- **MEMBER UID:** `e82dfcac-a59d-4d8d-890f-47f9c78a8d84` — owner-confirmed UID for `r94043908@gmail.com`.
+- **ADMIN:** `rakib12301111@gmail.com` — ব্যবহারকারী স্পষ্টভাবে Admin হিসেবে নির্ধারণ করেছেন।
+- **MEMBER:** `r94043908@gmail.com` — তিনটি পৃথক Staging test identity বজায় রাখার জন্য Member হিসেবে নির্ধারিত।
+
+সংশোধিত RBAC migration Owner bootstrap-এ কেবল এই Owner email এবং `email_confirmed_at IS NOT NULL` থাকা Auth user-কে Owner করে। অনিশ্চিত/অপরিবর্তিত পুরোনো mapping প্রয়োগ করা যাবে না। GitHub Actions-এর `STAGING_OWNER_EMAIL`, `STAGING_ADMIN_EMAIL`, `STAGING_MEMBER_EMAIL` এবং সংশ্লিষ্ট password Secrets এখনো GitHub Settings-এ আলাদাভাবে যাচাই/আপডেট করতে হবে; assistant secret values পড়েনি বা পরিবর্তন করেনি। তিনটি account-এর password login, unique UID ও role RPC যাচাই না হওয়া পর্যন্ত Staging workflow migration/apply ধাপে এগোবে না।
+
+**নিরাপত্তা অবস্থা:** এই পরিবর্তন Production database-এ প্রয়োগ করা হয়নি; কোনো Production migration, payment, worker বা scheduler চালু করা হয়নি। Auto Work এখনো live নয়। পরবর্তী নিরাপদ ধাপ হলো GitHub Actions Secrets-এ তিনটি exact email/password মিলিয়ে, Owner email confirmation নিশ্চিত করে Staging-only manual preflight চালানো।
+
+
+## 28 নভেম্বর ২০২৬ — Migration fixture correction ও পুনঃপরীক্ষা
+
+- Commit: `43ddaa6f85e0dc270c1ee15bddea819e6b13f423`
+- পরিবর্তন: `.github/workflows/validate-migrations-disposable.yml`-এর fresh ও legacy disposable `auth.users` fixture-এ `email_confirmed_at timestamptz` যোগ করা হয়েছে। এটি test fixture-এর অসম্পূর্ণ schema সংশোধন; Production schema বা Auth data পরিবর্তন করে না।
+- Disposable migration validation Run #46170433271: **success** — fresh এবং audited legacy-shape disposable database-এ সব migration apply, expected objects, worker kill-switch/handler allowlist এবং synthetic order-to-member settlement test সফল। [Run](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46170433271)
+- Auto Work Static Safety Run #46170433224: **success**. [Run](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46170433224)
+- Supabase migration safety Run #46170433190: **success**. [Run](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46170433190)
+- আগের Run #46170018866-এর failure fixture-এ `email_confirmed_at` অনুপস্থিত থাকার কারণে হয়েছিল; সংশোধনের পর নতুন Run সব ধাপ পাস করেছে।
+
+### এখনও লাইভের আগে বাধ্যতামূলক
+- Staging Supabase-এর বাস্তব encrypted backup এবং আলাদা restore verification এখনও প্রমাণিত নয়; আগের isolated PostgreSQL backup/restore test বাস্তব Supabase restore-এর বিকল্প নয়।
+- Owner/Admin/Member-এর তিনটি Staging Auth password-grant login ও email confirmation status এখনও যাচাই করা হয়নি।
+- Staging-এ RBAC/RPC integration এবং real Worker cycle এখনও যাচাই করা হয়নি।
+- GitHub Pages-এর main-branch deploy সফল হয়েছে, কিন্তু এই PR branch-এর পরিবর্তন main-এ merge/deploy হয়নি।
+- Production migration, live payment collection/payout, worker ও 24/7 scheduler **বন্ধ** থাকবে যতক্ষণ না Staging gate ও পৃথক Production approval পূরণ হয়।
