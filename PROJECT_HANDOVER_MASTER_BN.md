@@ -1196,3 +1196,18 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - পরবর্তী পদক্ষেপ: GitHub Actions > `MASTER WORLD VIP — Staging Auth Password Recovery Email` > Run workflow থেকে Owner/Admin/Member account একে একে নির্বাচন করে চালান; সংশ্লিষ্ট mailbox-এ recovery email না এলে Staging Auth SMTP/redirect configuration যাচাই করুন। তারপর তিনটি password secret update করে `MASTER WORLD VIP — Staging Auth Preflight Only` চালান।
 - Database health monitor-এর পরবর্তী read-only artifact থেকে নির্দিষ্ট constraint শনাক্ত করুন। Constraint type/definition, সংশ্লিষ্ট table data এবং DB target নিশ্চিত না করে `VALIDATE CONSTRAINT`, `ALTER TABLE`, drop বা migration চালাবেন না।
 - Production migration approval gate `APPLY-MASTER-WORLD-VIP-MIGRATIONS` অপরিবর্তিত; এই আপডেট Production-এ কোনো পরিবর্তন করেনি।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Member Staging Auth recovery HTTP 429 ও সংশোধন
+
+- User-provided log corresponds to Member recovery workflow Run ID `46184491718`: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46184491718. Selected account `member`; Staging Auth returned HTTP 429; response body was intentionally not printed, so exact internal error code (`over_email_send_rate_limit` vs `over_request_rate_limit`) is not proven from this run alone.
+- Owner recovery request Run ID `46184332875` completed successfully; job log shows `ACCOUNT: owner` and endpoint accepted request: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46184332875.
+- Admin recovery request Run ID `46184425586` completed successfully; job log shows `ACCOUNT: admin` and endpoint accepted request: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46184425586.
+- Supabase official documentation states the built-in hosted email provider sends at most 2 Auth emails per hour across the project while Confirm email is enabled; it only sends to organization team-member addresses. HTTP 429 can also represent IP request rate limiting. Thus the project email quota is the leading explanation after two accepted recovery requests, but exact 429 code from the Member run remains unverified. Custom SMTP/Send Email hook is required for arbitrary recipient delivery/higher email quota.
+- Recovery workflow updated on `main` to parse the non-secret Supabase error code from the response locally and provide distinct guidance for `over_email_send_rate_limit` and `over_request_rate_limit`; response body is never printed. It does not automatically retry or send duplicate email requests. The response temp file is cleaned with an EXIT trap.
+- Workflow update commit: `7cbcecc2818d16291d60047ef6445471f21dde86`.
+- No password reset or change was performed. A successful recovery request means Auth accepted the request; it does not prove email delivery or password update. Member login remains unverified until the user completes the recovery link, updates `STAGING_MEMBER_PASSWORD`, and the Staging Auth preflight passes.
+- Next safe action: do not rerun Member recovery repeatedly. Wait at least 60 minutes from the last accepted Auth email and try once only if using an authorized recipient; if Member address is not an organization team-member address, configure custom SMTP first. The built-in service may still refuse the Member address even after quota resets.
+- No Staging/Production database, Auth user/role, Worker, payment or migration was changed. Production remains untouched.
