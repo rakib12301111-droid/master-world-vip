@@ -1177,3 +1177,22 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 3. Run real Staging RPC permission tests for the three authenticated identities; synthetic RBAC test does not replace this.
 4. Obtain official payment-provider sandbox access before provider integration tests.
 5. Extend Worker only with reviewed task-specific handlers, customer scope, budget, idempotency, audit and acceptance evidence. Keep Production stopped.
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Staging Auth recovery ও constraint diagnostics আপডেট
+
+- PR #41 `Diagnose Staging Auth recovery and identify unvalidated database constraints` squash-merge হয়েছে।
+- Merge commit: `46873760ba939b027c6ec43ab01c04dc892a7252`
+- PR: https://github.com/rakib12301111-droid/master-world-vip/pull/41
+- Static migration-safety workflow Run #502 সফল: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46184022248
+- নতুন workflow `.github/workflows/staging-auth-password-recovery.yml` যোগ হয়েছে। এটি কেবল fixed Staging project ref `awatzrapqrteybgspqlq`-এ Owner/Admin/Member-এর মধ্যে নির্বাচিত account-এর recovery email পাঠানোর manual workflow। এটি password নিজে সেট করে না; mailbox-এর recovery link ব্যবহার করে account holder নতুন password সেট করবেন, তারপর matching `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD` GitHub Actions secret update করতে হবে।
+- Recovery workflow-এর প্রয়োজনীয় GitHub secrets: `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`; এই secret values assistant পড়েনি এবং উপস্থিতি যাচাই হয়নি। GitHub Actions-এ workflow dispatch সফল না হওয়া পর্যন্ত recovery email পাঠানো হয়েছে দাবি করা যাবে না।
+- `.github/workflows/database-health-monitor.yml`-এর read-only report এখন unvalidated constraint-এর schema/table/name/type/definition এবং DB identity metadata সংগ্রহ করবে। এটি constraint alter/validate/drop করে না।
+- পূর্ববর্তী health run #2 (`46182471824`) একটি unvalidated constraint পেয়ে failed হয়েছিল; artifact `master-world-vip-db-health-46182471824`-এ আগের সংক্ষিপ্ত রিপোর্ট আছে। নির্দিষ্ট constraint-এর নাম এখনো উদ্ধার/যাচাই হয়নি।
+- Supabase connector-এর মাধ্যমে Staging project `awatzrapqrteybgspqlq`-এ সরাসরি read-only query করার চেষ্টা permission denied হয়েছে; তাই assistant সরাসরি Auth users/password reset বা constraint query করতে পারেনি।
+- কোনো password reset, recovery email send, Auth user/role change, SQL/constraint change, migration, Worker, payment বা Production action সম্পাদিত হয়নি।
+- পরবর্তী পদক্ষেপ: GitHub Actions > `MASTER WORLD VIP — Staging Auth Password Recovery Email` > Run workflow থেকে Owner/Admin/Member account একে একে নির্বাচন করে চালান; সংশ্লিষ্ট mailbox-এ recovery email না এলে Staging Auth SMTP/redirect configuration যাচাই করুন। তারপর তিনটি password secret update করে `MASTER WORLD VIP — Staging Auth Preflight Only` চালান।
+- Database health monitor-এর পরবর্তী read-only artifact থেকে নির্দিষ্ট constraint শনাক্ত করুন। Constraint type/definition, সংশ্লিষ্ট table data এবং DB target নিশ্চিত না করে `VALIDATE CONSTRAINT`, `ALTER TABLE`, drop বা migration চালাবেন না।
+- Production migration approval gate `APPLY-MASTER-WORLD-VIP-MIGRATIONS` অপরিবর্তিত; এই আপডেট Production-এ কোনো পরিবর্তন করেনি।
