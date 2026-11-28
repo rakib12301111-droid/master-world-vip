@@ -79,14 +79,14 @@ jobs:
               if not v: raise SystemExit("::error::Incomplete Staging connection URI")
               if k=="PGPASSWORD": print(f"::add-mask::{v}", file=sys.stderr)
           with open(sys.argv[2],"w") as f:
-              for k,v in vals.items(): f.write(f"export {k}={shlex.quote(v)}\\n")
+              for k,v in vals.items(): f.write(f"export {k}={shlex.quote(v)}\n")
           PY
           source "$RUNNER_TEMP/pg.env"
           test -n "$PGHOST" && test -n "$PGPASSWORD"
           mkdir -p backup
-          docker run --rm --network host \\
-            --env PGHOST --env PGPORT --env PGDATABASE --env PGUSER --env PGPASSWORD --env PGSSLMODE \\
-            --volume "$PWD/backup:/backup" supabase/postgres:17.6.1.136 \\
+          docker run --rm --network host \
+            --env PGHOST --env PGPORT --env PGDATABASE --env PGUSER --env PGPASSWORD --env PGSSLMODE \
+            --volume "$PWD/backup:/backup" supabase/postgres:17.6.1.136 \
             pg_dump --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" --format=custom --no-owner --no-acl --file=/backup/staging.dump
           openssl enc -aes-256-cbc -pbkdf2 -salt -in backup/staging.dump -out backup/staging.dump.enc -pass env:BACKUP_PASSPHRASE
           rm -f backup/staging.dump
