@@ -1228,3 +1228,38 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - Custom SMTP চালু হওয়ার পরও workflow-এর HTTP 2xx শুধু recovery request accepted বোঝায়; email delivered বা password changed প্রমাণ করে না। Provider delivery log + Member mailbox + পরবর্তী Auth Preflight PASS প্রয়োজন।
 - পরবর্তী নির্দিষ্ট ধাপ: Staging Dashboard-এ Custom SMTP configure করে save/verify করুন; তারপর cooldown পার হলে Member recovery workflow একবার চালান। Recovery link দিয়ে Member password সেট হলে কেবল `STAGING_MEMBER_PASSWORD` secret update করে Staging Auth Preflight চালাতে হবে।
 - No Staging/Production Auth user/password/role, database schema, migration, Worker, payment বা Production resource changed. Production migration gate অপরিবর্তিত।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — দিনের কাজের সমাপ্তি ও পরবর্তী শুরুর স্থান
+
+### আজকের সম্পন্ন GitHub কাজ
+1. Staging Custom SMTP-এর জন্য বাংলা নির্দেশিকা তৈরি ও `docs/STAGING_CUSTOM_SMTP_SETUP_BN.md`-এ commit করা হয়েছে।
+   - Commit: `721981e4703a61d0534dae77528815a32fef232b`
+   - File: https://github.com/rakib12301111-droid/master-world-vip/blob/main/docs/STAGING_CUSTOM_SMTP_SETUP_BN.md
+2. Staging Auth recovery workflow-এ ৬০ মিনিটের cooldown guard যোগ করা হয়েছে, যাতে একই project-এর recovery email request ঘন ঘন পাঠিয়ে quota/rate limit আরও না বাড়ে।
+   - Commit: `29749ebf9122cf30977f0ace5a92ebfe6872b147`
+   - File: https://github.com/rakib12301111-droid/master-world-vip/blob/main/.github/workflows/staging-auth-password-recovery.yml
+   - গত ৬০ মিনিটে পূর্ববর্তী recovery workflow dispatch থাকলে নতুন request fail-closed হবে; response body/secret log করা হয় না; automatic retry নেই।
+3. এই কাজগুলোর সারাংশ, প্রমাণ, সীমাবদ্ধতা ও পরবর্তী পদক্ষেপ এই handover-এ সংরক্ষণ করা হলো।
+
+### আজ যা এখনো সম্পন্ন হয়নি
+- Supabase Dashboard-এর Staging project-এ Custom SMTP settings এখনো configure/save করা হয়নি।
+- SMTP provider account, verified sender/domain ও DNS SPF/DKIM (প্রয়োজনে DMARC) যাচাই এখনো বাকি।
+- Owner/Admin recovery workflow request accepted হলেও mailbox-এ email পৌঁছেছে—এমন delivery evidence নেই।
+- Member recovery-তে HTTP 429 হয়েছিল; response body ইচ্ছাকৃতভাবে প্রকাশ না করায় সুনির্দিষ্ট rate-limit error code প্রমাণিত নয়।
+- Member password recovery সম্পন্ন, GitHub secret `STAGING_MEMBER_PASSWORD` update, এবং তিন account-এর Auth preflight PASS—কোনোটিই এখনো প্রমাণিত নয়।
+- Custom SMTP-এর পর provider delivery log ও Member mailbox-এ email পাওয়া যাচাই না করে recovery সফল বলা যাবে না।
+- Production project/database-এ কোনো পরিবর্তন করা হয়নি; Production migration approval gate অপরিবর্তিত।
+
+### আগামীকাল এখান থেকে শুরু হবে — একমাত্র পরবর্তী কাজ
+1. প্রথমে Owner-এর কাছ থেকে নিশ্চিত করতে হবে: MASTER WORLD VIP-এর জন্য verified domain এবং SMTP provider account আছে কি না।
+2. থাকলে নিরাপদ Supabase Dashboard session-এ শুধু Staging project ref `awatzrapqrteybgspqlq` খুলে Custom SMTP configure করতে হবে। SMTP credentials চ্যাটে পাঠানো যাবে না; Owner Dashboard-এ নিজে secureভাবে প্রবেশ করাবেন।
+3. না থাকলে আগে একটি SMTP provider ও verified sending domain নির্বাচন/প্রস্তুত করতে হবে; কোনো account/domain কেনা বা পরিবর্তন Owner-এর অনুমতি ছাড়া নয়।
+4. SMTP save ও sender verification-এর পর rate limit এবং Auth Hooks যাচাই করে cooldown শেষ হলে Member recovery workflow একবার চালাতে হবে।
+5. Member mailbox-এ recovery link পাওয়া, password reset, `STAGING_MEMBER_PASSWORD` secret update এবং Staging Auth Preflight PASS—এই evidence না পাওয়া পর্যন্ত Auth কাজ সম্পন্ন হিসেবে চিহ্নিত হবে না।
+
+**পরবর্তী শুরু ফাইল:** এই `PROJECT_HANDOVER_MASTER_BN.md`  
+**পরবর্তী শুরু বিষয়:** Staging Custom SMTP setup → Member recovery → তিনটি Staging Auth login preflight।  
+**নিরাপত্তা:** কোনো password/token/SMTP credential এই ফাইলে বা chat-এ লেখা যাবে না। Production migration চালানো যাবে না।
