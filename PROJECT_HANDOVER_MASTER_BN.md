@@ -953,3 +953,18 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - Follow-up correction: removed cross-step `GITHUB_ENV` dependency for the backup connection values. The backup step now parses the Session Pooler URI, writes shell-quoted exports to a runner-temporary file, sources that file in the same Bash step, and only then invokes `pg_dump`. Password remains masked; no secret values are printed or changed.
 - The correction commit is newer than Run `46171127133`; that old run does not test the correction. The current GitHub Actions tool connection has no workflow-dispatch action, so no new run is claimed. Owner must manually dispatch the workflow on `main` and inspect its new Run ID.
 - Until a post-commit run completes encrypted backup, decryption, isolated restore, non-empty table verification and artifact upload, Staging backup/restore remains **pending**. No Auth password reset, Staging migration, Production migration, payment, Worker or scheduler activation was performed.
+
+
+## ২৮ নভেম্বর ২০২৬ — Staging backup Run #1-এর workflow source defect সংশোধন (runtime re-test pending)
+
+- Workflow: `.github/workflows/staging-backup-restore-only.yml`.
+- আগের main-branch source inspection-এ `Create encrypted Staging backup` ধাপে দুটি নির্দিষ্ট shell-generation defect পাওয়া গেছে:
+  1. Python runner temp env file-এ export লাইনের শেষে newline-এর বদলে literal `\\n` লেখা হচ্ছিল। ফলে `source "$RUNNER_TEMP/pg.env"`-এ প্রতিটি variable আলাদা shell line হিসেবে নির্ভরযোগ্যভাবে load হচ্ছিল না।
+  2. `docker run` command-এর তিনটি continuation line-এ একটির বদলে দুইটি backslash ছিল। Bash-এ এটি সঠিক line continuation নয় এবং backup command ভেঙে দিতে পারে।
+- এই দুটো source-level defect-ই backup creation ব্যর্থ হওয়ার প্রত্যক্ষ সম্ভাব্য কারণ; তাই প্রথমে secret/password পরিবর্তনের প্রয়োজন নেই। Run #1-এর পূর্ণ job log এই session-এ পাওয়া যায়নি, তাই runtime log-এ একই error message দেখা গেছে বলে দাবি করা হচ্ছে না।
+- সংশোধন: Python এখন প্রতিটি export-এর পরে প্রকৃত newline লেখে; Docker command continuation-এ প্রতিটি লাইনের শেষে একটি মাত্র backslash রাখা হয়েছে। Password masking, Staging project ref pinning, encryption এবং Production isolation অপরিবর্তিত।
+- Fix commit: `b8cf9739a9f35b964c0ac3bd2b5c82c44e6333c6`.
+- Workflow source: https://github.com/rakib12301111-droid/master-world-vip/blob/main/.github/workflows/staging-backup-restore-only.yml
+- **এখনো pending:** এই commit-এর পর নতুন manual run-এর বাস্তব ফলাফল। Encrypted backup, decrypt/isolated restore এবং artifact upload সফল না হওয়া পর্যন্ত Staging backup/restore verified বলা যাবে না।
+- Run #1-এর actual job log পাওয়া গেলে তার error line-এর সঙ্গে source diagnosis মিলিয়ে চূড়ান্ত runtime root cause নিশ্চিত করতে হবে। নতুন run-এর Run ID ছাড়া কোনো সফলতা দাবি করা যাবে না।
+- কোনো Supabase/GitHub secret, database password বা passphrase পড়া/পরিবর্তন করা হয়নি। কোনো Auth password reset, Staging/Production migration, payment, Worker বা scheduler চালু করা হয়নি।
