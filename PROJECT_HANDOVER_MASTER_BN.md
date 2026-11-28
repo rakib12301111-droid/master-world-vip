@@ -943,3 +943,13 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - User requested Staging backup/restore without resetting Owner Auth password. Added manual-only workflow `.github/workflows/staging-backup-restore-only.yml` (commit `e8ec0b3e8d0a311b41030d219c8f8ef35246692c`). It only backs up the configured Staging project and restores into an isolated empty database; it does not run Auth login, migrations, RBAC, Worker, or Payment. Requires `STAGING_SUPABASE_DB_URL` and `STAGING_BACKUP_ENCRYPTION_PASSPHRASE`; does not require Owner/Admin/Member passwords. Run manually from Actions > MASTER WORLD VIP — Staging Backup and Restore Only.
 - Staging Auth/RBAC still needs valid password-grant credentials for the three accounts. This separate acceptance step cannot be truthfully passed or bypassed without authenticating each account. Owner password reset is avoidable only if the existing correct Staging Auth password is already available and can be entered directly into the GitHub secret without sharing it in chat.
 - Production migration, live payment, Worker and 24/7 scheduler remain disabled pending Staging acceptance and explicit Production authorization.
+
+
+## ২৮ নভেম্বর ২০২৬ — Staging backup workflow environment-scope correction
+
+- Workflow file: `.github/workflows/staging-backup-restore-only.yml`.
+- Commit: `d5df35d0cec01dd7cb79b46675ace088abfc73d2`.
+- Root cause confirmed from failed Run `46171127133`: workflow attempt `2` ran at `2026-11-28T17:33:38Z` on older commit `0408b89e2da3338351de06b63e1da26a206bc2fb`. It ran the backup step that referenced `PGHOST` before the later-step environment export could take effect. The reported `PGHOST: unbound variable` is a workflow shell environment-scope bug, not evidence of an incorrect database password.
+- Follow-up correction: removed cross-step `GITHUB_ENV` dependency for the backup connection values. The backup step now parses the Session Pooler URI, writes shell-quoted exports to a runner-temporary file, sources that file in the same Bash step, and only then invokes `pg_dump`. Password remains masked; no secret values are printed or changed.
+- The correction commit is newer than Run `46171127133`; that old run does not test the correction. The current GitHub Actions tool connection has no workflow-dispatch action, so no new run is claimed. Owner must manually dispatch the workflow on `main` and inspect its new Run ID.
+- Until a post-commit run completes encrypted backup, decryption, isolated restore, non-empty table verification and artifact upload, Staging backup/restore remains **pending**. No Auth password reset, Staging migration, Production migration, payment, Worker or scheduler activation was performed.
