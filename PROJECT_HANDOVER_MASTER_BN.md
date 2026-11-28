@@ -1145,3 +1145,35 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 3. বর্তমান schema/RLS/required RPCs এবং Member Hub/Admin Center runtime errors যাচাই বাকি।
 4. Auto Work এখনও সীমিত read-only ও local text/JSON/CSV processing; live customer orders, settled revenue ও payouts প্রমাণিত নয়।
 5. Production migration apply করা হয়নি; explicit safety gate/approval ছাড়া apply করা যাবে না।
+
+
+---
+
+## 29 November 2026 — Staging Auth, RBAC and execution acceptance update
+
+### Staging Auth password preflight — FAILED (credentials need owner action)
+- Workflow Run #2: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46174513652
+- Pinned Staging project ref: `awatzrapqrteybgspqlq`; identity/email/UID mapping validation passed.
+- Password-grant login rejected all three Staging accounts with the Auth `invalid_credentials` family: Owner, Admin and Member.
+- The workflow did not expose any password or token. This does not establish whether each secret contains an outdated password or whether the corresponding Auth account password needs to be reset in that Staging project.
+- Required owner action: set `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, and `STAGING_MEMBER_PASSWORD` to the exact current Supabase Auth passwords for the three pinned Staging accounts, then rerun the read-only Auth preflight. Do not use Gmail passwords. Never put values in chat or this file.
+- No role mutation, migration, Worker deployment, payment, or Production action occurred.
+
+### New isolated RBAC acceptance test — PR #40
+- PR: https://github.com/rakib12301111-droid/master-world-vip/pull/40
+- Branch: `fix/staging-rbac-permission-acceptance`
+- Added `supabase/tests/owner-admin-member-rbac-runtime.sql` and wired it into `.github/workflows/validate-migrations-disposable.yml` for both fresh and audited legacy disposable databases.
+- Uses three synthetic `.invalid` identities and rolls back fixtures. Verifies Owner-only role grants/audit reads, Admin and Member denial of role escalation, immutable Owner role, and denial of direct role/audit table access and anonymous privileged RPC access.
+- PR is draft and must not be merged until its disposable validation run succeeds and code review is complete. No Staging/Production schema was changed.
+
+### Worker and customer/payment status — unchanged, evidence-backed limits
+- Existing disposable Worker tests cover the fail-closed allowlist, task claim/lease, retry/dead-letter, budget reservation/release, audit and emergency stop. Implemented business-facing handlers remain read-only; local text/JSON/CSV processors do not create external paid work or real earnings.
+- Existing synthetic order-to-Member-settlement tests validate internal state/ledger invariants only. No official provider sandbox credentials, merchant approval or webhook signing credentials are available; no external payment or settlement test is claimed.
+- Production migration, live Worker activation, live checkout, collection, refund and payout remain disabled/not authorized.
+
+### Next exact sequence
+1. Owner updates the three Staging Auth password secrets privately in GitHub Actions secrets.
+2. Rerun Staging Auth preflight and verify each email + pinned Auth UID.
+3. Run real Staging RPC permission tests for the three authenticated identities; synthetic RBAC test does not replace this.
+4. Obtain official payment-provider sandbox access before provider integration tests.
+5. Extend Worker only with reviewed task-specific handlers, customer scope, budget, idempotency, audit and acceptance evidence. Keep Production stopped.
