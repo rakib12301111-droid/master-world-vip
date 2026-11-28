@@ -1099,3 +1099,16 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - After the secrets are corrected, rerun `MASTER WORLD VIP — Staging Auth Preflight Only`. Continue only when all three exact email/UID/confirmed-account checks PASS.
 - Real revenue status remains NOT LIVE: current worker only runs read-only checks/local text/JSON/CSV processing; payment integration is Facebook Setup-specific and sandbox by default; no verified live customer Work & Earn orders, settled revenue, member payout or Owner profit are evidenced. Do not activate financial Worker or 24/7 scheduler before verified provider settlement, customer contracts/orders, refund reserves, and end-to-end tests.
 - Production migration remains gated by exact approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS`; no such approval was given.
+
+
+## ২৯ নভেম্বর ২০২৬ — Supabase Dashboard screenshot: Production/Staging project distinction
+
+- User-provided Authentication > Users screenshot shows project label beginning `MASTER-WORLD-...` and environment label `PRODUCTION`; it is not evidence that the Staging project was selected.
+- The three confirmed identity mappings remain:
+  - Owner: `r01609066610@gmail.com` — `2e6f748e-06f5-4ba4-9a4a-b4752dc6b182`
+  - Admin: `rakib12301111@gmail.com` — `d7b0f46e-9728-47b7-92e7-9a8de30e7efd`
+  - Member: `r94043908@gmail.com` — `e82dfcac-a59d-4d8d-890f-47f9c78a8d84`
+- Do not change passwords, users, roles, or data in Production while resolving the Staging Auth preflight.
+- Assistant Supabase connector returned an empty project list for the current connection; a read-only query against Staging was denied with permission error. Therefore no direct Supabase Auth user lookup or password reset was performed.
+- Next safe action: user must select the Staging Supabase project (ref `awatzrapqrteybgspqlq`) in the dashboard project selector and inspect Authentication > Users for the three exact email/UID pairs. If the dashboard shows Production, stop and do not reset any password.
+- After Staging account existence/UID/confirmation are verified, reset only Staging Auth passwords if needed, update GitHub Actions secrets `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD`, and rerun the read-only Auth preflight. Never request passwords in chat.
