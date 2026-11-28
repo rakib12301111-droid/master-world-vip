@@ -1007,3 +1007,18 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - **বর্তমান বাধা:** Owner account-এর email confirmation এবং তিনটি `STAGING_*_PASSWORD` Secret-এর সঠিক Supabase Auth password দিয়ে login সফল হওয়া এখনো বাস্তব run-এ প্রমাণিত নয়। Gmail password Supabase Auth password-এর বিকল্প নয়।
 - আগের Staging encrypted backup + isolated restore Run `46172616466` সফল; সেটি আলাদাভাবে verified এবং পুনরায় চালানোর প্রয়োজন নেই।
 - পরবর্তী নিরাপদ ধাপ: PR review/merge-এর পর Owner নিশ্চিতকরণ ও তিনটি Auth password Secrets সঠিক করে Staging-only workflow manual dispatch; তারপর তিনটি login, exact UID, role RPC এবং Admin-only RPC authorization evidence পরীক্ষা। Production migration-এর জন্য পৃথক exact approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS` অপরিবর্তিতভাবে আবশ্যক।
+
+
+## ২৮ নভেম্বর ২০২৬ — Staging Auth identity guard merged ও main CI প্রকাশনা যাচাই
+
+- PR #36 `Guard Staging Auth acceptance with confirmed identities` সফলভাবে squash-merge হয়েছে: https://github.com/rakib12301111-droid/master-world-vip/pull/36
+- Merge commit: `fb3d6d8f85ced4feec4a89c6b557326222c18944`.
+- Main-branch post-merge checks সব **success**:
+  - `static-migration-safety` — success.
+  - উভয় `build` job — success.
+  - উভয় `deploy` job — success.
+  - `Verify live GitHub Pages release` — success; published content, Update Center audit link, manifest ও PWA cache check পাস।
+- Main branch-এ এখন তিনটি exact confirmed email এবং তিনটি expected Auth UID guard কার্যকর। Email mismatch হলে Auth preflight-এ থামে; JWT UID mismatch হলে Owner RPC role assignment-এর আগেই থামে।
+- Live Staging Auth acceptance এখনো **pending**: workflow manual-only; Owner email confirmation এবং তিনটি Supabase Auth password-grant login বাস্তবভাবে সফল হওয়ার প্রমাণ প্রয়োজন। GitHub Secrets values assistant পড়েনি/বদলায়নি।
+- Staging backup + isolated restore Run `46172616466` আগেই সফল; এই পরিবর্তনে সেটি পুনরায় চালানো হয়নি।
+- Production migration, payment, Worker execution এবং 24/7 scheduler চালু করা হয়নি। Production migration-এর পৃথক exact approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS` বাধ্যতামূলক।
