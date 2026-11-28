@@ -1051,3 +1051,21 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - পরবর্তী পদক্ষেপ: Actions > `MASTER WORLD VIP — Staging Auth Preflight Only` > Run workflow > branch `main`. Run-এর আগে নিশ্চিত করতে হবে Owner email Staging Auth-এ confirmed এবং প্রয়োজনীয় GitHub secrets-এ তিনটি Supabase Auth password সঠিক আছে।
 - Assistant GitHub Secrets values পড়েনি বা পরিবর্তন করেনি; কোনো password reset বা email confirmation action করেনি।
 - তিনটি Auth login/UID/confirmation PASS হওয়ার পরই full Staging workflow চালিয়ে RBAC এবং Worker deployment/disabled-state পরীক্ষা করা যাবে। Production migration, live payment, Worker execution ও 24/7 scheduler এখনো বন্ধ।
+
+
+## ২৯ নভেম্বর ২০২৬ — Auth preflight auto-runs after its own workflow change (PR review pending)
+
+- Read-only workflow `.github/workflows/staging-auth-preflight-only.yml`-এ `push` trigger যোগ করা হয়েছে: শুধু `main` branch-এ এই workflow file পরিবর্তিত হলে preflight স্বয়ংক্রিয়ভাবে চলে; `workflow_dispatch` manual trigger-ও বহাল।
+- উদ্দেশ্য: PR merge-এর পর GitHub Actions UI-তে আলাদা করে Run workflow চাপার অপেক্ষা না করে Staging Auth secret/configuration readiness নিরাপদে যাচাই করা।
+- এই workflow কেবল Staging Supabase Auth password-grant login, exact email/UID ও email confirmation timestamp পরীক্ষা করে। DB, schema, role, Worker, payment বা Production state পরিবর্তন করে না।
+- Trigger change commit: `5365cd6002ffcbb70db243ed2675b0db3c3ba1de`, branch `staging-auth-auto-preflight-on-merge-20261129`; PR review/CI pending. Main-এ merge বা runtime success এখনো দাবি করা হচ্ছে না।
+- Missing/incorrect GitHub Secrets থাকলে workflow শুধু সংশ্লিষ্ট account preflight-এ fail করবে; কোনো secret value log করবে না। তিনটি account PASS না হওয়া পর্যন্ত full Staging acceptance workflow চালানো যাবে না।
+- বাস্তব Work & Earn revenue readiness audit:
+  - `project-automation-worker`-এর বর্তমান source read-only system health / project usage / work-order validation এবং local text/JSON/CSV processing করে; response-এ `revenue_enabled:false`, কোনো external/financial side effect নেই।
+  - Worker source-এ customer paid order delivery বা provider-verified settlement implementation নেই।
+  - বর্তমান SSLCommerz Edge Functions `facebook_setup_orders` নির্দিষ্ট service checkout-এ সীমাবদ্ধ; default mode `sandbox`; sandbox validation paid হিসেবে গণ্য হয় না।
+  - Work & Earn ledger schema নিজেই বলে provider-verified payment event/reconciliation ছাড়া settlement নয়; payout/refund workflow internal requests only, টাকা স্থানান্তর করে না।
+  - তাই বর্তমান কোড/প্রমাণ দিয়ে Member earnings বা Owner profit real/live বলা যাবে না; fabricated orders, fake balance বা guaranteed earning দেখানো নিষিদ্ধ।
+- বাস্তব আয়ের আগে আবশ্যক: (1) customer-facing order catalog ও real customer acquisition; (2) provider-approved live merchant account/credentials and live payment verification; (3) contracted/authorized deliverable sources, scope/quality review and acceptance; (4) payment-to-order idempotent reconciliation; (5) Member payable + Owner commission policy calculation, refund reserve, payout rail verification; (6) security/RLS/RBAC, dispute/refund, tax/fee and operational monitoring; (7) successful end-to-end live low-value transaction with user approval.
+- User commission policy to preserve in implementation: high-volume USD work 35%, ordinary BDT work 20%, Owner profit only from actual settled net income after provider fee, tax, operating costs and restricted refund reserve. Current schema's single 20% BDT setting does not yet implement the USD/BDT differentiated policy.
+- No live payment, customer order, payout, production migration, Worker activation or 24/7 scheduler action was performed. Production migration remains separately gated by `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
