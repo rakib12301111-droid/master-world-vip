@@ -1,0 +1,131 @@
+name: MASTER WORLD VIP — Staging Backup and Restore Only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mwvip-staging-backup-restore-only
+  cancel-in-progress: false
+
+jobs:
+  staging-backup-restore:
+    name: Encrypted Staging backup and isolated restore proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DB_URL: ${{ secrets.STAGING_SUPABASE_DB_URL }}
+      PROJECT_REF: awatzrapqrteybgspqlq
+      BACKUP_PASSPHRASE: ${{ secrets.STAGING_BACKUP_ENCRYPTION_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Staging-only inputs without printing credentials
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL" || { echo "::error::Missing STAGING_SUPABASE_DB_URL"; exit 1; }
+          test -n "$BACKUP_PASSPHRASE" || { echo "::error::Missing STAGING_BACKUP_ENCRYPTION_PASSPHRASE"; exit 1; }
+          test "$PROJECT_REF" = "awatzrapqrteybgspqlq"
+          test "$PROJECT_REF" != "lztbbrzeuyjkuiyzrsxp"
+          python - "$DB_URL" "$PROJECT_REF" <<'PY'
+          import sys
+          from urllib.parse import urlsplit, unquote
+          u=urlsplit(sys.argv[1]); ref=sys.argv[2]
+          if u.scheme not in ("postgres","postgresql") or not u.hostname or not u.hostname.endswith(".pooler.supabase.com"):
+              raise SystemExit("::error::Staging DB URL must use the Supabase Session Pooler")
+          if u.port != 5432 or u.path != "/postgres" or u.query or u.fragment:
+              raise SystemExit("::error::Staging DB URL must use port 5432 and database /postgres")
+          if unquote(u.username or "") != "postgres."+ref or not unquote(u.password or ""):
+              raise SystemExit("::error::Staging DB URL credentials do not match the Staging project")
+          print("Staging Session Pooler project binding verified; credentials not printed.")
+          PY
+      - name: Install OpenSSL
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes openssl
+      - name: Start isolated restore database
+        run: |
+          set -euo pipefail
+          docker pull supabase/postgres:17.6.1.136
+          docker run --detach --name mwvip-staging-restore-db \
+            --env POSTGRES_USER=supabase_admin \
+            --env POSTGRES_PASSWORD=restore_test_only \
+            --env POSTGRES_DB=mwvip_staging_restore \
+            --publish 5432:5432 \
+            --health-cmd='pg_isready -h 127.0.0.1 -p 5432 -U supabase_admin -d mwvip_staging_restore' \
+            --health-interval=10s --health-timeout=5s --health-retries=12 \
+            supabase/postgres:17.6.1.136
+          for attempt in $(seq 1 36); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' mwvip-staging-restore-db 2>/dev/null || true)
+            [ "$state" = healthy ] && exit 0
+            [ "$state" = unhealthy ] && { docker logs mwvip-staging-restore-db; exit 1; }
+            sleep 5
+          done
+          docker logs mwvip-staging-restore-db || true
+          exit 1
+      - name: Create encrypted Staging backup
+        id: backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$DB_URL" <<'PY'
+          import os,sys
+          from urllib.parse import urlsplit,unquote
+          u=urlsplit(sys.argv[1])
+          vals={"PGHOST":u.hostname,"PGPORT":str(u.port),"PGDATABASE":u.path.lstrip("/"),"PGUSER":unquote(u.username or ""),"PGPASSWORD":unquote(u.password or ""),"PGSSLMODE":"require"}
+          for k,v in vals.items():
+              if not v: raise SystemExit("::error::Incomplete Staging connection URI")
+              if k=="PGPASSWORD": print(f"::add-mask::{v}")
+              os.environ[k]=v
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              for k,v in vals.items(): f.write(f"{k}={v}\n")
+          PY
+          mkdir -p backup
+          docker run --rm --network host \
+            --env PGHOST --env PGPORT --env PGDATABASE --env PGUSER --env PGPASSWORD --env PGSSLMODE \
+            --volume "$PWD/backup:/backup" supabase/postgres:17.6.1.136 \
+            pg_dump --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" --format=custom --no-owner --no-acl --file=/backup/staging.dump
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in backup/staging.dump -out backup/staging.dump.enc -pass env:BACKUP_PASSPHRASE
+          rm -f backup/staging.dump
+          test -s backup/staging.dump.enc
+          echo "Encrypted Staging backup created; plaintext dump removed."
+      - name: Decrypt and restore into isolated empty database
+        run: |
+          set -euo pipefail
+          openssl enc -d -aes-256-cbc -pbkdf2 -in backup/staging.dump.enc -out backup/restore.dump -pass env:BACKUP_PASSPHRASE
+          docker run --rm --network host --env PGPASSWORD=restore_test_only --env PGSSLMODE=disable \
+            supabase/postgres:17.6.1.136 createdb -h 127.0.0.1 -p 5432 -U supabase_admin --template=template0 mwvip_staging_restore_empty
+          docker run --rm --network host --volume "$PWD/backup:/backup" supabase/postgres:17.6.1.136 \
+            pg_restore --no-owner --no-acl --file=- /backup/restore.dump > backup/restore.sql
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("backup/restore.sql"); s=p.read_text()
+          s,n=re.subn(r"^ALTER TABLE ONLY .* ALTER COLUMN .* SET \(pg_attver=\d+\);\s*$","",s,flags=re.MULTILINE)
+          if n == 0: raise SystemExit("::error::Expected Supabase pg_attver annotations not found; restore aborted")
+          p.write_text(s)
+          print(f"Removed {n} Supabase-only storage annotations for isolated restore compatibility.")
+          PY
+          docker run --rm --network host --env PGPASSWORD=restore_test_only --env PGSSLMODE=disable \
+            --volume "$PWD/backup:/backup" supabase/postgres:17.6.1.136 \
+            psql -h 127.0.0.1 -p 5432 -U supabase_admin -d mwvip_staging_restore_empty -v ON_ERROR_STOP=1 -f /backup/restore.sql
+          docker run --rm --network host --env PGPASSWORD=restore_test_only --env PGSSLMODE=disable \
+            supabase/postgres:17.6.1.136 \
+            psql -h 127.0.0.1 -p 5432 -U supabase_admin -d mwvip_staging_restore_empty -Atc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')" > backup/restored_table_count.txt
+          test "$(cat backup/restored_table_count.txt)" -gt 0
+          rm -f backup/restore.dump
+          echo "Staging encrypted backup decrypted and restored into an isolated empty database."
+      - name: Upload encrypted backup and restore evidence
+        if: always() && steps.backup.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mwvip-staging-encrypted-backup-${{ github.run_id }}
+          path: |
+            backup/staging.dump.enc
+            backup/restored_table_count.txt
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Remove isolated restore database
+        if: always()
+        run: docker rm --force mwvip-staging-restore-db 2>/dev/null || true
