@@ -874,3 +874,19 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - Worker CI run `46142433672` completed **SUCCESS** after the security hardening merge.
 - **Important:** CORS origin restriction is not a substitute for durable per-user rate limiting. Do not advertise unlimited/free public AI access until server-side rate limits, abuse controls and provider spending caps are implemented and tested.
 - No database migration, Production schema change, payment execution, deposit, withdrawal, payout, Worker scheduler activation or live task execution was performed. Staging acceptance remains manual and pending. Production migration still requires the exact separate phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
+
+
+## Section 43 — Staging Auth browser audit and Owner confirmation resend (2026-11-28)
+
+- TinyFish browser access to Supabase Staging project `awatzrapqrteybgspqlq` was successfully established for a read-only audit. This is browser-session access; the Supabase connector's project API listing still returned no projects, so do not claim connector-level project access.
+- Auth Users audit confirmed that all three expected distinct Staging accounts exist:
+  - Owner `r94043908+owner@gmail.com`, UID `3601abbe-d194-473a-be6c-e90644fdba4f`.
+  - Admin `r94043908@gmail.com`, UID `e82dfcac-a59d-4d8d-890f-47f9c78a8d84`.
+  - Member `rakib12301111@gmail.com`, UID `d7b0f46e-9728-47b7-92e7-9a8de30e7efd`.
+- Detail-panel confirmation audit: Admin and Member have confirmed timestamps and prior sign-ins; Owner has no confirmed timestamp and remains PENDING. Supabase shows an earlier confirmation email had been sent but not confirmed.
+- A single explicit **Send confirmation email** action was executed for the exact Owner account. Supabase displayed a success toast: `Sent confirmation email to r94043908+owner@gmail.com`. No user email, password, metadata, role or other account was changed. The Owner must open the confirmation email and click its link; the browser operator did not and cannot confirm the account on the user's behalf.
+- Important distinction: recovering the Gmail/Google account password does not reset the separate Supabase Auth password. GitHub Actions staging secrets `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, and `STAGING_MEMBER_PASSWORD` must each match the current Supabase Auth passwords. Never paste these values into chat or commit them.
+- The prior Staging workflow Auth preflight failure remains unresolved. The new browser audit proves account existence and email-confirmation state only; it does not prove the Actions secret passwords or API key are correct. The two confirmed users still need successful password-grant preflight, and the Owner must first confirm email.
+- No password reset, role assignment, migration preview/apply, backup run, Edge Function deployment, worker/scheduler activation, Production change, or payment action was performed in this audit.
+- Next safe steps: Owner clicks the newly sent confirmation link; verify all three Staging Actions email/password secrets match their respective Supabase Auth credentials; then the repository owner manually dispatches the Staging-only workflow and checks encrypted backup + isolated restore, three logins/distinct UIDs, migration preview/apply, RBAC/RPC checks and function deployment. The GitHub Actions connector available in this session has no workflow-dispatch action, so no dispatch is claimed.
+- Keep the worker scheduler disabled until Staging acceptance passes. Production migrations still require the exact separate approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
