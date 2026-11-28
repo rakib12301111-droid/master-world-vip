@@ -1039,3 +1039,15 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - **Blocking external action:** Owner account-এর Staging Auth email confirmed হতে হবে এবং তিনটি Auth password সঠিক GitHub Secrets-এ থাকতে হবে। Assistant GitHub secrets API-তে access পায় না এবং password reset/confirmation অনুমান করে করবে না।
 - PR merge/CI pass-এর পর GitHub Actions থেকে `MASTER WORLD VIP — Staging Auth Preflight Only` manually run করতে হবে। তিনটি PASS না পাওয়া পর্যন্ত full Staging migration/RBAC/Worker acceptance workflow চালানো যাবে না।
 - Production migration, payment, Worker execution এবং 24/7 scheduler বন্ধ থাকবে; Production migration-এর exact approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS` অপরিবর্তিত।
+
+
+## ২৯ নভেম্বর ২০২৬ — Read-only Staging Auth preflight merged
+
+- PR #37 `Add read-only Staging Auth preflight before acceptance` squash-merge হয়েছে: https://github.com/rakib12301111-droid/master-world-vip/pull/37
+- Merge commit: `4b3f7dd395272b3ecff9d355322dbbb6d0ceeeb8`.
+- PR-এর `static-migration-safety` check success: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46173892016/job/141068158887
+- নতুন workflow `.github/workflows/staging-auth-preflight-only.yml` এখন main-এ আছে। এটি শুধু Staging Auth password-grant login, exact email/UID এবং confirmation timestamp যাচাই করে; DB/migration/role/Worker/payment/Production পরিবর্তন করে না।
+- Static safety check-এর সব ধাপ সফল হয়েছে; তবে নতুন Auth workflow-টি এখনো manually dispatch হয়নি। কোনো login success দাবি করা হচ্ছে না।
+- পরবর্তী পদক্ষেপ: Actions > `MASTER WORLD VIP — Staging Auth Preflight Only` > Run workflow > branch `main`. Run-এর আগে নিশ্চিত করতে হবে Owner email Staging Auth-এ confirmed এবং প্রয়োজনীয় GitHub secrets-এ তিনটি Supabase Auth password সঠিক আছে।
+- Assistant GitHub Secrets values পড়েনি বা পরিবর্তন করেনি; কোনো password reset বা email confirmation action করেনি।
+- তিনটি Auth login/UID/confirmation PASS হওয়ার পরই full Staging workflow চালিয়ে RBAC এবং Worker deployment/disabled-state পরীক্ষা করা যাবে। Production migration, live payment, Worker execution ও 24/7 scheduler এখনো বন্ধ।
