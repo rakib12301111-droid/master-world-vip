@@ -896,6 +896,9 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 
 ব্যবহারকারীর সর্বশেষ নির্দেশনা অনুযায়ী আগের role mapping supersede করে নিচের mapping নির্ধারণ করা হয়েছে:
 - **OWNER:** `r01609066610@gmail.com` — নতুন যোগ করা Supabase Auth account; email confirmation এবং password login সফল হয়েছে—এমন প্রমাণ এখনো নেই।
+- **OWNER UID:** `2e6f748e-06f5-4ba4-9a4a-b4752dc6b182` — owner-supplied Staging Auth UID.
+- **ADMIN UID:** `d7b0f46e-9728-47b7-92e7-9a8de30e7efd` — owner-confirmed UID for `rakib12301111@gmail.com`.
+- **MEMBER UID:** `e82dfcac-a59d-4d8d-890f-47f9c78a8d84` — owner-confirmed UID for `r94043908@gmail.com`.
 - **ADMIN:** `rakib12301111@gmail.com` — ব্যবহারকারী স্পষ্টভাবে Admin হিসেবে নির্ধারণ করেছেন।
 - **MEMBER:** `r94043908@gmail.com` — তিনটি পৃথক Staging test identity বজায় রাখার জন্য Member হিসেবে নির্ধারিত।
 
