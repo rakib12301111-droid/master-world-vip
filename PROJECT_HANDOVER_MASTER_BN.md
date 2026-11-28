@@ -968,3 +968,24 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - **এখনো pending:** এই commit-এর পর নতুন manual run-এর বাস্তব ফলাফল। Encrypted backup, decrypt/isolated restore এবং artifact upload সফল না হওয়া পর্যন্ত Staging backup/restore verified বলা যাবে না।
 - Run #1-এর actual job log পাওয়া গেলে তার error line-এর সঙ্গে source diagnosis মিলিয়ে চূড়ান্ত runtime root cause নিশ্চিত করতে হবে। নতুন run-এর Run ID ছাড়া কোনো সফলতা দাবি করা যাবে না।
 - কোনো Supabase/GitHub secret, database password বা passphrase পড়া/পরিবর্তন করা হয়নি। কোনো Auth password reset, Staging/Production migration, payment, Worker বা scheduler চালু করা হয়নি।
+
+
+## ২৮ নভেম্বর ২০২৬ — Staging encrypted backup + isolated restore VERIFIED SUCCESS
+
+- Workflow run: #2, Run ID `46172616466`.
+- Result: `completed / success`; branch `main`; commit `04d02e41edb25df0f171c7e30441a03cdbd0d321`.
+- Run URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46172616466
+- Job ID: `141064183970`; all nine substantive steps completed successfully.
+- Verified from job logs:
+  - Staging-only inputs validated without printing credentials.
+  - Isolated disposable PostgreSQL restore container started and later removed.
+  - `pg_dump` created custom-format backup; OpenSSL AES-256-CBC with PBKDF2 encrypted it; plaintext `staging.dump` was removed.
+  - Encrypted backup decrypted successfully.
+  - 388 Supabase-only storage annotations were removed for compatibility with the isolated PostgreSQL restore target.
+  - Restore into a separate empty database succeeded; restored non-system table count was greater than zero.
+  - Encrypted backup and `restored_table_count.txt` uploaded successfully as artifact.
+- Artifact: `mwvip-staging-encrypted-backup-46172616466`; Artifact ID `15273804731`; size 348,865 bytes; SHA-256 `0f9b27e56af82f7270b9cb5868d849a942f1dadde10a9dff3837e5f15d5d5934`; expires 2026-12-05 17:51:43 UTC.
+- Artifact link: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46172616466/artifacts/15273804731
+- Warning only: GitHub reports Node.js 20 deprecation for `actions/checkout@v4` and `actions/upload-artifact@v4`, forced onto Node.js 24. This did not fail the run and is not the backup/restore root cause.
+- Status: **Staging encrypted backup creation + isolated restore + evidence upload verified successful.** The previous Run #1 failure was fixed by correcting the generated env-file newline and Bash Docker command continuations.
+- Scope: This is a Staging backup/restore test, not Production migration or live-system activation. No Production migration, Auth password reset, payment, worker, or scheduler was executed.
