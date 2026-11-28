@@ -2,6 +2,11 @@ name: MASTER WORLD VIP — Staging Auth Preflight Only
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/staging-auth-preflight-only.yml'
 
 permissions:
   contents: read
