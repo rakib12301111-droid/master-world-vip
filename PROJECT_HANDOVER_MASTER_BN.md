@@ -1112,3 +1112,36 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - Assistant Supabase connector returned an empty project list for the current connection; a read-only query against Staging was denied with permission error. Therefore no direct Supabase Auth user lookup or password reset was performed.
 - Next safe action: user must select the Staging Supabase project (ref `awatzrapqrteybgspqlq`) in the dashboard project selector and inspect Authentication > Users for the three exact email/UID pairs. If the dashboard shows Production, stop and do not reset any password.
 - After Staging account existence/UID/confirmation are verified, reset only Staging Auth passwords if needed, update GitHub Actions secrets `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD`, and rerun the read-only Auth preflight. Never request passwords in chat.
+
+
+---
+
+## 29 নভেম্বর ২০২৬ — Staging Auth ও Backup পুনরায় যাচাই
+
+### Staging Auth Users — read-only browser verification
+- Project: `MASTER-WORLD-VIP-STAGING`
+- Project Ref: `awatzrapqrteybgspqlq`
+- Browser verification run: https://agent.tinyfish.ai/runs/5ee73318-25cf-4cc5-a55c-c47b1a89cf63
+- Auth > Users পেজ খোলা গেছে; কোনো access/login error হয়নি।
+- নিচের তিনটি email Auth Users তালিকায় উপস্থিত:
+  - Owner: `r01609066610@gmail.com`
+  - Admin: `rakib12301111@gmail.com`
+  - Member: `r94043908@gmail.com`
+- পেজে মোট আনুমানিক ১০ users দেখিয়েছে।
+- এই পরীক্ষা শুধু Auth user records উপস্থিতি নিশ্চিত করে; password-grant login সফলতা বা role/authorization সঠিকতা প্রমাণ করে না।
+- কোনো user create/edit/delete/password reset, SQL, migration বা settings পরিবর্তন করা হয়নি।
+- Production project `lztbbrzeuyjkuiyzrsxp` এই পরীক্ষায় খোলা/পরিবর্তন করা হয়নি।
+
+### সর্বশেষ Staging Backup & Restore workflow
+- Run #4 / Run ID: `46178059761`
+- Commit: `6bacf2d9cd2e0a04c69bb80441bbb61fba45f846`
+- Conclusion: `success`
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46178059761
+- এই workflow সফল হওয়া Staging backup/restore workflow-এর ফল; এটি Production migration apply বা live app earning/payment readiness প্রমাণ করে না।
+
+### অবশিষ্ট যাচাই
+1. তিনটি Staging Auth account-এর password login আলাদাভাবে সফল কি না যাচাই করতে হবে; password কখনো চ্যাটে পাঠানো যাবে না।
+2. Owner/Admin/Member role mapping এবং app-level authorization পরীক্ষা বাকি।
+3. বর্তমান schema/RLS/required RPCs এবং Member Hub/Admin Center runtime errors যাচাই বাকি।
+4. Auto Work এখনও সীমিত read-only ও local text/JSON/CSV processing; live customer orders, settled revenue ও payouts প্রমাণিত নয়।
+5. Production migration apply করা হয়নি; explicit safety gate/approval ছাড়া apply করা যাবে না।
