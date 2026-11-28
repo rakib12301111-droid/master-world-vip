@@ -1069,3 +1069,14 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - বাস্তব আয়ের আগে আবশ্যক: (1) customer-facing order catalog ও real customer acquisition; (2) provider-approved live merchant account/credentials and live payment verification; (3) contracted/authorized deliverable sources, scope/quality review and acceptance; (4) payment-to-order idempotent reconciliation; (5) Member payable + Owner commission policy calculation, refund reserve, payout rail verification; (6) security/RLS/RBAC, dispute/refund, tax/fee and operational monitoring; (7) successful end-to-end live low-value transaction with user approval.
 - User commission policy to preserve in implementation: high-volume USD work 35%, ordinary BDT work 20%, Owner profit only from actual settled net income after provider fee, tax, operating costs and restricted refund reserve. Current schema's single 20% BDT setting does not yet implement the USD/BDT differentiated policy.
 - No live payment, customer order, payout, production migration, Worker activation or 24/7 scheduler action was performed. Production migration remains separately gated by `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
+
+
+## ২৯ নভেম্বর ২০২৬ — Auth preflight root cause identified; email-secret dependency being removed
+
+- Auto-triggered Auth preflight run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46174331517
+- Job log evidence: the first validation step failed with `STAGING_ADMIN_EMAIL does not match the confirmed identity mapping`. Password-grant step was skipped. No password was tested, no migration/role/worker/payment action occurred.
+- Root cause at this stage: the GitHub Actions email Secret `STAGING_ADMIN_EMAIL` does not equal the confirmed Admin email `rakib12301111@gmail.com`. The secret value itself is masked and was not read or disclosed.
+- Fix in review branch `pin-staging-auth-emails-to-confirmed-ids-20261129`: remove the three mutable email Secrets from both Auth workflows and pin the Owner/Admin/Member email addresses directly to the Owner-confirmed identities in source. This avoids stale email secrets causing a false preflight failure; only the three Supabase Auth password secrets remain necessary.
+- Updated workflows: `.github/workflows/staging-auth-preflight-only.yml` and `.github/workflows/validate-staging-supabase.yml`. This is a configuration/code guard only; it does not change any Auth user or password.
+- PR/CI review pending. After merge, the narrow push trigger should automatically re-run read-only Auth preflight. Password login still requires correct `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD` and confirmed Owner email.
+- Do not ask for or paste passwords into chat. Update only the GitHub repository Actions Secrets if a password is missing/wrong.
