@@ -890,3 +890,15 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - No password reset, role assignment, migration preview/apply, backup run, Edge Function deployment, worker/scheduler activation, Production change, or payment action was performed in this audit.
 - Next safe steps: Owner clicks the newly sent confirmation link; verify all three Staging Actions email/password secrets match their respective Supabase Auth credentials; then the repository owner manually dispatches the Staging-only workflow and checks encrypted backup + isolated restore, three logins/distinct UIDs, migration preview/apply, RBAC/RPC checks and function deployment. The GitHub Actions connector available in this session has no workflow-dispatch action, so no dispatch is claimed.
 - Keep the worker scheduler disabled until Staging acceptance passes. Production migrations still require the exact separate approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
+
+
+## ২৫. ২৮ নভেম্বর ২০২৬ — সর্বশেষ Owner/Admin/Member mapping সংশোধন (প্রস্তুতি; Auth/Secrets এখনো আলাদাভাবে যাচাইযোগ্য)
+
+ব্যবহারকারীর সর্বশেষ নির্দেশনা অনুযায়ী আগের role mapping supersede করে নিচের mapping নির্ধারণ করা হয়েছে:
+- **OWNER:** `r01609066610@gmail.com` — নতুন যোগ করা Supabase Auth account; email confirmation এবং password login সফল হয়েছে—এমন প্রমাণ এখনো নেই।
+- **ADMIN:** `rakib12301111@gmail.com` — ব্যবহারকারী স্পষ্টভাবে Admin হিসেবে নির্ধারণ করেছেন।
+- **MEMBER:** `r94043908@gmail.com` — তিনটি পৃথক Staging test identity বজায় রাখার জন্য Member হিসেবে নির্ধারিত।
+
+সংশোধিত RBAC migration Owner bootstrap-এ কেবল এই Owner email এবং `email_confirmed_at IS NOT NULL` থাকা Auth user-কে Owner করে। অনিশ্চিত/অপরিবর্তিত পুরোনো mapping প্রয়োগ করা যাবে না। GitHub Actions-এর `STAGING_OWNER_EMAIL`, `STAGING_ADMIN_EMAIL`, `STAGING_MEMBER_EMAIL` এবং সংশ্লিষ্ট password Secrets এখনো GitHub Settings-এ আলাদাভাবে যাচাই/আপডেট করতে হবে; assistant secret values পড়েনি বা পরিবর্তন করেনি। তিনটি account-এর password login, unique UID ও role RPC যাচাই না হওয়া পর্যন্ত Staging workflow migration/apply ধাপে এগোবে না।
+
+**নিরাপত্তা অবস্থা:** এই পরিবর্তন Production database-এ প্রয়োগ করা হয়নি; কোনো Production migration, payment, worker বা scheduler চালু করা হয়নি। Auto Work এখনো live নয়। পরবর্তী নিরাপদ ধাপ হলো GitHub Actions Secrets-এ তিনটি exact email/password মিলিয়ে, Owner email confirmation নিশ্চিত করে Staging-only manual preflight চালানো।
