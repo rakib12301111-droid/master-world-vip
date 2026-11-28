@@ -1211,3 +1211,20 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 - No password reset or change was performed. A successful recovery request means Auth accepted the request; it does not prove email delivery or password update. Member login remains unverified until the user completes the recovery link, updates `STAGING_MEMBER_PASSWORD`, and the Staging Auth preflight passes.
 - Next safe action: do not rerun Member recovery repeatedly. Wait at least 60 minutes from the last accepted Auth email and try once only if using an authorized recipient; if Member address is not an organization team-member address, configure custom SMTP first. The built-in service may still refuse the Member address even after quota resets.
 - No Staging/Production database, Auth user/role, Worker, payment or migration was changed. Production remains untouched.
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Staging Custom SMTP প্রস্তুতি ও Recovery cooldown hardening
+
+- Custom SMTP setup নির্দেশিকা যোগ: `docs/STAGING_CUSTOM_SMTP_SETUP_BN.md`
+  - File: https://github.com/rakib12301111-droid/master-world-vip/blob/main/docs/STAGING_CUSTOM_SMTP_SETUP_BN.md
+  - Commit: `721981e4703a61d0534dae77528815a32fef232b`
+- নির্দেশিকায় কেবল Staging project ref `awatzrapqrteybgspqlq`-এ Custom SMTP configure, sender/domain verification, SPF/DKIM/DMARC, Auth Hooks, Rate Limits, redirect URL এবং একবারের Member recovery test-এর ধাপ নথিভুক্ত।
+- Recovery workflow hardening commit: `29749ebf9122cf30977f0ace5a92ebfe6872b147`
+  - Workflow: https://github.com/rakib12301111-droid/master-world-vip/blob/main/.github/workflows/staging-auth-password-recovery.yml
+  - এখন GitHub Actions API-তে আগের recovery workflow dispatch পরীক্ষা করে গত ৬০ মিনিটে আরেকটি dispatch থাকলে request পাঠানোর আগেই fail-closed বন্ধ করে। `actions: read` permission ছাড়া অন্য কোনো অতিরিক্ত permission দেওয়া হয়নি।
+  - পূর্বের HTTP 429 error-code distinction, response-body secrecy, temporary response file cleanup এবং no-auto-retry আচরণ বজায় আছে।
+- এই code/documentation commits Supabase SMTP settings নিজে পরিবর্তন করেনি; SMTP provider credentials/verified sender এখনও Owner-কে Supabase Dashboard-এর Staging project-এ secureভাবে configure করতে হবে। কোনো SMTP password/token GitHub বা handover-এ রাখা হয়নি।
+- Custom SMTP চালু হওয়ার পরও workflow-এর HTTP 2xx শুধু recovery request accepted বোঝায়; email delivered বা password changed প্রমাণ করে না। Provider delivery log + Member mailbox + পরবর্তী Auth Preflight PASS প্রয়োজন।
+- পরবর্তী নির্দিষ্ট ধাপ: Staging Dashboard-এ Custom SMTP configure করে save/verify করুন; তারপর cooldown পার হলে Member recovery workflow একবার চালান। Recovery link দিয়ে Member password সেট হলে কেবল `STAGING_MEMBER_PASSWORD` secret update করে Staging Auth Preflight চালাতে হবে।
+- No Staging/Production Auth user/password/role, database schema, migration, Worker, payment বা Production resource changed. Production migration gate অপরিবর্তিত।
