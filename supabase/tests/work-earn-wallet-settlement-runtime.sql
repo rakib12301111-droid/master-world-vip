@@ -1,6 +1,6 @@
 -- Disposable end-to-end test for the Work & Earn member wallet settlement.
 -- Uses synthetic identities and provider fixtures only; transaction rolls back.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 
 INSERT INTO auth.users(id,email,email_confirmed_at,confirmed_at)
