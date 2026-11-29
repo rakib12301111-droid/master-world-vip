@@ -1780,3 +1780,33 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 ### পরবর্তী নিরাপদ পদক্ষেপ
 - Staging publishable/anon key-এর active status নিশ্চিত করে recovery page-কে শুধু Staging Supabase client-এ সংযুক্ত করার project guard যোগ ও test করতে হবে; Production config/localStorage-কে recovery session-এ ব্যবহার করা যাবে না।
 - এরপর cooldown ও সর্বশেষ run পুনরায় যাচাই করে তবেই একবার ADMIN recovery email পাঠাতে হবে; fresh link-এ PASSWORD_RECOVERY form এবং successful password update প্রমাণিত হলে matching GitHub Secret update ও fresh Staging Auth preflight চালাতে হবে।
+
+
+## ২৯ নভেম্বর ২০২৬ — পূর্ণ Auth Recovery Start-to-Finish পুনঃঅডিট (সর্বশেষ)
+
+### Source-এ সরাসরি পুনরায় নিশ্চিত
+- `www/index.html` বর্তমান main branch থেকে পুনরায় fetch করে পরীক্ষা করা হয়েছে। Supabase defaults হলো Production URL `https://lztbbrzeuyjkuiyzrsxp.supabase.co` এবং Production publishable key।
+- `config()` browser localStorage-এর `mwvip_supabase_config` থেকে saved URL/key default-এর ওপর অগ্রাধিকার দিয়ে নেয়। Startup-এ saved/default config দিয়ে `connect()` চালানো হয়।
+- `connect()` ওই URL/key দিয়ে Supabase client তৈরি করে; `PASSWORD_RECOVERY` event-এ ওই client-ই session/user পরিচালনা করে এবং recovery form-এর Save handler ওই একই `client.auth.updateUser({password})` কল করে।
+- Recovery workflow fixed Staging ref `awatzrapqrteybgspqlq`-এ `/auth/v1/recover` request পাঠায়। কিন্তু frontend recovery mode-এ Staging URL + Staging public key বাধ্যতামূলকভাবে নির্বাচন করে—এমন binding/guard বর্তমান source-এ নেই। ফলে Production default বা saved Production config recovery client-এ ব্যবহৃত হওয়ার ঝুঁকি source-level-এ নিশ্চিত।
+- Recovery workflow-এর ADMIN recipient allowlist `rakib12301111@gmail.com`, fixed Staging host validation এবং ৬০-মিনিট cooldown source-এ আছে। Preflight workflow fixed Staging project, তিনটি email ও expected UID যাচাই করে এবং password-grant login চালায়।
+- Root `index.html` recovery hash preserve করে `/www/`-এ পাঠায়; app-এ PASSWORD_RECOVERY handler, password form এবং expired OTP message আছে। তবে এগুলো Staging client mismatch সমাধান করে না।
+
+### Live Actions এবং সময়
+- GitHub Actions recovery workflow page live inspection: TinyFish run `d5d3c7c1-d8bb-4191-b302-013d498de17f`। সর্বশেষ run এখনো #4, ID `46288631413`, created Nov 29, 2026 12:16 PM EST (= বাংলাদেশ সময় রাত ১১:১৬), conclusion Success; নতুন run নেই।
+- বাংলাদেশ সময় `2026-11-29T23:57:38+06:00` যাচাই করা হয়েছে। Run #4 থেকে প্রায় ৪১ মিনিট; ৬০-মিনিট cooldown তখনো active। আনুমানিক ৩০ নভেম্বর রাত ১২:১৬-এর আগে নতুন recovery dispatch নয়; dispatch-এর আগে সময় ও latest run আবার যাচাই আবশ্যক।
+- Run #4 success কেবল আগের Staging recovery request গ্রহণের প্রমাণ; email delivery, fresh valid token, PASSWORD_RECOVERY event, password update বা fresh login-এর প্রমাণ নয়।
+
+### বর্তমান বাধা ও নিরাপদ সিদ্ধান্ত
+- প্রধান blocker: Staging recovery token-এর সঙ্গে frontend Production Supabase client ব্যবহার করতে পারে। Recovery flow-কে explicit Staging client-এ আলাদা করে bind করতে হবে; hostname অবশ্যই `awatzrapqrteybgspqlq.supabase.co` হতে হবে এবং Production ref `lztbbrzeuyjkuiyzrsxp` fail-closed reject করতে হবে।
+- Staging active publishable/anon key এই audit-এ পাওয়া যায়নি; আগের Supabase read-only key lookup permission denied ছিল। Public frontend-এ কেবল publishable/anon key ব্যবহারযোগ্য; service_role/secret key কখনো নয়। GitHub Secret browser JavaScript-এ সরাসরি পড়া যায় না—সেই কারণে Staging public key-কে নিরাপদ public frontend configuration-এ সরবরাহের পদ্ধতি নির্ধারণ করতে হবে।
+- এই অডিটে কোনো code/config fix, workflow dispatch, email send, password/secret change, Auth user/role change, DB write, migration, Worker, Customer Order, Payment বা Production operation করা হয়নি।
+- Worker, Customer Order flow, Customer Payment Verification এবং Backup & Restore-কে ব্যবহারকারীর নির্দেশ অনুযায়ী অক্ষত রাখা হয়েছে; এই Auth audit-এ সেগুলোর নতুন independent health test চালানো হয়নি। Member Wallet transaction functionality আগের handover অনুযায়ী unfinished।
+
+### পরবর্তী নিরাপদ কাজের ক্রম
+1. Staging Dashboard থেকে active publishable/anon key-এর উৎস নিশ্চিত করা; key chat-এ পাঠানোর প্রয়োজন নেই।
+2. Recovery-only code path-এ explicit Staging Supabase client তৈরি ও ব্যবহার; saved Production localStorage config যেন recovery path-এ ঢুকতে না পারে, project-host guard এবং fail-closed error যোগ করা। Production app-এর স্বাভাবিক config অক্ষত রাখতে হবে।
+3. Code review ও browser test: Staging recovery URL হলে Staging host ছাড়া কোনো client/password update চলবে না; expired-link UX এবং valid PASSWORD_RECOVERY event আলাদা করে যাচাই।
+4. Cooldown শেষ এবং latest run পুনরায় পরীক্ষা করে একবার ADMIN recovery email পাঠানো; নতুন email-এর fresh link দিয়ে password update সফল প্রমাণিত হলে তবেই `STAGING_ADMIN_PASSWORD` secret আপডেট এবং Staging preflight চালানো।
+
+**সারাংশ:** Redirect bridge, event listener ordering ও expired-link message আছে; কিন্তু Staging/Production client isolation এখনো অসম্পূর্ণ। Fresh ADMIN recovery/password reset এখনো করা যাবে না। Production ও পূর্বে সম্পন্ন অন্য কাজ অক্ষত।
