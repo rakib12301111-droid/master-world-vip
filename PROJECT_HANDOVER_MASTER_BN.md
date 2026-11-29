@@ -1938,3 +1938,20 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - Health Monitor Run #7: `46306782937`, Success. Gate passed with explicit warning that the Supabase-managed constraint remains NOT VALID because the connected role is not table owner. Node.js 20 deprecation warning is separate and non-blocking.
 - No Production data, table ownership, constraints, Worker, Customer Order, Payment System, or other business data changed. Only repository workflow source was updated.
 - Next: leave the Supabase-managed constraint untouched unless Supabase provides an owner-authorized maintenance path. Monitor for other health issues; do not keep retrying the same ALTER TABLE as postgres.
+
+
+## ৩০ নভেম্বর ২০২৬ — Staging Recovery Cooldown সংশোধন ও OWNER Run #12 তদন্ত
+
+- Recovery workflow source update commit: `69ee30d05ee5889079e89fa696335856fa09e56c`।
+- File: `.github/workflows/staging-auth-password-recovery.yml`।
+- আগের cooldown guard গত ৬০ মিনিটের মধ্যে শুরু হওয়া যেকোনো run গণনা করত; ফলে email-send step-এ না পৌঁছানো cooldown failure-ও পরের চেষ্টা আটকে দিত।
+- নতুন guard আগের run-এর job steps পরীক্ষা করে কেবল `Send recovery email to the selected fixed identity` ধাপ completed success/failure হলে cooldown গণনা করে। Skipped step cooldown তৈরি করে না।
+- OWNER-এর জন্য Run #12 ID `46308217370` dispatch করা হয়। URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46308217370
+- Run #12: fixed Staging host/account allowlist PASS; cooldown guard blocked; email-send step SKIPPED; কোনো নতুন email request পাঠানো হয়নি।
+- Blocker run `46304101330`-এর job log পরীক্ষা: cooldown step PASS, email endpoint request step execute হয়েছে, কিন্তু Supabase Auth `/auth/v1/recover` HTTP 500 দিয়েছে। এটি প্রকৃত email-send attempt হিসেবে cooldown trigger করেছে।
+- Staging dashboard read-only SMTP inspection: Custom SMTP ON; sender `rakib12301111@gmail.com`; sender name `MASTER WORLD VIP`; host `smtp.gmail.com`; port `587`; username sender-এর একই Gmail account। Password reveal/copy করা হয়নি।
+- Dashboard warning: Gmail ব্যক্তিগত email provider; transactional email deliverability ক্ষতিগ্রস্ত হতে পারে। SMTP configured/ON থাকা সত্ত্বেও HTTP 500-এর নির্দিষ্ট কারণ এখনো নির্ণীত নয়।
+- Auth Logs Explorer read-only investigation শুরু হয়েছে; কোনো SQL/database write বা settings change অনুমোদিত/সম্পন্ন নয়। Supabase unified log query connector-এ permission denied হয়েছিল।
+- কোনো password, GitHub secret, Auth user/role, database schema, migration, Worker, payment বা Production resource পরিবর্তন হয়নি।
+- **পরবর্তী পদক্ষেপ:** Auth log-এ HTTP 500-এর নিরাপদ error detail উদ্ধার; Management API-এর read-only Auth config (smtp_host, smtp_port, smtp_admin_email, smtp_user; password নয়) দিয়ে stored config যাচাই; SMTP credential validity / Google account security state নিশ্চিত না করে পুনরায় Recovery dispatch নয়। Cooldown শেষ হলেই retry নয়—আগে 500 root cause ঠিক করতে হবে।
+- **সফল বলে গণ্য নয়:** OWNER Recovery Email delivery, valid recovery link, password update, OWNER login, ADMIN/MEMBER recovery বা তিন-account Staging preflight—কোনোটিই এখনো প্রমাণিত হয়নি।
