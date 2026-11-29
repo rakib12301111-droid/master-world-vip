@@ -1879,3 +1879,24 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - আনুমানিক cooldown শেষ: বাংলাদেশ সময় Nov 30 রাত 12:16 AM-এর পর। **Dispatch-এর ঠিক আগে বর্তমান সময় ও latest run আবার যাচাই করতে হবে; সময় পেরোলেই স্বয়ংক্রিয়ভাবে dispatch নয়।**
 - এই যাচাইয়ে কোনো email, password reset, GitHub Secret update, Auth user/role change, DB write, migration বা Production operation হয়নি।
 - পরবর্তী ধাপ: cooldown শেষ হলে Actions page-এ latest run পুনরায় দেখে নিশ্চিত করতে হবে নতুন run নেই; তারপর একবারই ADMIN recovery email dispatch। নতুন email-এর fresh link দিয়ে Staging recovery client-এ valid recovery session এবং password update সফলভাবে প্রমাণ না হওয়া পর্যন্ত password reset সম্পন্ন বলা যাবে না।
+
+
+## ৩০ নভেম্বর ২০২৬ — Recovery Run #5 Cooldown Guard দ্বারা আটকে গেছে
+
+### ঘটনা ও live evidence
+- Conditional browser automation run: `52cddad4-45d4-4cd1-99ca-fe5dd76c0e69`। নির্ধারিত সময়ের আগে dispatch হওয়া একটি ভুল; শর্ত ছিল বাংলাদেশ সময় ০০:১৭-এর আগে dispatch নয়, কিন্তু Run #5 শুরু হয়েছে আনুমানিক ০০:১৪:৫৩-এ। এই automation-এর সময়-যাচাই/অপেক্ষা ধাপ শর্তটি সঠিকভাবে মানেনি।
+- GitHub Actions Run #5: ID `46294120266`; URL https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46294120266
+- Job ID `141444116902`; URL https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46294120266/job/141444116902
+- GitHub server timestamp: `Sun, 29 Nov 2026 18:14:53 GMT` = বাংলাদেশ সময় `2026-11-30 00:14:53 +06:00`। GitHub UI: Nov 29, 2026 1:14 PM EST।
+- Run #5 conclusion: `failure`। Fixed Staging project ও ADMIN recipient allowlist validation ধাপ পাস করেছে।
+- Cooldown step ব্যর্থ: `Recovery dispatch cooldown active: another recovery workflow was started within the last 60 minutes. No email request was sent.`
+- Email-send Step 4 duration `0s`, কোনো log output নেই; অর্থাৎ email endpoint-এ request পাঠানোর ধাপ execute হয়নি। তাই এই Run #5 থেকে কোনো Recovery Email পাঠানো হয়নি।
+- Live job log inspection TinyFish run: `d78be4db-59ac-4df0-9697-c33898427665`।
+- আগের Run #4 ID `46288631413`-কে rerun করা হয়নি। নতুন Run #5-ই এখন latest workflow run।
+
+### নতুন Cooldown ও পরবর্তী পদক্ষেপ
+- Cooldown workflow গত 3600 seconds-এর মধ্যে থাকা যেকোনো আগের run (বর্তমান run বাদে) গণনা করে। তাই Run #5 নিজেই পরবর্তী dispatch-কে নতুন ৬০ মিনিট আটকে রেখেছে, যদিও email পাঠানোর ধাপ চলেনি।
+- Run #5 server timestamp থেকে ৬০ মিনিট পূর্ণ হবে বাংলাদেশ সময় `2026-11-30 01:14:53 +06:00`-এ। **নিরাপদে পরবর্তী dispatch বিবেচনা করতে হবে ০১:১৫ AM-এর পর**, এবং তার ঠিক আগে সময় + latest Actions run + cooldown আবার live যাচাই করতে হবে।
+- এই Run-এ কোনো email request পাঠানো হয়নি; password reset হয়নি; কোনো GitHub Secret, Auth user/role, DB, migration, Worker, payment বা Production resource পরিবর্তিত হয়নি।
+- এই ভুলের পর কোনো নতুন dispatch/retry করা যাবে না যতক্ষণ না Run #5 থেকে ৬০ মিনিট পূর্ণ হয় এবং live verification করা হয়। Run #5 বা #4 rerun করা যাবে না; পরবর্তীবার workflow page-এর Run workflow দিয়ে সর্বোচ্চ একবার ADMIN নির্বাচন করা যাবে।
+- Valid fresh Staging recovery link, password update এবং Staging login এখনো অপ্রমাণিত।
