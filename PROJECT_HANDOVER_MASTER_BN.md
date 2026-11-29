@@ -1512,3 +1512,33 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 - PR #42 open; merge হয়নি। GitHub Pages public site এখনো নতুন design-এ deploy হয়েছে বলে দাবি করা যাবে না।
 - পরবর্তী পদক্ষেপ: PR #42 review করে merge করলে repository-এর GitHub Pages deployment নতুন public homepage প্রকাশ করবে। Merge/public release-এর আগে preview/visual QA করা বাঞ্ছনীয়।
 - Production Supabase, migrations, Auth, wallet, worker বা customer payment flow-এ কোনো পরিবর্তন হয়নি।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Staging Auth Email-to-UID যাচাই (Run #4)
+
+### Workflow update
+- File: `.github/workflows/staging-auth-diagnostics.yml`
+- Latest commit: `fd0f746119b368f0d6e7985c811d76425800751c`
+- Read-only diagnostics workflow এখন বিদ্যমান `STAGING_SUPABASE_ACCESS_TOKEN` ব্যবহার করে Supabase Management API থেকে Staging project-এর `service_role` key সাময়িকভাবে সংগ্রহ করে; key mask করা হয়, log বা repository file-এ লেখা হয় না।
+- এরপর Supabase Auth Admin user directory থেকে configured email ↔ expected UID mapping যাচাই করে।
+- এটি শুধু Staging Auth user directory read করে; password, user record, role, database schema বা Production পরিবর্তন করে না।
+
+### যাচাইকৃত ফল
+- Run #4: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46269155130
+- Staging Project Ref: `awatzrapqrteybgspqlq`
+- Staging URL + ANON KEY endpoint pairing: PASS (HTTP 200).
+- Owner: configured email expected Owner UID-এর সঙ্গে মেলে — PASS.
+- Admin: configured Admin email Auth directory-তে আছে, কিন্তু expected Admin UID-এর বদলে অন্য UID-তে যুক্ত। Expected Admin UID Auth directory-তে আছে, তবে তার registered email configured Admin email নয়।
+- Member: configured Member email Auth directory-তে পাওয়া যায়নি। Expected Member UID Auth directory-তে আছে, তবে তার registered email configured Member email নয়।
+- Owner/Admin/Member তিনটি password-grant login-ই HTTP 400 `invalid_credentials` দিয়েছে। এই ফল password ভুল—এমন একক প্রমাণ নয়; email mapping mismatch-ও Admin/Member-এর ক্ষেত্রে নিশ্চিত হয়েছে।
+- Admin ও Member-এর exact registered email log-এ প্রকাশ করা হয়নি; কোনো email/password/secret value handover-এ লেখা হয়নি।
+
+### সিদ্ধান্ত ও পরবর্তী কাজ
+1. Owner email ↔ UID mapping সঠিক; Owner password Secret এখনও login preflight-এ ব্যর্থ, তাই Owner password/Secret/request mismatch আলাদাভাবে পরীক্ষা বাকি।
+2. Admin-এর GitHub email Secret-এ থাকা email expected Admin UID-এর registered email নয়; Staging Auth-এর expected Admin UID-এর registered email দেখে সঠিক `STAGING_ADMIN_EMAIL` Secret update করতে হবে।
+3. Member-এর GitHub email Secret-এ থাকা email Auth directory-তে নেই; expected Member UID-এর registered email দেখে সঠিক `STAGING_MEMBER_EMAIL` Secret update করতে হবে।
+4. Admin/Member-এর password Secrets পরিবর্তনের আগে email mapping ঠিক করে আবার read-only login test চালাতে হবে।
+5. Owner email Secret অপরিবর্তিত রাখুন; Owner password login ব্যর্থতার কারণ এখনো অনির্ধারিত।
+6. কোনো password reset, account create/delete, role change, migration বা Production action করা হয়নি। Staging-only validation; Production untouched.
