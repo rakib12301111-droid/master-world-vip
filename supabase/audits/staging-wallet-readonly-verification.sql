@@ -12,8 +12,8 @@ BEGIN
     'public.work_earn_payment_events',
     'public.finance_reconciliation_snapshots',
     'public.finance_journals',
-    'public.finance_journal_entries',
-    'public.member_payout_requests'
+    'public.finance_journal_lines',
+    'public.finance_disbursement_requests'
   ] LOOP
     IF to_regclass(obj) IS NULL THEN
       missing := array_append(missing,obj);
@@ -45,7 +45,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='public'
-      AND c.relname IN ('member_work_wallet_ledger','owner_work_profit_ledger','member_payout_requests')
+      AND c.relname IN ('member_work_wallet_ledger','owner_work_profit_ledger','finance_disbursement_requests')
       AND c.relrowsecurity IS NOT TRUE
   ) THEN
     RAISE EXCEPTION 'STAGING_WALLET_RLS_DISABLED';
@@ -67,7 +67,7 @@ WHERE n.nspname='public'
   AND c.relname IN (
     'member_work_wallet_ledger','owner_work_profit_ledger',
     'work_earn_payment_events','finance_reconciliation_snapshots',
-    'finance_journals','finance_journal_entries','member_payout_requests'
+    'finance_journals','finance_journal_lines','member_payout_requests'
   )
 ORDER BY c.relname;
 
