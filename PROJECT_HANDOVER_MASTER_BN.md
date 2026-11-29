@@ -1835,3 +1835,35 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 4. এরপর cooldown ও latest run পুনরায় দেখে একবার ADMIN recovery email, fresh link password update এবং শেষে Staging preflight।
 
 **সারাংশ:** Staging Publishable key dashboard-এ আছে—এটি নতুন অগ্রগতি। কিন্তু app-এ Staging recovery client isolation এখনো নেই; তাই বাস্তব password reset চালানো এখনো নিরাপদ নয়।
+
+
+## ৩০ নভেম্বর ২০২৬ — Staging-only Recovery Client Fix ও Live Browser Verification
+
+### নতুন সংশোধন
+- Supabase Dashboard-এর API Keys page-এ project `awatzrapqrteybgspqlq`-এর **Publishable key** label-এর অধীনে থাকা `sb_publishable_...` key live browser দিয়ে পড়া হয়েছে। এটি public frontend key; কোনো `sb_secret_...` / service-role key পড়া, কপি, সংরক্ষণ বা ব্যবহার করা হয়নি। Key rotate/change করা হয়নি।
+- আগের নথির “key value নেওয়া হয়নি” বক্তব্যটি এই আপডেটের পর থেকে superseded: Staging publishable key এখন `www/index.html`-এর Staging-only recovery configuration-এ যোগ হয়েছে। এটি secret নয়; তবুও key value chat-এ প্রকাশ করা হচ্ছে না।
+- `www/index.html`-এ পৃথক Staging Recovery Client যোগ করা হয়েছে:
+  - Fixed URL: `https://awatzrapqrteybgspqlq.supabase.co`
+  - আলাদা publishable key; browser localStorage-এর `mwvip_supabase_config` থেকে key/URL নেয় না।
+  - আলাদা Auth storage key: `mwvip-staging-recovery-auth`।
+  - Recovery callback-এ `type=recovery`, PKCE `code`, অথবা expired/access-denied error শনাক্ত হলে Production-এর normal `connect()` auto-start বন্ধ থাকে।
+  - Recovery password Save action কেবল আলাদা Staging Recovery Client-এর `auth.updateUser({password})` ব্যবহার করে; client identity এবং Staging hostname guard fail হলে password update বন্ধ থাকে।
+  - Production app-এর স্বাভাবিক config/default এবং normal connection flow অপরিবর্তিত রাখা হয়েছে।
+- Code commits:
+  - `bc754f81d322c6f890daf6766540f107d237d66b` — Staging-only Recovery Client isolation
+  - `aca23b90754020556ae056acf96abc99217e840a` — callback detection ও client identity guard hardening
+
+### Live browser verification
+- TinyFish run: `b548345b-0846-4c0d-ae8c-ca2ac38076d7`
+- Live root recovery URL এবং `/www/` route পরীক্ষা:
+  - Page load ও UI render: PASS; browser report-এ JavaScript console error/uncaught exception দেখা যায়নি।
+  - Expired OTP Bengali warning: PASS।
+  - Recovery mode-এ Production client auto-connect হয়নি; Supabase status “Not connected”: PASS।
+  - কোনো credential দেওয়া, Save Password click, recovery email dispatch, Auth/DB write বা Production operation হয়নি।
+- এই test expired-link route ও Production auto-connect suppression যাচাই করে। **এটি valid fresh Staging recovery token, PASSWORD_RECOVERY event বা password update সফল হওয়ার প্রমাণ নয়।**
+
+### বর্তমান অবস্থা / পরবর্তী নিরাপদ পদক্ষেপ
+- Staging/Production client separation source-এ যোগ হয়েছে এবং expired recovery route live browser-এ যাচাই হয়েছে।
+- এখনো বাকি: cooldown শেষ ও latest Actions run যাচাই করে একবার ADMIN Staging recovery email পাঠানো; নতুন valid link দিয়ে Staging PASSWORD_RECOVERY event ও password update বাস্তবে পরীক্ষা; তারপরই প্রয়োজন হলে `STAGING_ADMIN_PASSWORD` GitHub Secret update এবং Staging Auth preflight।
+- Run #4 (`46288631413`) পুরোনো run; নতুন dispatch এই সংশোধনের অংশ হিসেবে করা হয়নি।
+- কোনো password, GitHub Secret, Auth user/role, database, migration, Worker, Customer Order, Payment বা Production data পরিবর্তন করা হয়নি। Worker, Customer Order, Payment Verification ও Backup & Restore পুনরায় চালানো হয়নি; আগের কাজ অক্ষত রাখার নির্দেশ বহাল।
