@@ -1542,3 +1542,29 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 4. Admin/Member-এর password Secrets পরিবর্তনের আগে email mapping ঠিক করে আবার read-only login test চালাতে হবে।
 5. Owner email Secret অপরিবর্তিত রাখুন; Owner password login ব্যর্থতার কারণ এখনো অনির্ধারিত।
 6. কোনো password reset, account create/delete, role change, migration বা Production action করা হয়নি। Staging-only validation; Production untouched.
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Fresh Staging Auth Validation পুনরায় শুরু
+
+### Scope ও সুরক্ষা
+- আগের Worker, Customer Order, Customer Payment Verification, Backup/Restore, application code, database migrations এবং Production configuration অক্ষত রাখা হয়েছে।
+- পুরোনো `.github/workflows/staging-auth-diagnostics.yml` ও তার Run history মুছে/পরিবর্তন করা হয়নি; পুরোনো ফলাফল ঐতিহাসিক evidence হিসেবে থাকবে।
+- নতুন isolated workflow যোগ করা হয়েছে: `.github/workflows/staging-auth-fresh-validation.yml`।
+- Commit: `ca1fdfc1fa6a093294b86e79fb741290cfe879df`
+- নতুন role-email assignment (ব্যবহারকারীর সর্বশেষ নির্দেশ অনুযায়ী): OWNER `r01609066610@gmail.com`; ADMIN `rakib12301111@gmail.com`; MEMBER `r94043908@gmail.com`।
+- নতুন workflow hard-coded পুরোনো UID আর ব্যবহার করে না। Staging Auth directory থেকে প্রতিটি নির্ধারিত email-এর বর্তমান UID read-only ভাবে নেয়, তিনটি UID আলাদা কি না নিশ্চিত করে, তারপর প্রতিটি Password Login-এর returned UID ওই বর্তমান Auth UID-এর সঙ্গে মেলায়।
+- Workflow কোনো user create/delete/update, password reset, role change, database write, migration বা Production action করে না।
+
+### চালানোর আগে প্রয়োজন
+- GitHub Repository Secrets-এ `STAGING_OWNER_EMAIL`, `STAGING_ADMIN_EMAIL`, `STAGING_MEMBER_EMAIL` উপরের নতুন assignment-এর সঙ্গে মিলতে হবে।
+- তিনটি password secret যথাযথ Staging account-এর বর্তমান password হতে হবে: `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD`। Password value কোথাও লিখবেন/পাঠাবেন না।
+- `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STAGING_SUPABASE_ACCESS_TOKEN` Staging project-এর হতে হবে।
+- নতুন workflow এখনো চালানো হয়নি; তাই তিনটি PASS হয়েছে—এমন দাবি করা যাবে না।
+
+### নতুন workflow
+https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/staging-auth-fresh-validation.yml
+
+### পরবর্তী ধাপ
+Secrets আপডেট ও Staging account/password নিশ্চিত হওয়ার পর শুধু নতুন Fresh Validation workflow চালাতে হবে। নতুন Run-এর log-এ OWNER, ADMIN, MEMBER—তিনটি mapping ও login PASS না হওয়া পর্যন্ত Auth acceptance সম্পন্ন নয়।
