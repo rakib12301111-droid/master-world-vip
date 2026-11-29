@@ -1,0 +1,99 @@
+name: MASTER WORLD VIP — Staging Auth diagnostics (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auth-diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+      PROJECT_REF: awatzrapqrteybgspqlq
+      ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+      OWNER_EMAIL: ${{ secrets.STAGING_OWNER_EMAIL }}
+      OWNER_PASSWORD: ${{ secrets.STAGING_OWNER_PASSWORD }}
+      ADMIN_EMAIL: ${{ secrets.STAGING_ADMIN_EMAIL }}
+      ADMIN_PASSWORD: ${{ secrets.STAGING_ADMIN_PASSWORD }}
+      MEMBER_EMAIL: ${{ secrets.STAGING_MEMBER_EMAIL }}
+      MEMBER_PASSWORD: ${{ secrets.STAGING_MEMBER_PASSWORD }}
+      EXPECTED_OWNER_UID: 2e6f748e-06f5-4ba4-9a4a-b4752dc6b182
+      EXPECTED_ADMIN_UID: d7b0f46e-9728-47b7-92e7-9a8de30e7efd
+      EXPECTED_MEMBER_UID: e82dfcac-a59d-4d8d-890f-47f9c78a8d84
+    steps:
+      - name: Validate project URL and required inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in BASE_URL PROJECT_REF ANON_KEY OWNER_EMAIL OWNER_PASSWORD ADMIN_EMAIL ADMIN_PASSWORD MEMBER_EMAIL MEMBER_PASSWORD; do
+            test -n "${!name:-}" || { echo "::error::Missing required Staging input: $name"; exit 1; }
+          done
+          python - "$BASE_URL" "$PROJECT_REF" <<'PY'
+          import sys
+          from urllib.parse import urlparse
+          u=urlparse(sys.argv[1])
+          ref=sys.argv[2]
+          if u.scheme != "https" or u.hostname != ref + ".supabase.co" or u.path not in ("","/") or u.query or u.fragment:
+              raise SystemExit("::error::STAGING_SUPABASE_URL does not match the configured Staging Project Ref.")
+          print("PASS: STAGING_SUPABASE_URL hostname matches the configured Staging Project Ref.")
+          PY
+      - name: Test Supabase Auth endpoint and ANON KEY pairing (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=$(mktemp)
+          code=$(curl --silent --show-error --connect-timeout 15 --max-time 30 -o "$out" -w '%{http_code}' "$BASE_URL/auth/v1/settings" -H "apikey: $ANON_KEY") || {
+            rm -f "$out"
+            echo "::error::Auth settings endpoint unreachable (network/TLS/timeout)."
+            exit 1
+          }
+          rm -f "$out"
+          case "$code" in
+            2??) echo "PASS: /auth/v1/settings accepted the configured ANON KEY (HTTP $code); URL, Project Ref and API key are paired." ;;
+            401|403) echo "::error::Auth settings rejected ANON KEY (HTTP $code); wrong-project/invalid key or key type." ; exit 1 ;;
+            404) echo "::error::Auth settings endpoint returned 404; check the configured Supabase URL/Auth routing." ; exit 1 ;;
+            *) echo "::error::Auth settings returned unexpected HTTP $code; inspect Staging project/API health." ; exit 1 ;;
+          esac
+      - name: Test all three password logins and compare returned UIDs (read-only)
+        shell: bash
+        run: |
+          set -u
+          failures=0
+          for role in OWNER ADMIN MEMBER; do
+            email="${!role`_EMAIL`}"
+            password="${!role`_PASSWORD`}"
+            expected="${!EXPECTED_${role}_UID}"
+            out=$(mktemp)
+            code=$(curl --silent --show-error --connect-timeout 15 --max-time 30 -o "$out" -w '%{http_code}' "$BASE_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d "$(jq -n --arg email "$email" --arg password "$password" '{email:$email,password:$password}')") || code=000
+            token=$(jq -r '.access_token // empty' "$out" 2>/dev/null || true)
+            if [ -n "$token" ]; then
+              echo "::add-mask::$token"
+              actual=$(python - "$token" <<'PY'
+          import base64,json,sys
+          p=sys.argv[1].split('.')[1]
+          p += '='*((4-len(p)%4)%4)
+          print(json.loads(base64.urlsafe_b64decode(p))['sub'])
+          PY
+              )
+              if [ "$actual" = "$expected" ]; then
+                echo "PASS: $role password login succeeded and UID matched (HTTP $code)."
+              else
+                echo "::error::$role password login succeeded but UID did not match the expected role UID (HTTP $code)."
+                failures=$((failures+1))
+              fi
+            else
+              safe=$(jq -r '[.error_code,.code,.error] | map(select(type=="string")) | join(" ")' "$out" 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_ -' | cut -c1-100)
+              echo "::error::$role login failed (HTTP $code; safe error identifier: ${safe:-not_returned}). No raw response, email, password, API key or token is logged."
+              failures=$((failures+1))
+            fi
+            rm -f "$out"
+            unset token password email
+          done
+          if [ "$failures" -gt 0 ]; then
+            echo "::error::Read-only Auth diagnostics found $failures login/UID failure(s). No database migration or deployment was run."
+            exit 1
+          fi
+          echo "PASS: all three Staging Auth logins and UID mappings verified. No database migration or deployment was run."
