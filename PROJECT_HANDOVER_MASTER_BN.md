@@ -1263,3 +1263,40 @@ Latest observed head: `8903c42a732f690ce7f0235409af3a03828f4b6d`.
 **পরবর্তী শুরু ফাইল:** এই `PROJECT_HANDOVER_MASTER_BN.md`  
 **পরবর্তী শুরু বিষয়:** Staging Custom SMTP setup → Member recovery → তিনটি Staging Auth login preflight।  
 **নিরাপত্তা:** কোনো password/token/SMTP credential এই ফাইলে বা chat-এ লেখা যাবে না। Production migration চালানো যাবে না।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Member Wallet Transaction Completion (বর্তমান একমাত্র কাজ)
+
+### Owner-এর সর্বশেষ status confirmation
+Owner নিশ্চিত করেছেন যে নিচের মডিউলগুলো তাঁর বর্তমান প্রকল্প-অবস্থা অনুযায়ী সম্পন্ন; এগুলো পুনরায় তৈরি বা অকারণে পুনরায় পরীক্ষা করা যাবে না:
+- বাস্তব ২৪/৭ Worker
+- বাস্তব Customer Order
+- Customer Payment Verification
+- Backup ও Restore পরীক্ষা
+
+এই status Owner-এর নিশ্চিতকরণ হিসেবে নথিভুক্ত; প্রতিটি লাইভ পরিষেবার বর্তমান health আলাদাভাবে নতুন করে যাচাই করা হয়নি।
+
+### Wallet-এ বর্তমান code assets
+- `supabase/migrations/20261125160000_work_earn_wallet_owner_profit.sql`: Work & Earn settlement, Member wallet ledger, Owner profit ledger এবং verified provider/reconciliation gate.
+- `supabase/migrations/20261126140000_append_only_double_entry_finance_ledger.sql`: USD/BDT append-only double-entry journal, idempotency এবং journal integrity check.
+- `supabase/migrations/20261126150000_guarded_member_payout_refund_workflows.sql`: Member payout/refund request state guard এবং provider settlement evidence gate.
+- `supabase/tests/member-finance-ledger-runtime.sql` ও `supabase/tests/member-payout-refund-runtime.sql`: disposable PostgreSQL runtime tests; duplicate journal retry, balanced journal, overdraw prevention, immutable journal এবং payout paid-state guards পরীক্ষা করে।
+
+### আজকের CI পরিবর্তন
+- Commit: `9a4c9d1f6b2c750afc0a34a0973b3ab5d6005a76`
+- Updated workflow: `.github/workflows/validate-migrations-disposable.yml`
+- এখন isolated disposable PostgreSQL database-এ Member double-entry ledger ও payout guard runtime tests চালানোর ধাপ যোগ করা হয়েছে; workflow path filters-এ সংশ্লিষ্ট test files যুক্ত হয়েছে।
+- Run #152: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46241529796
+- এই workflow কেবল disposable CI database ব্যবহার করে; Production database-এ কোনো migration বা আর্থিক লেনদেন চালায় না।
+
+### যাচাইয়ের সীমাবদ্ধতা ও পরবর্তী পদক্ষেপ
+- Supabase Staging project ref `awatzrapqrteybgspqlq`-এ migration list/advisor read করার connector request permission denied হয়েছে। তাই Staging-এ Wallet migration প্রয়োগ হয়েছে কি না বা live schema-তে RPC আছে কি না—এখনো স্বাধীনভাবে নিশ্চিত করা যায়নি।
+- CI runtime PASS হলে তা disposable test database-এর প্রমাণ; Staging runtime PASS-এর বিকল্প নয়।
+- পরবর্তী কাজ: CI Run #152-এর Wallet runtime step PASS নিশ্চিত করা; এরপর অনুমোদিত Staging read-only access দিয়ে migration ledger, Wallet RPC, RLS/grants এবং Owner Profit Ledger যাচাই করা; তারপর synthetic test account-এ credit/debit/refund/reversal/idempotency এবং ledger reconciliation পরীক্ষা করা।
+- Real member funds বা live provider transfer ব্যবহার করা যাবে না; সব পরীক্ষা synthetic Staging fixtures-এ হবে।
+- Staging Wallet transaction পরীক্ষার PASS এবং Owner-এর প্রয়োজনীয় Production approval ছাড়া Production migration/লেনদেন চালানো যাবে না।
+
+### একমাত্র অসমাপ্ত কাজ
+**Member Wallet Transaction Completion** — migration/database verification, member credit/debit/refund/reversal, duplicate-payment prevention, Admin/Owner Profit Ledger reconciliation, এবং Staging runtime PASS evidence.
