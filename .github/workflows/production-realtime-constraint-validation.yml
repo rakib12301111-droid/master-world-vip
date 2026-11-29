@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${SUPABASE_DB_URL:-}" || { echo "::error::Missing SUPABASE_DB_URL."; exit 1; }
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          python3 - <<'PY'
           import os
           from urllib.parse import urlsplit, unquote
           parsed = urlsplit(os.environ["SUPABASE_DB_URL"].strip())
