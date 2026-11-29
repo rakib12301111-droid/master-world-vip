@@ -10,6 +10,8 @@ on:
       - 'supabase/tests/revenue-order-to-member-settlement-runtime.sql'
       - 'scripts/verify-plan-customer-order-gates.py'
       - 'supabase/tests/owner-admin-member-rbac-runtime.sql'
+      - 'supabase/tests/member-finance-ledger-runtime.sql'
+      - 'supabase/tests/member-payout-refund-runtime.sql'
       - '.github/workflows/validate-migrations-disposable.yml'
   push:
     branches: [main, planning/4000-automated-project-economy]
@@ -20,6 +22,8 @@ on:
       - 'supabase/tests/revenue-order-to-member-settlement-runtime.sql'
       - 'scripts/verify-plan-customer-order-gates.py'
       - 'supabase/tests/owner-admin-member-rbac-runtime.sql'
+      - 'supabase/tests/member-finance-ledger-runtime.sql'
+      - 'supabase/tests/member-payout-refund-runtime.sql'
 
 permissions:
   contents: read
@@ -261,3 +265,14 @@ jobs:
           for database_url in "$TEST_DB_URL" "$LEGACY_DB_URL"; do
             psql "$database_url" -X -v ON_ERROR_STOP=1 -f supabase/tests/owner-admin-member-rbac-runtime.sql
           done
+
+      - name: Verify Member double-entry ledger, duplicate protection, payout and refund guards
+        run: |
+          set -euo pipefail
+          export PGSSLMODE=disable
+          psql "$TEST_DB_URL" -X -v ON_ERROR_STOP=1 -c "create database mwvip_wallet_runtime_test;"
+          WALLET_DB_URL="postgresql://supabase_admin:migration_test_only@127.0.0.1:5432/mwvip_wallet_runtime_test"
+          psql "$WALLET_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/member-finance-ledger-runtime.sql
+          echo "MEMBER_WALLET_RUNTIME_VALIDATION=success"
+          echo "WALLET_TEST_DATABASE=isolated_disposable_only"
+          echo "PRODUCTION_DATABASE_CHANGED=false"
