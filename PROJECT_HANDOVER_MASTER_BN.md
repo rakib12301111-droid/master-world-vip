@@ -1900,3 +1900,17 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - এই Run-এ কোনো email request পাঠানো হয়নি; password reset হয়নি; কোনো GitHub Secret, Auth user/role, DB, migration, Worker, payment বা Production resource পরিবর্তিত হয়নি।
 - এই ভুলের পর কোনো নতুন dispatch/retry করা যাবে না যতক্ষণ না Run #5 থেকে ৬০ মিনিট পূর্ণ হয় এবং live verification করা হয়। Run #5 বা #4 rerun করা যাবে না; পরবর্তীবার workflow page-এর Run workflow দিয়ে সর্বোচ্চ একবার ADMIN নির্বাচন করা যাবে।
 - Valid fresh Staging recovery link, password update এবং Staging login এখনো অপ্রমাণিত।
+
+
+## ৩০ নভেম্বর ২০২৬ — Recovery Workflow Read-only পুনঃযাচাই (০০:২০ বাংলাদেশ সময়)
+
+- বর্তমান স্থানীয় সময় source: ChatGPT local-time widget; timestamp `2026-11-30T00:20:36+06:00`।
+- GitHub Actions workflow page পুনরায় live browser-এ দেখা হয়েছে (TinyFish run `6a150d2f-74f8-4046-ae21-0f9956ffb805`)।
+- Workflow page-এ মোট ৫টি run দেখা গেছে; সর্বশেষ Run #5, ID `46294120266`; Run #6 বা তার পরের কোনো run নেই।
+- [Recovery workflow runs](https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/staging-auth-password-recovery.yml)
+- [Latest Run #5](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46294120266)
+- Run #5-এর সুনির্দিষ্ট server timestamp আগের job-log inspection অনুযায়ী `2026-11-29T18:14:53Z` = বাংলাদেশ সময় `2026-11-30 00:14:53 +06:00`; cooldown ৬০ মিনিট পূর্ণ হওয়ার সময় `01:14:53 AM`।
+- বর্তমান snapshot `00:20:36 AM`-এ Run #5 থেকে প্রায় ৫ মিনিট ৪৩ সেকেন্ড হয়েছে; তাই cooldown active। **01:15 AM-এর আগে কোনো dispatch নয়।**
+- এই read-only যাচাইয়ে Run #5/#4 rerun, নতুন dispatch, email send, password reset, GitHub Secret update, Auth/DB write, migration বা Production পরিবর্তন করা হয়নি।
+- Run #5-এর email-send step আগের job-log evidence অনুযায়ী execute হয়নি (duration 0s, no output); তাই কোনো Recovery Email পাঠানো হয়নি।
+- পরবর্তী ধাপ: 01:15 AM-এর পরে তখনকার স্থানীয় সময় ও latest Actions run পুনরায় যাচাই করতে হবে। Run #5 তখনও latest এবং 3600 seconds অতিক্রান্ত নিশ্চিত হলেই একবার ADMIN recovery dispatch বিবেচনা করা যাবে। এরপর fresh link-এ Staging password reset এবং Staging Auth login আলাদাভাবে প্রমাণ করতে হবে।
