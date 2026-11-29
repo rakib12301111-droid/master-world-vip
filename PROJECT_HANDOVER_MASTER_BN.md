@@ -1320,3 +1320,10 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 - Member wallet-এ debit, refund/reversal entry-এর idempotent service workflow এবং UI balance reconciliation Staging-এ যাচাই বাকি।
 - বর্তমান Work & Earn settlement migration-এ commission default 20% এবং BDT-only payment event constraint আছে। আগের Owner policy-তে high-volume USD work-এর 35% ও ordinary BDT work-এর 20% বলা হয়েছিল; USD eligibility/threshold এবং হিসাবের নিয়ম নির্দিষ্ট না হওয়ায় সেটি code-এ অনুমান করে পরিবর্তন করা হয়নি। Owner-এর নির্ধারিত threshold/definition ছাড়া 35% rate hard-code করবেন না।
 - Staging Supabase connector permission denied থাকায় migration ledger ও live Wallet RPC read-only verification এখনো করা যায়নি।
+
+
+### CI Run #153 failure ও সংশোধন
+- Run #153 (`46241685124`)-এ সব ৪০টি migration fresh ও legacy disposable database-এ সফলভাবে apply হয়েছিল; নতুন Work & Earn runtime test-এর প্রথম psql directive-এ অতিরিক্ত backslash থাকায় test চালু হওয়ার আগেই syntax error হয়।
+- Test file-এর psql directive সংশোধন করা হয়েছে commit `43df0f21c28a8b45134d1fb8a49cc130b7358a0c`-এ।
+- সংশোধনের পর নতুন CI Run #154: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46241832427
+- এই handover update-এর সময় Run #154 এখনো in progress; PASS/FAIL নিশ্চিত না হওয়া পর্যন্ত Work & Earn settlement runtime test-কে PASS বলা যাবে না।
