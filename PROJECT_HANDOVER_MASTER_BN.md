@@ -1427,3 +1427,31 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 - User has not yet confirmed approval to reset these three Staging Auth passwords. No passwords were changed.
 - Wallet Runtime disposable CI PASS remains valid; Staging Wallet runtime is NOT verified until migrations, Auth/RBAC, Wallet schema, debit/refund/reversal/idempotency and payout reconciliation tests pass on Staging.
 - Production approval gate remains unchanged: no Production migration without `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Staging Auth Secret আংশিক যাচাই (সর্বশেষ সংশোধন)
+
+### ব্যবহারকারীর সর্বশেষ পরীক্ষায় পাওয়া অবস্থা
+- `STAGING_OWNER_PASSWORD` — সফল বলে ব্যবহারকারী নিশ্চিত করেছেন।
+- `STAGING_ADMIN_PASSWORD` — সফল বলে ব্যবহারকারী নিশ্চিত করেছেন।
+- `STAGING_MEMBER_PASSWORD` — ব্যর্থ বলে ব্যবহারকারী নিশ্চিত করেছেন।
+
+**প্রমাণের সীমা:** এটি ব্যবহারকারীর জানানো Secret/Login পরীক্ষার ফল। এই মুহূর্তে GitHub Secret-এর গোপন value পড়া হয়নি এবং Staging Acceptance Workflow পুনরায় চালিয়ে ফল স্বাধীনভাবে নিশ্চিত করা হয়নি। তাই Owner/Admin-কে ব্যবহারকারী-যাচাইকৃত সফল বলা যাবে; workflow-এর নতুন PASS হিসেবে চিহ্নিত করা যাবে না।
+
+### বর্তমান একমাত্র Auth blocker
+- Member account: `r94043908@gmail.com`
+- সংশ্লিষ্ট Secret: `STAGING_MEMBER_PASSWORD`
+- পরবর্তী কাজ: Staging Supabase Auth-এ বিদ্যমান Member account-এর Supabase Auth password reset/নিশ্চিত করা এবং নতুন password সরাসরি GitHub Actions Secret `STAGING_MEMBER_PASSWORD`-এ সংরক্ষণ করা।
+- Owner ও Admin-এর Secret অপরিবর্তিত রাখতে হবে।
+- কোনো password, token বা secret value chat, log বা এই handover file-এ লেখা যাবে না।
+
+### পরবর্তী যাচাই
+1. Member-এর বর্তমান Staging Auth account/password ঠিক করা।
+2. GitHub Actions Secret `STAGING_MEMBER_PASSWORD` আপডেট করা।
+3. `.github/workflows/validate-staging-supabase.yml` Staging Acceptance Workflow পুনরায় চালানো।
+4. তিনটি Auth preflight-এর নতুন workflow log যাচাই করা; Owner/Admin PASS এবং Member PASS না দেখা পর্যন্ত তিনটি Login acceptance সম্পূর্ণ বলা যাবে না।
+5. Auth preflight সফল হলে workflow-এর পরবর্তী Staging-only migration, role/RPC, Wallet ও Worker ধাপগুলোর প্রকৃত ফল যাচাই করা।
+
+**নিরাপত্তা অবস্থা:** Production অপরিবর্তিত থাকবে। Auth preflight bypass করা যাবে না। কোনো Production migration বা live financial action নয়; Production approval gate অপরিবর্তিত: `APPLY-MASTER-WORLD-VIP-MIGRATIONS`।
