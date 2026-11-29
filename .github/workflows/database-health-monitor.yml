@@ -32,7 +32,7 @@ jobs:
           test -n "${SUPABASE_DB_URL:-}" || { echo "::error::Missing Actions secret SUPABASE_DB_URL."; exit 1; }
           python3 - <<'PY'
           import os
-          from urllib.parse import urlsplit
+          from urllib.parse import urlsplit, unquote
           raw = os.environ["SUPABASE_DB_URL"].strip()
           parsed = urlsplit(raw)
           if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname:
@@ -41,7 +41,12 @@ jobs:
               raise SystemExit("::error::Expected Supabase Session Pooler on port 5432.")
           if parsed.path.lstrip("/") != "postgres" or not parsed.username or not parsed.password:
               raise SystemExit("::error::Database URI is missing required connection components.")
-          print("Database URI structure validated; credential values were not displayed.")
+          username = unquote(parsed.username)
+          project_ref = username.split(".", 1)[1] if "." in username else ""
+          if not project_ref:
+              raise SystemExit("::error::Cannot safely identify Supabase project ref from Session Pooler username; stopping before database queries.")
+          print(f"Database URI structure validated. Supabase project ref: {project_ref}")
+          print("Credential values were not displayed.")
           PY
 
       - name: Install PostgreSQL client
@@ -66,8 +71,10 @@ jobs:
               SELECT count(*) AS invalid_or_not_ready_indexes
                 FROM pg_index WHERE NOT indisvalid OR NOT indisready;
               SELECT current_database() AS database_name,
-                     current_user AS connected_database_role,
-                     split_part(current_user, '.', 2) AS pooler_project_ref;
+                     current_user AS connected_database_role;
+              SELECT count(*) AS rows_with_both_payload_columns
+                FROM realtime.messages
+                WHERE payload IS NOT NULL AND binary_payload IS NOT NULL;
               SELECT count(*) AS unvalidated_constraints
                 FROM pg_constraint WHERE NOT convalidated;
               SELECT n.nspname AS schema_name,
@@ -99,6 +106,8 @@ jobs:
           set -euo pipefail
           INVALID_INDEXES="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_index WHERE NOT indisvalid OR NOT indisready;")"
           UNVALIDATED_CONSTRAINTS="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_constraint WHERE NOT convalidated;")"
+          PAYLOAD_CONFLICTS="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM realtime.messages WHERE payload IS NOT NULL AND binary_payload IS NOT NULL;")"
+          echo "Rows containing both payload and binary_payload: $PAYLOAD_CONFLICTS"
           if [ "$UNVALIDATED_CONSTRAINTS" -gt 0 ]; then
             echo "::error::Found $UNVALIDATED_CONSTRAINTS unvalidated constraint(s). See exact schema/table/name/type/definition in the read-only health artifact. No constraint was altered."
           fi
