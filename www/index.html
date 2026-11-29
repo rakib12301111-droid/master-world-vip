@@ -1112,9 +1112,9 @@ const SUPABASE_PROJECT_URL='https://lztbbrzeuyjkuiyzrsxp.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_r6Qq3bM6nSgbqvKTYQZdUQ_ux2kUc8r';
 const STAGING_RECOVERY_PROJECT_URL='https://awatzrapqrteybgspqlq.supabase.co';
 const STAGING_RECOVERY_PUBLISHABLE_KEY='sb_publishable_dbaXaTtQrq1Iy_t7Mh3s3Q_m-_f38vz';
-const recoveryHashParams=new URLSearchParams(location.hash.replace(/^#/,'').replace(/^\\?/,'') );
+const recoveryHashParams=new URLSearchParams(location.hash.replace(/^#/,''));
 const recoveryQueryParams=new URLSearchParams(location.search);
-const recoveryMode=recoveryHashParams.get('type')==='recovery'||recoveryQueryParams.get('type')==='recovery'||recoveryHashParams.has('error_code')||recoveryHashParams.get('error')==='access_denied';
+const recoveryMode=recoveryHashParams.get('type')==='recovery'||recoveryQueryParams.get('type')==='recovery'||recoveryQueryParams.has('code')||recoveryHashParams.has('error_code')||recoveryHashParams.get('error')==='access_denied';
 let recoveryClient=null;
 function config(){try{const saved=JSON.parse(localStorage.getItem('mwvip_supabase_config')||'{}');return {url:saved.url||SUPABASE_PROJECT_URL,key:saved.key||SUPABASE_PUBLISHABLE_KEY}}catch(e){return {url:SUPABASE_PROJECT_URL,key:SUPABASE_PUBLISHABLE_KEY}}}
 function setStatus(msg){say('authstatus',msg);}
@@ -1154,7 +1154,7 @@ async function connect(){
 }
 $('saveRecoveryPassword')?.addEventListener('click',async()=>{
  const activeRecoveryClient=recoveryClient;
- if(!recoveryMode||!activeRecoveryClient||new URL(activeRecoveryClient.supabaseUrl).hostname!=='awatzrapqrteybgspqlq.supabase.co'){$('recoveryPasswordStatus').textContent='Staging Recovery Client যাচাই হয়নি। নিরাপত্তার জন্য পাসওয়ার্ড পরিবর্তন বন্ধ।';return;}
+ if(!recoveryMode||!activeRecoveryClient||activeRecoveryClient!==recoveryClient||new URL(STAGING_RECOVERY_PROJECT_URL).hostname!=='awatzrapqrteybgspqlq.supabase.co'){$('recoveryPasswordStatus').textContent='Staging Recovery Client যাচাই হয়নি। নিরাপত্তার জন্য পাসওয়ার্ড পরিবর্তন বন্ধ।';return;}
  const p=$('recoveryNewPassword').value, c=$('recoveryConfirmPassword').value;
  if(p.length<8){$('recoveryPasswordStatus').textContent='কমপক্ষে ৮ অক্ষরের নতুন পাসওয়ার্ড দিন।';return;}
  if(p!==c){$('recoveryPasswordStatus').textContent='দুইটি পাসওয়ার্ড মিলছে না।';return;}
