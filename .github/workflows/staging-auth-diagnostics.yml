@@ -63,9 +63,12 @@ jobs:
           set -u
           failures=0
           for role in OWNER ADMIN MEMBER; do
-            email="${!role`_EMAIL`}"
-            password="${!role`_PASSWORD`}"
-            expected="${!EXPECTED_${role}_UID}"
+            email_var="${role}_EMAIL"
+            password_var="${role}_PASSWORD"
+            expected_var="EXPECTED_${role}_UID"
+            email="${!email_var}"
+            password="${!password_var}"
+            expected="${!expected_var}"
             out=$(mktemp)
             code=$(curl --silent --show-error --connect-timeout 15 --max-time 30 -o "$out" -w '%{http_code}' "$BASE_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d "$(jq -n --arg email "$email" --arg password "$password" '{email:$email,password:$password}')") || code=000
             token=$(jq -r '.access_token // empty' "$out" 2>/dev/null || true)
