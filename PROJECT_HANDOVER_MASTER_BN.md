@@ -1867,3 +1867,15 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - এখনো বাকি: cooldown শেষ ও latest Actions run যাচাই করে একবার ADMIN Staging recovery email পাঠানো; নতুন valid link দিয়ে Staging PASSWORD_RECOVERY event ও password update বাস্তবে পরীক্ষা; তারপরই প্রয়োজন হলে `STAGING_ADMIN_PASSWORD` GitHub Secret update এবং Staging Auth preflight।
 - Run #4 (`46288631413`) পুরোনো run; নতুন dispatch এই সংশোধনের অংশ হিসেবে করা হয়নি।
 - কোনো password, GitHub Secret, Auth user/role, database, migration, Worker, Customer Order, Payment বা Production data পরিবর্তন করা হয়নি। Worker, Customer Order, Payment Verification ও Backup & Restore পুনরায় চালানো হয়নি; আগের কাজ অক্ষত রাখার নির্দেশ বহাল।
+
+
+## ৩০ নভেম্বর ২০২৬ — Recovery Workflow সর্বশেষ Run ও Cooldown পুনঃযাচাই
+
+- GitHub Actions workflow page live browser inspection (TinyFish run `7267f35a-115e-42eb-aa90-5ab5ab4f75e2`) সম্পন্ন।
+- Workflow-এ মোট ৪টি Run দৃশ্যমান; সর্বশেষ Run #4, ID `46288631413`, created Nov 29, 2026 12:16 PM EST (= বাংলাদেশ সময় Nov 29 রাত 11:16), conclusion `success`; এর পরে নতুন Run নেই।
+- [Run #4](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46288631413) — পুরোনো run; পুনরায় চালানো হয়নি।
+- Workflow source পুনরায় পড়া হয়েছে। Cooldown step GitHub Actions API থেকে একই workflow-এর আগের run-গুলো দেখে বর্তমান run বাদ দিয়ে গত 3600 seconds-এর মধ্যে dispatch থাকলে email step বন্ধ করে। এটি ৬০ মিনিটের rolling cooldown।
+- বাংলাদেশ সময় `2026-11-30T00:09:00+06:00` যাচাইয়ের সময় Run #4 থেকে ৫৩ মিনিট হয়েছে; cooldown তখনো active। তাই কোনো নতুন dispatch/email পাঠানো হয়নি।
+- আনুমানিক cooldown শেষ: বাংলাদেশ সময় Nov 30 রাত 12:16 AM-এর পর। **Dispatch-এর ঠিক আগে বর্তমান সময় ও latest run আবার যাচাই করতে হবে; সময় পেরোলেই স্বয়ংক্রিয়ভাবে dispatch নয়।**
+- এই যাচাইয়ে কোনো email, password reset, GitHub Secret update, Auth user/role change, DB write, migration বা Production operation হয়নি।
+- পরবর্তী ধাপ: cooldown শেষ হলে Actions page-এ latest run পুনরায় দেখে নিশ্চিত করতে হবে নতুন run নেই; তারপর একবারই ADMIN recovery email dispatch। নতুন email-এর fresh link দিয়ে Staging recovery client-এ valid recovery session এবং password update সফলভাবে প্রমাণ না হওয়া পর্যন্ত password reset সম্পন্ন বলা যাবে না।
