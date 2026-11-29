@@ -1364,3 +1364,42 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 - Staging diagnostic ছিল সম্পূর্ণ read-only; কোনো wallet credit/debit, payout বা refund ঘটেনি।
 - Disposable CI test-কে Staging runtime PASS হিসেবে গণ্য করা যাবে না।
 - Production approval gate অপরিবর্তিত: `APPLY-MASTER-WORLD-VIP-MIGRATIONS` ছাড়া Production migration নয়।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Staging Automation Activation Run #17
+
+- Workflow: `.github/workflows/validate-staging-supabase.yml`
+- Run #17: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46245574306
+- Overall conclusion: `failure`; Staging migration/apply stage was safely blocked.
+- Branch: `main`; target project ref is fixed to Staging `awatzrapqrteybgspqlq`; Production project ref is blocked.
+
+### সফল হয়েছে
+- Staging DB URL project binding / Session Pooler validation।
+- Encrypted Staging logical backup তৈরি।
+- Backup decrypt করে isolated disposable PostgreSQL-এ restore — PASS।
+- Encrypted backup artifact upload:
+  - Name: `mwvip-staging-encrypted-backup-46245574306`
+  - Artifact ID: `15303163879`
+  - https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46245574306/artifacts/15303163879
+  - Retention: ৭ দিন।
+- Disposable restore container cleanup সফল।
+
+### কোথায় থেমেছে
+- Staging Owner, Admin ও Member—তিনটি Auth preflight-ই প্রত্যাখ্যাত:
+  - Owner: credentials rejected / account not found in Staging
+  - Admin: credentials rejected / account not found in Staging
+  - Member: credentials rejected / account not found in Staging
+- সংশ্লিষ্ট secrets উপস্থিত ছিল এবং masked ছিল; কোনো password বা secret value log হয়নি।
+- Auth preflight failure হওয়ায় migration preview, Staging migration apply, role assignment, post-migration RPC checks এবং worker deployment সব skipped।
+- অতএব Staging-এ কোনো migration apply হয়নি এবং automation worker চালু হয়নি।
+
+### পরবর্তী নির্দিষ্ট কাজ
+1. GitHub repo Settings → Secrets and variables → Actions-এ `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD` প্রতিটি Staging Supabase Auth account-এর বর্তমান Supabase Auth password-এর সঙ্গে মেলে কি না নিশ্চিত করতে হবে। Gmail password নয়।
+2. Staging Supabase Auth-এ এই তিনটি email account বাস্তবে আছে এবং email confirmed কি না যাচাই করতে হবে। Staging password জানা না থাকলে Supabase Dashboard থেকে সংশ্লিষ্ট account-এর password reset করে নতুন password শুধু GitHub Secret-এ সংরক্ষণ করতে হবে; ChatGPT-তে পাঠানো যাবে না।
+3. তিনটি Auth preflight সফল হওয়ার পর Run #17 workflow পুনরায় চালাতে হবে। এরপর migration apply শুধুমাত্র Staging project-এ হবে।
+4. Migration শেষে Owner/Admin/Member role ও RPC acceptance checks PASS, Wallet schema read-only verification PASS, debit/refund/reversal/idempotency এবং payout reconciliation runtime PASS না হওয়া পর্যন্ত 24/7 worker enable করা যাবে না।
+5. Production অপরিবর্তিত থাকবে। Production migration বা live financial action-এর জন্য আলাদা approval gate অপরিবর্তিত।
+
+**সারাংশ:** Staging backup/restore প্রমাণিত; Staging Auth credentials mismatch/missing accounts-ই বর্তমান blocker। কোনো Production পরিবর্তন হয়নি, Staging migration apply হয়নি, automation worker চালু হয়নি।
