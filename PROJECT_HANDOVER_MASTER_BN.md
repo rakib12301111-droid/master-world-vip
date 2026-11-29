@@ -1727,3 +1727,13 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - Recovery cooldown status: সর্বশেষ ADMIN recovery Run #4 inspection-এর সময় প্রায় ১৮ মিনিট পুরোনো ছিল; ৬০ মিনিট পূর্ণ না হওয়ায় নতুন email dispatch করা হয়নি। cooldown bypass করা হয়নি।
 - বর্তমান অবস্থা: Redirect route, listener ordering এবং expired-link user guidance code-level/live expired-link test-এ সংশোধিত। কিন্তু valid fresh recovery email পাওয়া, `PASSWORD_RECOVERY` form প্রদর্শন, `updateUser({password})`-এর successful response, `STAGING_ADMIN_PASSWORD` update এবং তিনটি login PASS—সবই এখনো pending।
 - নিরাপত্তা: কোনো password বা GitHub secret পরিবর্তন হয়নি; Staging user/role/database/migration/Worker/payment/Production resources untouched।
+
+
+## ২৯ নভেম্বর ২০২৬ — ADMIN Recovery Cooldown পুনরায় যাচাই
+
+- GitHub Actions workflow page live browser inspection run: `d098b662-e5ca-4422-be81-c8792bfaaad5`.
+- সর্বশেষ recovery workflow run এখনো #4; Run ID `46288631413`, status `success`, সময় ২৯ নভেম্বর ২০২৬ 12:16 PM EST (= বাংলাদেশ সময় রাত ১১:১৬)।
+- বাংলাদেশ সময় রাত ১১:৪৬-এ বর্তমান সময় যাচাই করা হয়েছে; Run #4 থেকে মাত্র ৩০ মিনিট হয়েছে। Workflow-এর ৬০-মিনিট cooldown তখনো শেষ হয়নি।
+- তাই নতুন ADMIN recovery dispatch করা হয়নি; cooldown bypass করা হয়নি। আনুমানিক বাংলাদেশ সময় ৩০ নভেম্বর রাত ১২:১৬-এর আগে নতুন request পাঠানো যাবে না (dispatch-এর আগে সর্বশেষ run/time আবার যাচাই করতে হবে)।
+- আগের expired-link test-কে valid recovery test হিসেবে গণ্য করা হয়নি। নতুন Recovery Email delivery, valid fresh link, PASSWORD_RECOVERY form, actual password update, matching GitHub secret update এবং fresh login validation—সবই pending।
+- কোনো password/secret, Auth user, role, database, migration, Worker, customer/payment flow বা Production resource পরিবর্তন করা হয়নি।
