@@ -1455,3 +1455,38 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 5. Auth preflight সফল হলে workflow-এর পরবর্তী Staging-only migration, role/RPC, Wallet ও Worker ধাপগুলোর প্রকৃত ফল যাচাই করা।
 
 **নিরাপত্তা অবস্থা:** Production অপরিবর্তিত থাকবে। Auth preflight bypass করা যাবে না। কোনো Production migration বা live financial action নয়; Production approval gate অপরিবর্তিত: `APPLY-MASTER-WORLD-VIP-MIGRATIONS`।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Staging Member Password Recovery Redirect Fix
+
+### Supabase Auth URL Configuration — সম্পন্ন ও পুনরায় যাচাইকৃত
+- Project: `MASTER-WORLD-VIP-STAGING`
+- Project ref: `awatzrapqrteybgspqlq`
+- আগে Site URL ছিল `http://localhost:3000`; Redirect URLs খালি ছিল। Android Chrome-এ password recovery link খুললে `localhost` / `ERR_CONNECTION_REFUSED` হচ্ছিল।
+- Staging-only Auth URL Configuration সংশোধন করা হয়েছে:
+  - Site URL: `https://rakib12301111-droid.github.io/master-world-vip/`
+  - Redirect URLs: একই URL (একটি entry)
+- Save-এর পর পৃষ্ঠা reload করে উভয় মান হুবহু মিলিয়ে যাচাই করা হয়েছে।
+- Production Auth configuration অপরিবর্তিত।
+
+### Member-এর নতুন Recovery Email — পাঠানো নিশ্চিত
+- Existing Staging Auth user: `r94043908@gmail.com`
+- User ID: `e82dfcac-a59d-4d8d-890f-47f9c78a8d84`
+- URL correction-এর পর নতুন Password Recovery email আবার পাঠানো হয়েছে।
+- Supabase Dashboard toast: `Sent password recovery to r94043908@gmail.com`
+- Dashboard note: recovery link 60 minutes valid.
+- কোনো password সরাসরি পরিবর্তন করা হয়নি; কোনো user field/role পরিবর্তন হয়নি।
+
+### এখনো বাকি — Member নিজে recovery সম্পন্ন করবে
+1. Member-এর inbox/Spam থেকে সর্বশেষ recovery email খুলতে হবে (URL correction-এর আগের পুরোনো email নয়)।
+2. Link খুলে নতুন Supabase Auth password সেট করতে হবে।
+3. নতুন password কেবল GitHub Actions Secret `STAGING_MEMBER_PASSWORD`-এ সংরক্ষণ করতে হবে; ChatGPT/chat/log/handover-এ নয়।
+4. তারপর `.github/workflows/validate-staging-supabase.yml` Staging Acceptance Workflow পুনরায় চালাতে হবে।
+5. Owner/Admin/Member Auth preflight-এর নতুন Run log যাচাই না হওয়া পর্যন্ত Auth acceptance সম্পূর্ণ বলা যাবে না।
+
+### Safety
+- শুধু Staging Auth URL Configuration পরিবর্তিত হয়েছে।
+- Production untouched; কোনো migration, wallet transaction, Worker deployment বা GitHub Secret পরিবর্তন হয়নি।
+- Recovery email পাঠানো হয়েছে; password reset complete হয়েছে—এমন প্রমাণ এখনো নেই।
