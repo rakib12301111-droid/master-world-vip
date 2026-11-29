@@ -1134,6 +1134,7 @@ async function connect(){
  try{
   client=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   localStorage.setItem('mwvip_supabase_config',JSON.stringify({url,key}));
+  client.auth.onAuthStateChange((_event,session)=>{if(_event==='PASSWORD_RECOVERY'){currentUser=session?.user||null;showPage('account');$('passwordRecoveryPanel').hidden=false;$('recoveryPasswordStatus').textContent='Recovery link গ্রহণ করা হয়েছে। নতুন পাসওয়ার্ড লিখুন।';return;}currentUser=session?.user||null;$('dashAuth').textContent=currentUser?'Logged in':'Connected';if(currentUser){showPage('overview');startMessagingSync();$('memberstatus').textContent='লগইন আছে: '+currentUser.email;setTimeout(()=>{loadProfile();loadPrivacyRequests();if(typeof loadVerificationRequests==='function')loadVerificationRequests();if(typeof refreshAdminAccess==='function')refreshAdminAccess();if(typeof loadMyWorkEarnWallet==='function')loadMyWorkEarnWallet();},0)}else{stopMessagingSync();$('memberstatus').textContent='লগইন করুন।';$('profileResult').textContent='লগইন করা নেই।';$('privacyRequestList').textContent='অনুরোধ দেখতে লগইন করুন।'}});
   const {data,error}=await client.auth.getSession();if(error)throw error;
   currentUser=data.session?.user||null;
   setStatus(currentUser?'সংযুক্ত এবং লগইন আছে: '+currentUser.email:'Supabase সংযুক্ত হয়েছে। এখন Register অথবা Login করুন।');
@@ -1141,7 +1142,7 @@ async function connect(){
   if(new URLSearchParams(location.search).has('member')){showPage('publicProfile');await loadPublicMemberProfile();}
   else if(currentUser){await loadProfile();startMessagingSync();showPage('overview');if(typeof loadMyWorkEarnWallet==='function')await loadMyWorkEarnWallet();}
   else if(localStorage.getItem('mwvip_setup_completed')==='true'||localStorage.getItem('mwvip_setup_skipped')==='true'){showPage('account');}
-  client.auth.onAuthStateChange((_event,session)=>{if(_event==='PASSWORD_RECOVERY'){currentUser=session?.user||null;showPage('account');$('passwordRecoveryPanel').hidden=false;$('recoveryPasswordStatus').textContent='Recovery link গ্রহণ করা হয়েছে। নতুন পাসওয়ার্ড লিখুন।';return;}currentUser=session?.user||null;$('dashAuth').textContent=currentUser?'Logged in':'Connected';if(currentUser){showPage('overview');startMessagingSync();$('memberstatus').textContent='লগইন আছে: '+currentUser.email;setTimeout(()=>{loadProfile();loadPrivacyRequests();if(typeof loadVerificationRequests==='function')loadVerificationRequests();if(typeof refreshAdminAccess==='function')refreshAdminAccess();if(typeof loadMyWorkEarnWallet==='function')loadMyWorkEarnWallet();},0)}else{stopMessagingSync();$('memberstatus').textContent='লগইন করুন।';$('profileResult').textContent='লগইন করা নেই।';$('privacyRequestList').textContent='অনুরোধ দেখতে লগইন করুন।'}});
+
  }catch(e){client=null;setStatus('সংযোগে সমস্যা: '+e.message)}
 }
 $('saveRecoveryPassword')?.addEventListener('click',async()=>{
