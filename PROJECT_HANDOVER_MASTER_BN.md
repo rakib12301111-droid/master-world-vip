@@ -1747,3 +1747,36 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - এই handover update-এ শুধু নথি পরিবর্তন করা হয়েছে। কোনো নতুন email/recovery request dispatch, password/secret পরিবর্তন, Auth user/role পরিবর্তন, database write, migration/apply বা Production পরিবর্তন করা হয়নি।
 - ব্যবহারকারীর নির্দেশ অনুযায়ী পূর্বে সম্পন্ন Worker, Customer Order flow, Customer Payment Verification এবং Backup & Restore কাজগুলো অপরিবর্তিত রাখার সিদ্ধান্ত বহাল। এই নথি আপডেট ওই কাজগুলোর পুনঃপরীক্ষা বা নতুন independent verification নয়।
 - পরবর্তী একমাত্র কাজ: cooldown শেষ হওয়ার পর GitHub Actions-এ সর্বশেষ run/time পুনরায় যাচাই; cooldown সত্যিই শেষ এবং নতুন run না থাকলেই একবার ADMIN Staging Recovery Email dispatch। এরপর fresh link দিয়ে বাস্তব password reset পরীক্ষা।
+
+## ২৯ নভেম্বর ২০২৬ — ADMIN Recovery Flow Start-to-Finish Source Audit (Read-only)
+
+### যাচাইকৃত Source
+- `.github/workflows/staging-auth-password-recovery.yml` বর্তমান main branch থেকে পুনরায় পড়া হয়েছে (blob SHA `a128cb0e42b49827f652905cbbff0851f912274a`)।
+  - Manual choice কেবল `owner/admin/member`; ADMIN email allowlist-এ `rakib12301111@gmail.com`।
+  - API host fixed Staging ref `awatzrapqrteybgspqlq` দিয়ে validate করে; Production ref `lztbbrzeuyjkuiyzrsxp` গ্রহণ করে না।
+  - ৬০-মিনিট cooldown check আছে; rate-limit response-এ retry বন্ধ রাখার নির্দেশ আছে।
+  - Password reset নিজে করে না; Auth recovery endpoint-এ email request পাঠায়।
+- `.github/workflows/staging-auth-preflight-only.yml` পুনরায় পড়া হয়েছে (blob SHA `42b64530601d25a4e7c5efed6dc0ebb87b6a9cb5`)।
+  - Staging ref pinned; OWNER/ADMIN/MEMBER email এবং প্রত্যাশিত UID যাচাই করে।
+  - Password-grant login পরীক্ষা করে; কোনো DB migration বা Production operation করে না।
+- `index.html` root bridge এবং `www/index.html` recovery form/event handler source পরীক্ষা করা হয়েছে।
+  - Root bridge recovery hash ধরে `/www/`-এ redirect করে।
+  - App-এ `PASSWORD_RECOVERY` listener, password form এবং `client.auth.updateUser({password})` handler আছে।
+  - Listener `getSession()` await-এর আগে নিবন্ধিত।
+
+### পাওয়া Blocking Risk — Staging/Production Client Mismatch
+- `www/index.html`-এর `SUPABASE_PROJECT_URL` ও `SUPABASE_PUBLISHABLE_KEY` Production project `lztbbrzeuyjkuiyzrsxp`-এর।
+- `config()` browser localStorage-এ থাকা `mwvip_supabase_config`-কে default Production config-এর ওপর অগ্রাধিকার দেয়।
+- Recovery workflow request পাঠায় Staging project `awatzrapqrteybgspqlq`-এ; কিন্তু recovery URL খুললে frontend নিজে Staging project/key নির্বাচন করে—এমন project-aware selection source-এ পাওয়া যায়নি।
+- ফলে browser-এ Production config সংরক্ষিত থাকলে Staging recovery token-সহ app Production Supabase client তৈরি করার ঝুঁকি আছে। এই mismatch দূর না করে fresh email পাঠানো বা password reset পরীক্ষা করা নিরাপদ নয়।
+- Staging publishable key সংগ্রহের read-only Supabase API tool call permission denied হয়েছে। কোনো key/secret read-back বা expose করা হয়নি। Public source search-এও Staging publishable key পাওয়া যায়নি।
+- তাই এই audit-এ code/config পরিবর্তন করা হয়নি; ভুল project-এ password update হওয়ার ঝুঁকি এড়াতে কাজ fail-closed রাখা হয়েছে। পরবর্তী code fix-এর আগে Staging-এর active publishable/anon key নিরাপদে উপলভ্য করতে হবে এবং recovery route-কে explicit Staging client-এ bind করতে হবে।
+
+### Run-time verification boundary
+- পুরোনো Run #4 (`46288631413`)-এর HTTP 2xx acceptance আগের যাচাইকৃত evidence; এটি fresh email delivery বা password reset নয়।
+- এই audit-এ কোনো নতুন workflow dispatch, email request, password change, secret change, Auth user/role change, DB write, migration, Worker, customer/payment operation বা Production change হয়নি।
+- Worker, Customer Order, Customer Payment Verification এবং Backup & Restore এই audit-এ পুনরায় চালানো হয়নি; সেগুলো অপরিবর্তিত রাখার নির্দেশ বহাল, কিন্তু এই read-only source audit সেগুলোর নতুন health verification নয়।
+
+### পরবর্তী নিরাপদ পদক্ষেপ
+- Staging publishable/anon key-এর active status নিশ্চিত করে recovery page-কে শুধু Staging Supabase client-এ সংযুক্ত করার project guard যোগ ও test করতে হবে; Production config/localStorage-কে recovery session-এ ব্যবহার করা যাবে না।
+- এরপর cooldown ও সর্বশেষ run পুনরায় যাচাই করে তবেই একবার ADMIN recovery email পাঠাতে হবে; fresh link-এ PASSWORD_RECOVERY form এবং successful password update প্রমাণিত হলে matching GitHub Secret update ও fresh Staging Auth preflight চালাতে হবে।
