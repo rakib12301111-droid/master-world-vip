@@ -1403,3 +1403,27 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 5. Production অপরিবর্তিত থাকবে। Production migration বা live financial action-এর জন্য আলাদা approval gate অপরিবর্তিত।
 
 **সারাংশ:** Staging backup/restore প্রমাণিত; Staging Auth credentials mismatch/missing accounts-ই বর্তমান blocker। কোনো Production পরিবর্তন হয়নি, Staging migration apply হয়নি, automation worker চালু হয়নি।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — সর্বশেষ আপডেট: Run #17-এর Auth Blocker
+
+- Run #17 final status: `failure` (backup job সফল, Staging migration job নিরাপদে থেমেছে)
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46245574306
+- Encrypted Staging backup + isolated restore proof: PASS.
+- Staging secrets validation ও ৪০টি ordered migration set validation: PASS.
+- Owner `r01609066610@gmail.com`, Admin `rakib12301111@gmail.com`, Member `r94043908@gmail.com` — তিনটির Auth password login preflight-ই rejected / account not found।
+- Auth failure-এর কারণে migration preview/apply, role assignment, post-migration checks এবং worker deployment skipped।
+- No Staging migration applied; no Worker started; no Production changes.
+- Encrypted backup artifact: `mwvip-staging-encrypted-backup-46245574306` (artifact ID `15303163879`), ৭ দিনের retention।
+- Current blocker cannot be fixed by code-only updates: each Staging Auth account must exist, be email-confirmed, and its current Supabase Auth password must match the corresponding GitHub Actions Secret:
+  - `STAGING_OWNER_PASSWORD`
+  - `STAGING_ADMIN_PASSWORD`
+  - `STAGING_MEMBER_PASSWORD`
+- These are Supabase Auth passwords, not Gmail passwords. Secret values are write-only and must not be read or exposed.
+- Do not bypass the Auth preflight, disable it, fabricate a PASS, create duplicate accounts, or run migrations before all three account checks pass.
+- Next authorized action required: verify the existing Staging Auth users and, only with explicit approval, reset the three Staging-only Auth passwords and update the matching GitHub Secrets securely. Then rerun the same Staging workflow.
+- User has not yet confirmed approval to reset these three Staging Auth passwords. No passwords were changed.
+- Wallet Runtime disposable CI PASS remains valid; Staging Wallet runtime is NOT verified until migrations, Auth/RBAC, Wallet schema, debit/refund/reversal/idempotency and payout reconciliation tests pass on Staging.
+- Production approval gate remains unchanged: no Production migration without `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
