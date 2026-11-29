@@ -14,6 +14,7 @@ jobs:
       BASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
       PROJECT_REF: awatzrapqrteybgspqlq
       ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+      SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
       OWNER_EMAIL: ${{ secrets.STAGING_OWNER_EMAIL }}
       OWNER_PASSWORD: ${{ secrets.STAGING_OWNER_PASSWORD }}
       ADMIN_EMAIL: ${{ secrets.STAGING_ADMIN_EMAIL }}
@@ -57,6 +58,46 @@ jobs:
             404) echo "::error::Auth settings endpoint returned 404; check the configured Supabase URL/Auth routing." ; exit 1 ;;
             *) echo "::error::Auth settings returned unexpected HTTP $code; inspect Staging project/API health." ; exit 1 ;;
           esac
+      - name: Verify each email maps to its expected Staging Auth UID (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${SERVICE_ROLE_KEY:-}" ]; then
+            echo "INFO: STAGING_SUPABASE_SERVICE_ROLE_KEY is not configured; email-to-UID directory check was not available."
+            exit 0
+          fi
+          out=$(mktemp)
+          code=$(curl --silent --show-error --connect-timeout 15 --max-time 30 -o "$out" -w '%{http_code}' "$BASE_URL/auth/v1/admin/users?page=1&per_page=1000" -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY") || code=000
+          if [ "$code" != "200" ]; then
+            rm -f "$out"
+            echo "::error::Read-only Auth user-directory check could not run (HTTP $code); no credentials were changed."
+            exit 1
+          fi
+          python - "$out" <<'PY'
+          import json, os, sys
+          data=json.load(open(sys.argv[1]))
+          users=data.get('users', data if isinstance(data,list) else [])
+          roles=[('OWNER','EXPECTED_OWNER_UID'),('ADMIN','EXPECTED_ADMIN_UID'),('MEMBER','EXPECTED_MEMBER_UID')]
+          failed=0
+          for role, uidvar in roles:
+              email=os.environ.get(role+'_EMAIL','').strip().casefold()
+              expected=os.environ[uidvar]
+              matches=[u for u in users if str(u.get('email','')).strip().casefold()==email]
+              if not matches:
+                  print(f'CHECK: {role} email was not found in this Staging Auth user directory.')
+                  failed+=1
+              elif len(matches)>1:
+                  print(f'CHECK: {role} email matched multiple Auth records; manual review required.')
+                  failed+=1
+              elif str(matches[0].get('id',''))==expected:
+                  print(f'PASS: {role} email maps to the expected Staging Auth UID.')
+              else:
+                  print(f'CHECK: {role} email exists but maps to a different Staging Auth UID.')
+                  failed+=1
+          if failed:
+              print(f'::warning::Email-to-UID directory check found {failed} mismatch/absence/ambiguity result(s).')
+          PY
+          rm -f "$out"
       - name: Test all three password logins and compare returned UIDs (read-only)
         shell: bash
         run: |
