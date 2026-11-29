@@ -1605,3 +1605,38 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 ### সংরক্ষণ
 - এই আপডেটটি আগের handover নোট মুছে বা বদলে দেয় না; এটি সর্বশেষ প্রকৃত Run evidence যোগ করে।
 - Production, Worker, Customer Order, Payment Verification, Backup/Restore এবং অন্যান্য সম্পন্ন কাজ অপরিবর্তিত।
+
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Auth সমস্যা: Secret mismatch-এর নিশ্চিত তথ্য ও নিরাপদ পরবর্তী পদক্ষেপ
+
+### সর্বশেষ নিশ্চিত তথ্য
+- নতুন workflow: `.github/workflows/staging-auth-fresh-validation.yml` (Staging-only, manual trigger)।
+- Workflow source-এর বর্তমান SHA: `63c75b9001f216955aafb9b391074bcb54229e95`।
+- সর্বশেষ নথিভুক্ত Run `46284188447`-এ Staging URL/key pairing, Auth directory read এবং OWNER/ADMIN/MEMBER email-to-UID mapping PASS; তিনটি UID আলাদা।
+- একই Run-এ তিনটি password-grant login-ই HTTP 400 `invalid_credentials`। এটি password login ব্যর্থতার প্রমাণ; কোন secret value ভুল তার প্রমাণ নয়।
+- ব্যবহারকারী নিশ্চিত করেছেন, শুধু Gmail `rakib12301111@gmail.com`-এর Gmail password পরিবর্তন করেছেন; MASTER WORLD VIP/Supabase Auth password পরিবর্তন করেননি। পরবর্তীতে ভুল নির্দেশনার কারণে Gmail password-টি `STAGING_ADMIN_PASSWORD`-এ বসানো হয়েছে। অতএব বর্তমান `STAGING_ADMIN_PASSWORD`-কে সঠিক Supabase Auth password হিসেবে গ্রহণ করা যাবে না।
+- Gmail password এবং Supabase Auth password পৃথক। Gmail password দিয়ে Staging Auth login সফল হওয়ার কথা নয়, যদি না ঘটনাক্রমে একই password আগে থেকে সেট করা থাকে।
+- OWNER ও MEMBER-এর password secret-এর সঠিকতা এখনো অজানা; সেগুলোও অনুমান করে পরিবর্তন করা যাবে না।
+
+### Root-cause assessment
+1. Email/UID mapping আর বর্তমান প্রধান ব্যর্থতার কারণ নয়—সর্বশেষ fresh workflow-তে mapping PASS।
+2. ADMIN-এর ক্ষেত্রে ভুল password secret বসানোর বিষয়টি ব্যবহারকারীর বক্তব্যে নিশ্চিত।
+3. OWNER ও MEMBER-এর ক্ষেত্রে `invalid_credentials` পাওয়া গেলেও secret mismatch, পুরোনো password, অথবা account credential state—কোনটি দায়ী তা বর্তমান evidence একা আলাদা করতে পারে না।
+4. Supabase Auth directory থেকে password বা password hash পড়া যায় না। GitHub Actions secret-এর value-ও read-back করা যায় না। তাই কোনো workflow গোপন password দেখানো ছাড়াই কেবল login attempt-এর ফল দিতে পারে; বর্তমান password অনুমান বা পুনরুদ্ধার করতে পারে না।
+
+### নিরাপত্তা সিদ্ধান্ত
+- আপাতত নতুন password-login workflow Run করবেন না; ADMIN secret-এর ভুল value আগে সংশোধন/পুনরুদ্ধার প্রয়োজন।
+- Gmail password-কে `STAGING_ADMIN_PASSWORD`-এ আর ব্যবহার করবেন না।
+- কোনো password, user, UID, role, email assignment, Production configuration, database, migration, Worker, Customer Order, Payment Verification বা Backup/Restore পরিবর্তন করা হয়নি এই নথি আপডেটের মাধ্যমে।
+- কোনো account delete/create, password reset বা recovery email নতুন করে পাঠানো হবে না—এগুলোর জন্য আলাদা স্পষ্ট অনুমতি প্রয়োজন।
+- Production-এর সঙ্গে যুক্ত live app-এর Login/Reset Password UI দিয়ে Staging password reset করার চেষ্টা করবেন না।
+
+### পরবর্তী নিরাপদ কাজ
+- Staging-only password recovery দরকার হলে প্রথমে আলাদা, স্পষ্ট অনুমতি নিয়ে নির্দিষ্ট account-এর জন্য Supabase Staging recovery পথ প্রস্তুত করতে হবে।
+- Member-এর ক্ষেত্রে পূর্বের নথিতে recovery email পাঠানোর প্রমাণ আছে; password reset সম্পন্ন হয়েছে—এমন প্রমাণ নেই।
+- Owner/Admin-এর জন্য recovery প্রয়োজন কি না এবং কোন account-এ আগে কাজ হবে তা নির্ধারণ না করে কোনো reset trigger করা যাবে না।
+- প্রত্যেক account-এর Staging recovery সম্পন্ন হওয়ার পর সংশ্লিষ্ট password কেবল তার matching GitHub Secret-এ ব্যবহারকারী নিজে সংরক্ষণ করবেন; ChatGPT-তে password পাঠাবেন না।
+- এরপর fresh validation workflow একবার চালিয়ে তিনটি login ও returned UID PASS হলে তবেই Auth acceptance সম্পন্ন বলা যাবে।
