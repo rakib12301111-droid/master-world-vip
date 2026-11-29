@@ -105,19 +105,49 @@ jobs:
         run: |
           set -euo pipefail
           INVALID_INDEXES="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_index WHERE NOT indisvalid OR NOT indisready;")"
-          UNVALIDATED_CONSTRAINTS="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_constraint WHERE NOT convalidated;")"
+          UNVALIDATED_OTHER="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "
+            SELECT count(*)
+            FROM pg_constraint con
+            JOIN pg_class c ON c.oid=con.conrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE NOT con.convalidated
+              AND NOT (
+                n.nspname='realtime'
+                AND c.relname='messages'
+                AND con.conname='messages_payload_exclusive'
+                AND con.contype='c'
+                AND regexp_replace(lower(pg_get_expr(con.conbin, con.conrelid)), '[ ()]', '', 'g')
+                    = 'payloadisnullorbinary_payloadisnull'
+              );")"
+          MANAGED_CONSTRAINTS="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "
+            SELECT count(*)
+            FROM pg_constraint con
+            JOIN pg_class c ON c.oid=con.conrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE NOT con.convalidated
+              AND n.nspname='realtime'
+              AND c.relname='messages'
+              AND con.conname='messages_payload_exclusive'
+              AND con.contype='c'
+              AND regexp_replace(lower(pg_get_expr(con.conbin, con.conrelid)), '[ ()]', '', 'g')
+                  = 'payloadisnullorbinary_payloadisnull';")"
           PAYLOAD_CONFLICTS="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM realtime.messages WHERE payload IS NOT NULL AND binary_payload IS NOT NULL;")"
           echo "Rows containing both payload and binary_payload: $PAYLOAD_CONFLICTS"
-          if [ "$UNVALIDATED_CONSTRAINTS" -gt 0 ]; then
-            echo "::error::Found $UNVALIDATED_CONSTRAINTS unvalidated constraint(s). See exact schema/table/name/type/definition in the read-only health artifact. No constraint was altered."
-          fi
-          HISTORY_PRESENT="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT (to_regclass('supabase_migrations.schema_migrations') IS NOT NULL)::int;")"
-          if [ "$INVALID_INDEXES" -gt 0 ] || [ "$UNVALIDATED_CONSTRAINTS" -gt 0 ] || [ "$HISTORY_PRESENT" != "1" ]; then
-            echo "::error::Database health gate failed. See the read-only report artifact."
+          echo "Unvalidated constraints outside the approved Supabase-managed exception: $UNVALIDATED_OTHER"
+          echo "Known Supabase-managed realtime constraint still unvalidated: $MANAGED_CONSTRAINTS"
+          if [ "$MANAGED_CONSTRAINTS" -gt 0 ] && [ "$PAYLOAD_CONFLICTS" -eq 0 ]; then
+            echo "::warning::Supabase-managed realtime.messages.messages_payload_exclusive remains NOT VALID because the connected database role is not the table owner. It was not modified. Existing-row conflict count is zero."
+          elif [ "$MANAGED_CONSTRAINTS" -gt 0 ] && [ "$PAYLOAD_CONFLICTS" -gt 0 ]; then
+            echo "::error::The Supabase-managed realtime constraint has conflicting existing rows; manual Supabase-owner remediation is required."
             exit 1
           fi
-          echo "Read-only database health gate passed."
-
+          HISTORY_PRESENT="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT (to_regclass('supabase_migrations.schema_migrations') IS NOT NULL)::int;")"
+          if [ "$INVALID_INDEXES" -gt 0 ] || [ "$UNVALIDATED_OTHER" -gt 0 ] || [ "$HISTORY_PRESENT" != "1" ]; then
+            echo "::error::Database health gate failed due to invalid indexes, unexpected unvalidated constraints, or missing migration history."
+            exit 1
+          fi
+          echo "Application database health gate passed. Any known Supabase-managed exception is explicitly reported as a warning, not as validated."
+          
       - name: Upload non-secret health report
         if: always()
         uses: actions/upload-artifact@v4
