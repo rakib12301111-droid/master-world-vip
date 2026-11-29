@@ -1696,3 +1696,14 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - এরপর Fresh Staging Auth Validation workflow চালিয়ে ADMIN login PASS নিশ্চিত করতে হবে।
 - ৬০-মিনিট recovery cooldown এবং Supabase email quota বিবেচনায় এখনই OWNER বা MEMBER-এর জন্য আরেকটি recovery dispatch করা যাবে না। ADMIN recovery সম্পন্ন ও প্রয়োজনীয় cooldown পেরোনোর পর অবশিষ্ট account-গুলোর প্রয়োজন আলাদাভাবে যাচাই করতে হবে।
 - OWNER ও MEMBER login এখনো FAIL/অযাচাইকৃত; তিনটি Login PASS না হওয়া পর্যন্ত Auth acceptance সম্পন্ন নয়।
+
+
+## ২৯ নভেম্বর ২০২৬ — Staging Password Recovery Redirect ও Frontend Handler সংশোধন
+
+- সমস্যা নির্ণয়: Supabase Recovery email-এর redirect default Site URL-এ গিয়ে public homepage (/master-world-vip/) খুলছিল; Auth app আলাদা /www/ path-এ। ফলে password recovery UI-তে পৌঁছানোর সঠিক route ছিল না।
+- index.html commit 0b9712244abfda46c5b3a5b8dbdaac60e732770f: homepage-এ recovery-related hash (access_token, type=recovery, Auth error code) শনাক্ত হলে /www/ app-এ redirect করে এবং সম্পূর্ণ hash fragment অক্ষত রাখে।
+- www/index.html commit 9c0f11e7486dafa00bdfa62653f767e3dded2e00: Supabase PASSWORD_RECOVERY event-এ dedicated password reset form দেখায়; দুইবার password মিলিয়ে client.auth.updateUser({password}) দিয়ে নতুন Supabase Auth password save করে; success/error status দেখায়।
+- Live browser verification: URL https://rakib12301111-droid.github.io/master-world-vip/#error=access_denied&error_code=otp_expired স্বয়ংক্রিয়ভাবে /www/#error=access_denied&error_code=otp_expired-এ redirect হয়েছে; hash preserved. Browser run: b8ba1de6-e5d0-4471-aa5f-48dfe2134437.
+- Verification সীমা: এটি public homepage-to-app routing-এর live test। কোনো valid fresh Staging recovery token দিয়ে actual PASSWORD_RECOVERY event বা password update end-to-end পরীক্ষা করা হয়নি। Staging Auth URL Configuration-এর Redirect URL allowlist-ও dashboard-এ independently inspected হয়নি। তাই নতুন reset link ও password reset এখনো PASS ঘোষণা করা যাবে না।
+- নিরাপত্তা: কোনো Supabase user, password, role, database schema, migration, Worker, payment বা Production resource পরিবর্তন করা হয়নি। GitHub password secret-ও পরিবর্তন করা হয়নি।
+- পরবর্তী ধাপ: নতুন Staging recovery email একবার পাঠিয়ে fresh link দিয়ে /www/-এ password form আসে কি না পরীক্ষা; password সফলভাবে save হলে তবেই STAGING_ADMIN_PASSWORD secret update এবং Staging Auth Preflight চালানো।
