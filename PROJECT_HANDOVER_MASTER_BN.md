@@ -1490,3 +1490,25 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 - শুধু Staging Auth URL Configuration পরিবর্তিত হয়েছে।
 - Production untouched; কোনো migration, wallet transaction, Worker deployment বা GitHub Secret পরিবর্তন হয়নি।
 - Recovery email পাঠানো হয়েছে; password reset complete হয়েছে—এমন প্রমাণ এখনো নেই।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Public Homepage Luxury VIP Redesign (PR প্রস্তুত)
+
+### পরিবর্তন
+- File: `index.html` (public GitHub Pages landing page; `www/index.html` app interface নয়)
+- Feature branch: `design/luxury-vip-homepage`
+- Commit: `9b0f32f0a05461340a962cd7d2103f9a6837e110`
+- Pull Request #42: https://github.com/rakib12301111-droid/master-world-vip/pull/42
+- নতুন visual system: luxury black / dark navy background, gold accents, premium typography, responsive navigation ও mobile layout।
+- নতুন section: Hero, ecosystem-এর ৬টি service card, global vision, trust & safety, platform CTA।
+- Existing platform entry URL `./www/`, canonical URL, SEO/Open Graph metadata, Organization structured data ও honest feature-availability disclaimer অক্ষত/সংরক্ষিত।
+- Existing `./www/icons/icon.svg` brand asset পুনর্ব্যবহার; app/backend/Auth/database/payment code পরিবর্তন করা হয়নি।
+
+### Validation ও Release status
+- Feature branch থেকে `index.html` আবার fetch করে content check করা হয়েছে: key sections, platform links, HTML closing tag এবং indexability metadata উপস্থিত।
+- এটি source-level validation; live browser visual QA এখনো করা হয়নি।
+- PR #42 open; merge হয়নি। GitHub Pages public site এখনো নতুন design-এ deploy হয়েছে বলে দাবি করা যাবে না।
+- পরবর্তী পদক্ষেপ: PR #42 review করে merge করলে repository-এর GitHub Pages deployment নতুন public homepage প্রকাশ করবে। Merge/public release-এর আগে preview/visual QA করা বাঞ্ছনীয়।
+- Production Supabase, migrations, Auth, wallet, worker বা customer payment flow-এ কোনো পরিবর্তন হয়নি।
