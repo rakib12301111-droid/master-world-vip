@@ -1,0 +1,52 @@
+name: MASTER WORLD VIP — Staging Wallet Read-only Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mwvip-staging-wallet-readonly
+  cancel-in-progress: false
+
+jobs:
+  verify-staging-wallet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DB_URL: ${{ secrets.STAGING_SUPABASE_DB_URL }}
+      PROJECT_REF: awatzrapqrteybgspqlq
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Staging-only database connection without printing secrets
+        run: |
+          set -euo pipefail
+          test -n "${DB_URL:-}" || { echo "::error::Missing STAGING_SUPABASE_DB_URL"; exit 1; }
+          python - "$DB_URL" "$PROJECT_REF" <<'PY'
+          import sys
+          from urllib.parse import urlsplit,unquote
+          u=urlsplit(sys.argv[1]); ref=sys.argv[2]
+          if u.scheme not in ("postgres","postgresql") or not u.hostname or not u.hostname.endswith(".pooler.supabase.com"):
+              raise SystemExit("::error::Expected a Supabase Session Pooler URI")
+          if u.port != 5432 or u.path != "/postgres" or u.query or u.fragment:
+              raise SystemExit("::error::Expected port 5432 and database /postgres without query or fragment")
+          if unquote(u.username or "") != "postgres."+ref or not unquote(u.password or ""):
+              raise SystemExit("::error::Database URI is not bound to the configured Staging project ref")
+          if ref == "lztbbrzeuyjkuiyzrsxp":
+              raise SystemExit("::error::Production project is forbidden")
+          print("Staging project binding validated; credentials were not printed.")
+          PY
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Verify wallet schema and RLS using a read-only transaction
+        env:
+          DB_URL: ${{ secrets.STAGING_SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" --no-psqlrc --set=ON_ERROR_STOP=1 --file=supabase/audits/staging-wallet-readonly-verification.sql
+          echo "STAGING_WALLET_SCHEMA_READONLY_VERIFICATION=success"
+          echo "DATABASE_WRITES_PERFORMED=false"
+          echo "FINANCIAL_TRANSACTIONS_PERFORMED=false"
