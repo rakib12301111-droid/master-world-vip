@@ -1640,3 +1640,32 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - Owner/Admin-এর জন্য recovery প্রয়োজন কি না এবং কোন account-এ আগে কাজ হবে তা নির্ধারণ না করে কোনো reset trigger করা যাবে না।
 - প্রত্যেক account-এর Staging recovery সম্পন্ন হওয়ার পর সংশ্লিষ্ট password কেবল তার matching GitHub Secret-এ ব্যবহারকারী নিজে সংরক্ষণ করবেন; ChatGPT-তে password পাঠাবেন না।
 - এরপর fresh validation workflow একবার চালিয়ে তিনটি login ও returned UID PASS হলে তবেই Auth acceptance সম্পন্ন বলা যাবে।
+
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Staging Password Recovery Workflow যাচাই
+
+### বিদ্যমান Recovery workflow পাওয়া গেছে
+- File: `.github/workflows/staging-auth-password-recovery.yml`
+- Direct URL: https://github.com/rakib12301111-droid/master-world-vip/blob/main/.github/workflows/staging-auth-password-recovery.yml
+- Actions URL: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/staging-auth-password-recovery.yml
+- Workflow source read করে যাচাই করা হয়েছে; নতুন করে একই workflow বানানো হয়নি।
+- Manual dispatch-এ একবারে শুধু একটি allowlisted identity বেছে নেওয়া যায়: OWNER, ADMIN অথবা MEMBER।
+- Email recipient workflow-তে নির্দিষ্ট করা আছে; arbitrary recipient input নেই।
+- URL fixed Staging project ref `awatzrapqrteybgspqlq`-এর সঙ্গে মিলিয়ে যাচাই করে।
+- প্রতি ৬০ মিনিটে সর্বোচ্চ একটি recovery workflow dispatch অনুমোদন করে; আগের এক ঘণ্টার মধ্যে আরেকটি run থাকলে email request পাঠানোর আগেই stop করে।
+- Supabase Auth recovery endpoint-এ শুধু নির্বাচিত Staging email-এর recovery request পাঠায়; password নিজে সেট করে না।
+- Workflow password, user record, role, database, Worker, payment বা Production পরিবর্তন করে না।
+- Built-in Supabase email quota/rate limit-এর কারণে বারবার retry করা যাবে না; custom SMTP/সঠিক email delivery configuration প্রয়োজন হতে পারে।
+
+### গুরুত্বপূর্ণ সীমা ও বর্তমান অবস্থা
+- Workflow file থাকা মানে recovery email পাঠানো হয়েছে—এমন নয়। এই পর্যালোচনায় workflow dispatch বা email delivery success দাবি করা হচ্ছে না।
+- পূর্বের handover-এ Member recovery email পাঠানোর toast evidence আছে; Member নিজে link দিয়ে password reset সম্পন্ন করেছে—এমন প্রমাণ নেই।
+- ADMIN-এর `STAGING_ADMIN_PASSWORD`-এ Gmail password বসানো হয়েছিল বলে ব্যবহারকারী জানিয়েছেন; সেটি Supabase Auth password হিসেবে গ্রহণযোগ্য নয়।
+- OWNER ও MEMBER-এর বর্তমান Auth password secret সঠিক কি না এখনো অজানা।
+- GitHub connector-এ workflow dispatch করার action উপলভ্য নয়; তাই এই পর্যালোচনায় কোনো recovery email পাঠানো হয়নি।
+- পরবর্তী নিরাপদ পদক্ষেপ: Actions page-এ গিয়ে অনুমোদিত Staging identity-র জন্য একবার recovery workflow চালানো; recovery link সংশ্লিষ্ট mailbox owner নিজে ব্যবহার করে নতুন Supabase Auth password সেট করবেন; তারপর matching GitHub Secret update করে Staging Auth fresh validation চালাতে হবে।
+- Production app-এর Login/Reset Password UI ব্যবহার করে Staging recovery করবেন না।
+
