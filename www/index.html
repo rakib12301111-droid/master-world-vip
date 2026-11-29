@@ -1162,6 +1162,11 @@ $('jumpAccountConnection').onclick=()=>$('account-connect').scrollIntoView({beha
 $('connect').onclick=connect;
 const saved=config();$('sburl').value=saved.url||SUPABASE_PROJECT_URL;$('sbkey').value=saved.key||SUPABASE_PUBLISHABLE_KEY;
 if(saved.url&&saved.key){connect().catch(()=>{});}
+const recoveryHashParams=new URLSearchParams(location.hash.replace(/^#/,''));
+if(recoveryHashParams.get('error_code')==='otp_expired'||recoveryHashParams.get('error')==='access_denied'){
+ showPage('account');
+ $('authmsg').textContent='এই Password Recovery link মেয়াদোত্তীর্ণ বা অবৈধ। নতুন Staging Recovery Email-এর সর্বশেষ link ব্যবহার করুন। কোনো পাসওয়ার্ড পরিবর্তন হয়নি।';
+}
 $('disconnect').onclick=async()=>{if(client)await client.auth.signOut();await stopMessagingSync();client=null;currentUser=null;localStorage.removeItem('mwvip_supabase_config');$('sburl').value='';$('sbkey').value='';$('dashAuth').textContent='Not connected';setStatus('এই ডিভাইস থেকে Supabase config সরানো হয়েছে। Supabase project বা account মুছে যায়নি।');};
 $('verifySignupEmail')?.addEventListener('click',async()=>{
  if(!client){say('authmsg','আগে Supabase সংযোগ করুন।');return;}
