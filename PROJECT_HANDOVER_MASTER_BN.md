@@ -1914,3 +1914,15 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - এই read-only যাচাইয়ে Run #5/#4 rerun, নতুন dispatch, email send, password reset, GitHub Secret update, Auth/DB write, migration বা Production পরিবর্তন করা হয়নি।
 - Run #5-এর email-send step আগের job-log evidence অনুযায়ী execute হয়নি (duration 0s, no output); তাই কোনো Recovery Email পাঠানো হয়নি।
 - পরবর্তী ধাপ: 01:15 AM-এর পরে তখনকার স্থানীয় সময় ও latest Actions run পুনরায় যাচাই করতে হবে। Run #5 তখনও latest এবং 3600 seconds অতিক্রান্ত নিশ্চিত হলেই একবার ADMIN recovery dispatch বিবেচনা করা যাবে। এরপর fresh link-এ Staging password reset এবং Staging Auth login আলাদাভাবে প্রমাণ করতে হবে।
+
+
+## ৩০ নভেম্বর ২০২৬ — Read-only Database Health Diagnostic Update
+
+- Database health monitor workflow source update commit: `d333f002a3fbfe751522f83db0e2c311b3bd121b`।
+- Workflow: [database-health-monitor.yml](https://github.com/rakib12301111-droid/master-world-vip/blob/main/.github/workflows/database-health-monitor.yml)
+- আগের audit-এ পাওয়া `realtime.messages.messages_payload_exclusive` NOT VALID constraint-এর জন্য read-only diagnostic যোগ করা হয়েছে:
+  `SELECT count(*) FROM realtime.messages WHERE payload IS NOT NULL AND binary_payload IS NOT NULL;`
+- Health report-এ Supabase Session Pooler username থেকে project ref নিরাপদে বের করে শুধু project ref দেখানো হবে; password/URI প্রকাশ করা হবে না। Project ref নির্ণয় করা না গেলে DB query-এর আগেই workflow থামবে।
+- Workflow-এর `PGOPTIONS=-c default_transaction_read_only=on` অপরিবর্তিত। কোনো row, constraint, schema, migration বা Production data পরিবর্তনের SQL যোগ করা হয়নি।
+- Source update-এর পর GitHub থেকে file পুনরায় fetch করে diagnostic SQL, project-ref check এবং read-only setting উপস্থিতি যাচাই করা হয়েছে।
+- **এখনো diagnostic run-এর ফলাফল যাচাই হয়নি।** নতুন Actions run সম্পন্ন হলে artifact-এ project ref এবং `rows_with_both_payload_columns` ফলাফল দেখে কোন project-এ query হয়েছে তা নিশ্চিত করতে হবে। ফলাফল না পাওয়া পর্যন্ত Production বনাম Staging target বা violating row count সম্পর্কে কোনো সিদ্ধান্ত নয়।
