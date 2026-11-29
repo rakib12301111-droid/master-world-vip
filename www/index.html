@@ -167,6 +167,14 @@
 <div><h3>নতুন অ্যাকাউন্ট</h3><div class="field"><label for="authname">নাম</label><input id="authname" placeholder="আপনার নাম" autocomplete="name"></div><div class="field"><label for="signupemail">ইমেইল</label><input id="signupemail" type="email" placeholder="name@example.com" autocomplete="email"></div><div class="field"><label for="signuppass">পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input id="signuppass" type="password" minlength="8" autocomplete="new-password"></div><button class="btn" id="signup">Create account</button><div class="field section"><label for="signupEmailOtp">Gmail verification code</label><input id="signupEmailOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="ইমেইলে পাওয়া কোড লিখুন"></div><div class="actions"><button class="btn secondary" id="verifySignupEmail" type="button">কোড যাচাই করুন</button><button class="btn secondary" id="resendSignupEmailOtp" type="button">কোড আবার পাঠান</button></div></div>
 <div><h3>আগের অ্যাকাউন্টে প্রবেশ</h3><div class="field"><label for="loginemail">ইমেইল</label><input id="loginemail" type="email" placeholder="name@example.com" autocomplete="email"></div><div class="field"><label for="loginpass">পাসওয়ার্ড</label><input id="loginpass" type="password" autocomplete="current-password"></div><div class="actions"><button class="btn" id="login">Login</button><button class="btn secondary" id="reset">Reset password</button></div></div>
 </div><div class="actions"><button class="btn danger" id="logout">Logout</button></div><div id="authmsg" class="item" role="status">অ্যাকাউন্টের অবস্থা এখানে দেখা যাবে।</div>
+<div class="card section" id="passwordRecoveryPanel" hidden>
+<h2>🔐 নতুন Supabase Auth Password</h2>
+<p class="muted">Recovery link যাচাই হলে এখানে নতুন পাসওয়ার্ড সেট করুন। Gmail password নয়।</p>
+<div class="field"><label for="recoveryNewPassword">নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input id="recoveryNewPassword" type="password" minlength="8" autocomplete="new-password"></div>
+<div class="field"><label for="recoveryConfirmPassword">নতুন পাসওয়ার্ড আবার লিখুন</label><input id="recoveryConfirmPassword" type="password" minlength="8" autocomplete="new-password"></div>
+<div class="actions"><button class="btn" id="saveRecoveryPassword" type="button">নতুন পাসওয়ার্ড সংরক্ষণ</button></div>
+<div id="recoveryPasswordStatus" class="notice" role="status">Recovery session যাচাই করা হচ্ছে…</div>
+</div>
 </article></section>
 
 <section class="page" id="members">
@@ -1133,9 +1141,22 @@ async function connect(){
   if(new URLSearchParams(location.search).has('member')){showPage('publicProfile');await loadPublicMemberProfile();}
   else if(currentUser){await loadProfile();startMessagingSync();showPage('overview');if(typeof loadMyWorkEarnWallet==='function')await loadMyWorkEarnWallet();}
   else if(localStorage.getItem('mwvip_setup_completed')==='true'||localStorage.getItem('mwvip_setup_skipped')==='true'){showPage('account');}
-  client.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;$('dashAuth').textContent=currentUser?'Logged in':'Connected';if(currentUser){showPage('overview');startMessagingSync();$('memberstatus').textContent='লগইন আছে: '+currentUser.email;setTimeout(()=>{loadProfile();loadPrivacyRequests();if(typeof loadVerificationRequests==='function')loadVerificationRequests();if(typeof refreshAdminAccess==='function')refreshAdminAccess();if(typeof loadMyWorkEarnWallet==='function')loadMyWorkEarnWallet();},0)}else{stopMessagingSync();$('memberstatus').textContent='লগইন করুন।';$('profileResult').textContent='লগইন করা নেই।';$('privacyRequestList').textContent='অনুরোধ দেখতে লগইন করুন।'}});
+  client.auth.onAuthStateChange((_event,session)=>{if(_event==='PASSWORD_RECOVERY'){currentUser=session?.user||null;showPage('account');$('passwordRecoveryPanel').hidden=false;$('recoveryPasswordStatus').textContent='Recovery link গ্রহণ করা হয়েছে। নতুন পাসওয়ার্ড লিখুন।';return;}currentUser=session?.user||null;$('dashAuth').textContent=currentUser?'Logged in':'Connected';if(currentUser){showPage('overview');startMessagingSync();$('memberstatus').textContent='লগইন আছে: '+currentUser.email;setTimeout(()=>{loadProfile();loadPrivacyRequests();if(typeof loadVerificationRequests==='function')loadVerificationRequests();if(typeof refreshAdminAccess==='function')refreshAdminAccess();if(typeof loadMyWorkEarnWallet==='function')loadMyWorkEarnWallet();},0)}else{stopMessagingSync();$('memberstatus').textContent='লগইন করুন।';$('profileResult').textContent='লগইন করা নেই।';$('privacyRequestList').textContent='অনুরোধ দেখতে লগইন করুন।'}});
  }catch(e){client=null;setStatus('সংযোগে সমস্যা: '+e.message)}
 }
+$('saveRecoveryPassword')?.addEventListener('click',async()=>{
+ if(!client){$('recoveryPasswordStatus').textContent='Supabase সংযোগ পাওয়া যায়নি।';return;}
+ const p=$('recoveryNewPassword').value, c=$('recoveryConfirmPassword').value;
+ if(p.length<8){$('recoveryPasswordStatus').textContent='কমপক্ষে ৮ অক্ষরের নতুন পাসওয়ার্ড দিন।';return;}
+ if(p!==c){$('recoveryPasswordStatus').textContent='দুইটি পাসওয়ার্ড মিলছে না।';return;}
+ const btn=$('saveRecoveryPassword');btn.disabled=true;$('recoveryPasswordStatus').textContent='নতুন পাসওয়ার্ড সংরক্ষণ হচ্ছে…';
+ try{const {error}=await client.auth.updateUser({password:p});if(error)throw error;
+  $('recoveryNewPassword').value='';$('recoveryConfirmPassword').value='';
+  $('recoveryPasswordStatus').textContent='পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে। এখন GitHub Secret STAGING_ADMIN_PASSWORD আপডেট করুন।';
+  $('authmsg').textContent='Supabase Auth password reset সফল।';
+ }catch(e){$('recoveryPasswordStatus').textContent='পাসওয়ার্ড পরিবর্তন হয়নি: '+(e?.message||'অজানা সমস্যা');}
+ finally{btn.disabled=false;}
+});
 $('jumpAccountConnection').onclick=()=>$('account-connect').scrollIntoView({behavior:'smooth',block:'start'});
 $('connect').onclick=connect;
 const saved=config();$('sburl').value=saved.url||SUPABASE_PROJECT_URL;$('sbkey').value=saved.key||SUPABASE_PUBLISHABLE_KEY;
