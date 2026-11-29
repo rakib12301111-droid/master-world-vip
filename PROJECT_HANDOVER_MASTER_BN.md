@@ -1810,3 +1810,28 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 4. Cooldown শেষ এবং latest run পুনরায় পরীক্ষা করে একবার ADMIN recovery email পাঠানো; নতুন email-এর fresh link দিয়ে password update সফল প্রমাণিত হলে তবেই `STAGING_ADMIN_PASSWORD` secret আপডেট এবং Staging preflight চালানো।
 
 **সারাংশ:** Redirect bridge, event listener ordering ও expired-link message আছে; কিন্তু Staging/Production client isolation এখনো অসম্পূর্ণ। Fresh ADMIN recovery/password reset এখনো করা যাবে না। Production ও পূর্বে সম্পন্ন অন্য কাজ অক্ষত।
+
+
+## ২৯ নভেম্বর ২০২৬ — পুনরায় Live Source + Dashboard + Actions যাচাই
+
+### নতুন যাচাইকৃত তথ্য
+- GitHub-এর বর্তমান main branch থেকে `www/index.html`, root `index.html`, Staging Recovery workflow, Staging Auth Preflight workflow এবং এই Handover পুনরায় fetch করা হয়েছে।
+- `www/index.html`-এ এখনো Production Supabase URL `https://lztbbrzeuyjkuiyzrsxp.supabase.co` এবং Production publishable key default হিসেবে আছে; `config()` localStorage `mwvip_supabase_config`-কে অগ্রাধিকার দেয়; startup-এ ওই config দিয়ে `connect()` চলে; PASSWORD_RECOVERY handler ও password Save action একই global `client` ব্যবহার করে; Save action `client.auth.updateUser({password})` চালায়। Recovery mode-এ Staging client force করার code বা Staging hostname guard পাওয়া যায়নি। এটি এখনো প্রধান live source blocker।
+- Root redirect bridge hash preserve করে `./www/`-এ পাঠায়। Expired-token UI message আছে। এগুলো Staging-vs-Production client isolation-এর বিকল্প নয়।
+- Supabase Dashboard API Keys page-এ signed-in browser দিয়ে Staging project `awatzrapqrteybgspqlq`-এর জন্য Publishable key দৃশ্যমান এবং key type `sb_publishable_...` বলে নিশ্চিত হয়েছে। TinyFish inspection `ed2279c6-2d63-43a4-979e-96d814a20496`। কোনো key value copy/read out, reveal, rotate বা save করা হয়নি; Secret key-ও স্পর্শ করা হয়নি। আগের “Staging key পাওয়া যায়নি” বক্তব্য আপডেট: key dashboard-এ আছে/দৃশ্যমান, কিন্তু এই audit-এ এর মান নেওয়া হয়নি এবং frontend-এ provision করা হয়নি।
+- Recovery Actions page live inspection TinyFish run `1320bc73-52a1-4b91-9ad5-3269c9b07fbd`: মোট ৪টি run; সর্বশেষ #4 ID `46288631413`, Nov 29, 2026 12:16 PM EST, completed success; #5 বা নতুন কোনো run নেই। পুরোনো #3 failure; #1 ও #2 success। কোনো নতুন workflow dispatch হয়নি।
+- Recovery workflow source-এ fixed Staging project host validation, account allowlist এবং ৬০-মিনিট cooldown আছে। Preflight source-এ Staging host/UID/email mapping guard এবং তিন account-এর password grant login test আছে।
+
+### এখনো অমীমাংসিত / ঝুঁকি
+- প্রধান blocker অপরিবর্তিত: Recovery URL থেকে Staging token এলে app যেন Production global client-এ session exchange/update না করে, তার নিশ্চয়তা নেই।
+- Staging publishable key-এর dashboard presence নিশ্চিত; কিন্তু key value safely frontend-এ configure করা, recovery-only client initialize করা, Production localStorage bypass করা এবং Staging host guard যোগ করা বাকি। Public publishable key-ই ব্যবহার করতে হবে; `sb_secret_...` বা service-role key frontend-এ কখনো নয়।
+- নতুন Recovery Email, valid fresh link, PASSWORD_RECOVERY event, password update, GitHub `STAGING_ADMIN_PASSWORD` update বা Staging login preflight—কোনোটিই এই audit-এ করা হয়নি।
+- কোনো code/config/secret/password/Auth user/role/DB/migration/Worker/customer/payment/Production পরিবর্তন করা হয়নি।
+
+### পরবর্তী কাজ
+1. Dashboard-এর Staging Publishable key-কে নিরাপদ public frontend configuration-এ provision করার পদ্ধতি বেছে নেওয়া; secret/service-role key ব্যবহার নয়।
+2. Recovery-only flow-কে পৃথক Staging client-এ bind করা; project ref/hostname `awatzrapqrteybgspqlq` ছাড়া recovery/password update fail-closed করা; saved Production localStorage config recovery path-এ ব্যবহার নিষিদ্ধ করা।
+3. Static source + browser test করে নিশ্চিত করা যে Staging recovery path-এ সব Auth operations Staging host-এই যায় এবং Production app-এর default connection অপরিবর্তিত থাকে।
+4. এরপর cooldown ও latest run পুনরায় দেখে একবার ADMIN recovery email, fresh link password update এবং শেষে Staging preflight।
+
+**সারাংশ:** Staging Publishable key dashboard-এ আছে—এটি নতুন অগ্রগতি। কিন্তু app-এ Staging recovery client isolation এখনো নেই; তাই বাস্তব password reset চালানো এখনো নিরাপদ নয়।
