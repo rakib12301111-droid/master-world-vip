@@ -1327,3 +1327,40 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 - Test file-এর psql directive সংশোধন করা হয়েছে commit `43df0f21c28a8b45134d1fb8a49cc130b7358a0c`-এ।
 - সংশোধনের পর নতুন CI Run #154: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46241832427
 - এই handover update-এর সময় Run #154 এখনো in progress; PASS/FAIL নিশ্চিত না হওয়া পর্যন্ত Work & Earn settlement runtime test-কে PASS বলা যাবে না।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Wallet Runtime PASS ও Staging DB Read-only Diagnostic
+
+### Work & Earn Wallet Runtime — PASS
+- CI Run #154: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46241832427
+- Run conclusion: `success`; disposable database-এ সব ৪০টি migration apply হয়েছে।
+- নতুন `work-earn-wallet-settlement-runtime.sql` সফল:
+  - Synthetic settled event থেকে Member wallet credit ঠিক একবার।
+  - একই idempotency key দিয়ে retry করলে duplicate=true; দ্বিতীয় credit হয়নি।
+  - Member wallet RPC: earned_total ও available_balance = 600 (synthetic BDT fixture)।
+  - Owner profit ledger: একটিমাত্র entry; profit_total ও unpaid_accrued = 16 (synthetic test fixture)।
+  - Test transaction শেষে ROLLBACK; Production বা Staging financial data পরিবর্তন হয়নি।
+
+### Staging Database — connection verified, Wallet schema NOT READY
+- Read-only Staging workflow Run #1: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46242158931
+- Staging-only connection URI project-ref binding check PASS; secret value প্রকাশ করা হয়নি।
+- SQL diagnostic `BEGIN READ ONLY`-এ database name `postgres`, connected role `postgres`।
+- `public` schema-তে application tables নেই; Supabase-এর built-in `auth`, `storage`, `realtime` ও `vault` schema objects ছাড়া project application tables পাওয়া যায়নি।
+- `supabase_migrations.schema_migrations` history table-ও নেই।
+- Work & Earn tables, double-entry finance tables, payout/refund request table এবং সংশ্লিষ্ট RPC functions—সবই Staging-এ অনুপস্থিত।
+- দ্বিতীয় diagnostic workflow Run #2: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46242253305 — read-only diagnostic সফলভাবে সম্পন্ন হয়েছে; database writes=false এবং financial transactions=false।
+- এই ফলাফল ইঙ্গিত করে যে Staging project-এ application migrations এখনো apply হয়নি, অথবা configured Staging database targetটি প্রত্যাশিত application database নয়। কেবল URI project-ref binding যাচাই হয়েছে; schema absence-এর কারণ এই read-only query একা নির্ধারণ করতে পারে না।
+
+### পরবর্তী নিরাপদ পদক্ষেপ
+1. Staging project ref `awatzrapqrteybgspqlq` Supabase Dashboard-এর Project Settings/General-এ মিলিয়ে নিন; GitHub secret `STAGING_SUPABASE_DB_URL` ওই একই project-এর Session Pooler URI কি না যাচাই করুন।
+2. Owner-এর অনুমোদন থাকলে Staging-only migration workflow `.github/workflows/validate-staging-supabase.yml` চালানো যাবে। এটি প্রথমে encrypted backup ও isolated restore proof, তারপর Owner/Admin/Member Auth preflight, dry-run এবং Staging migration apply করে। Production project ref hard-block করা আছে।
+3. Staging migration সফল হওয়ার পর read-only Wallet schema verification পুনরায় চালাতে হবে।
+4. এরপর synthetic Staging account-এ debit, refund/reversal, duplicate protection, payout reservation ও Member wallet balance reconciliation পরীক্ষা করতে হবে।
+
+### Safety
+- Production database-এ কোনো migration, DDL/DML বা আর্থিক লেনদেন করা হয়নি।
+- Staging diagnostic ছিল সম্পূর্ণ read-only; কোনো wallet credit/debit, payout বা refund ঘটেনি।
+- Disposable CI test-কে Staging runtime PASS হিসেবে গণ্য করা যাবে না।
+- Production approval gate অপরিবর্তিত: `APPLY-MASTER-WORLD-VIP-MIGRATIONS` ছাড়া Production migration নয়।
