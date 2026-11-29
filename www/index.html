@@ -1110,6 +1110,12 @@ $('mwAiSend')?.addEventListener('click',sendMwVipAiPrompt);
 $('mwAiPrompt')?.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter')sendMwVipAiPrompt();});
 const SUPABASE_PROJECT_URL='https://lztbbrzeuyjkuiyzrsxp.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_r6Qq3bM6nSgbqvKTYQZdUQ_ux2kUc8r';
+const STAGING_RECOVERY_PROJECT_URL='https://awatzrapqrteybgspqlq.supabase.co';
+const STAGING_RECOVERY_PUBLISHABLE_KEY='sb_publishable_dbaXaTtQrq1Iy_t7Mh3s3Q_m-_f38vz';
+const recoveryHashParams=new URLSearchParams(location.hash.replace(/^#/,'').replace(/^\\?/,'') );
+const recoveryQueryParams=new URLSearchParams(location.search);
+const recoveryMode=recoveryHashParams.get('type')==='recovery'||recoveryQueryParams.get('type')==='recovery'||recoveryHashParams.has('error_code')||recoveryHashParams.get('error')==='access_denied';
+let recoveryClient=null;
 function config(){try{const saved=JSON.parse(localStorage.getItem('mwvip_supabase_config')||'{}');return {url:saved.url||SUPABASE_PROJECT_URL,key:saved.key||SUPABASE_PUBLISHABLE_KEY}}catch(e){return {url:SUPABASE_PROJECT_URL,key:SUPABASE_PUBLISHABLE_KEY}}}
 function setStatus(msg){say('authstatus',msg);}
 function isPublicSupabaseKey(key){
@@ -1126,6 +1132,7 @@ function isPublicSupabaseKey(key){
  }catch(e){return false;}
 }
 async function connect(){
+ if(recoveryMode){setStatus('Password Recovery চলাকালে Production connection বন্ধ রাখা হয়েছে। শুধু Staging Recovery Client ব্যবহার করা হবে।');return;}
  const url=$('sburl').value.trim(),key=$('sbkey').value.trim();
  if(!url||!key){setStatus('Project URL এবং public key দিন।');return}
  if(!/^https:\/\/[a-zA-Z0-9.-]+$/.test(url)){setStatus('Supabase Project URL সঠিক নয়।');return}
@@ -1146,12 +1153,13 @@ async function connect(){
  }catch(e){client=null;setStatus('সংযোগে সমস্যা: '+e.message)}
 }
 $('saveRecoveryPassword')?.addEventListener('click',async()=>{
- if(!client){$('recoveryPasswordStatus').textContent='Supabase সংযোগ পাওয়া যায়নি।';return;}
+ const activeRecoveryClient=recoveryClient;
+ if(!recoveryMode||!activeRecoveryClient||new URL(activeRecoveryClient.supabaseUrl).hostname!=='awatzrapqrteybgspqlq.supabase.co'){$('recoveryPasswordStatus').textContent='Staging Recovery Client যাচাই হয়নি। নিরাপত্তার জন্য পাসওয়ার্ড পরিবর্তন বন্ধ।';return;}
  const p=$('recoveryNewPassword').value, c=$('recoveryConfirmPassword').value;
  if(p.length<8){$('recoveryPasswordStatus').textContent='কমপক্ষে ৮ অক্ষরের নতুন পাসওয়ার্ড দিন।';return;}
  if(p!==c){$('recoveryPasswordStatus').textContent='দুইটি পাসওয়ার্ড মিলছে না।';return;}
  const btn=$('saveRecoveryPassword');btn.disabled=true;$('recoveryPasswordStatus').textContent='নতুন পাসওয়ার্ড সংরক্ষণ হচ্ছে…';
- try{const {error}=await client.auth.updateUser({password:p});if(error)throw error;
+ try{const {error}=await activeRecoveryClient.auth.updateUser({password:p});if(error)throw error;
   $('recoveryNewPassword').value='';$('recoveryConfirmPassword').value='';
   $('recoveryPasswordStatus').textContent='পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে। এখন GitHub Secret STAGING_ADMIN_PASSWORD আপডেট করুন।';
   $('authmsg').textContent='Supabase Auth password reset সফল।';
@@ -1161,12 +1169,18 @@ $('saveRecoveryPassword')?.addEventListener('click',async()=>{
 $('jumpAccountConnection').onclick=()=>$('account-connect').scrollIntoView({behavior:'smooth',block:'start'});
 $('connect').onclick=connect;
 const saved=config();$('sburl').value=saved.url||SUPABASE_PROJECT_URL;$('sbkey').value=saved.key||SUPABASE_PUBLISHABLE_KEY;
-if(saved.url&&saved.key){connect().catch(()=>{});}
-const recoveryHashParams=new URLSearchParams(location.hash.replace(/^#/,''));
-if(recoveryHashParams.get('error_code')==='otp_expired'||recoveryHashParams.get('error')==='access_denied'){
- showPage('account');
- $('authmsg').textContent='এই Password Recovery link মেয়াদোত্তীর্ণ বা অবৈধ। নতুন Staging Recovery Email-এর সর্বশেষ link ব্যবহার করুন। কোনো পাসওয়ার্ড পরিবর্তন হয়নি।';
+async function initializeStagingRecovery(){
+ const host=new URL(STAGING_RECOVERY_PROJECT_URL).hostname;
+ if(host!=='awatzrapqrteybgspqlq.supabase.co'||host==='lztbbrzeuyjkuiyzrsxp.supabase.co'||!isPublicSupabaseKey(STAGING_RECOVERY_PUBLISHABLE_KEY))throw new Error('Staging project/key guard failed.');
+ if(!window.supabase)throw new Error('Supabase SDK লোড হয়নি।');
+ recoveryClient=window.supabase.createClient(STAGING_RECOVERY_PROJECT_URL,STAGING_RECOVERY_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'mwvip-staging-recovery-auth'}});
+ recoveryClient.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'&&session?.user){currentUser=session.user;showPage('account');$('passwordRecoveryPanel').hidden=false;$('recoveryPasswordStatus').textContent='Staging Recovery link যাচাই হয়েছে। এখন নতুন পাসওয়ার্ড লিখুন।';}});
+ const {data,error}=await recoveryClient.auth.getSession();if(error)throw error;
+ if(data.session?.user){currentUser=data.session.user;showPage('account');$('passwordRecoveryPanel').hidden=false;$('recoveryPasswordStatus').textContent='Staging Recovery session পাওয়া গেছে। নতুন পাসওয়ার্ড লিখুন।';}
+ else if(recoveryHashParams.get('type')==='recovery'||recoveryQueryParams.get('type')==='recovery'){$('recoveryPasswordStatus').textContent='Staging Recovery token যাচাই হচ্ছে। নতুন link প্রয়োজন হলে আবার অনুরোধ করুন।';}
 }
+if(recoveryMode){showPage('account');$('passwordRecoveryPanel').hidden=false;if(recoveryHashParams.get('error_code')==='otp_expired'||recoveryHashParams.get('error')==='access_denied'){$('passwordRecoveryPanel').hidden=true;$('authmsg').textContent='এই Password Recovery link মেয়াদোত্তীর্ণ বা অবৈধ। নতুন Staging Recovery Email-এর সর্বশেষ link ব্যবহার করুন। কোনো পাসওয়ার্ড পরিবর্তন হয়নি।';}else{initializeStagingRecovery().catch(error=>{$('passwordRecoveryPanel').hidden=true;$('authmsg').textContent='Staging Recovery নিরাপদে চালু হয়নি: '+(error?.message||'অজানা সমস্যা')+'। কোনো পাসওয়ার্ড পরিবর্তন করা হয়নি।';});}}
+else if(saved.url&&saved.key){connect().catch(()=>{});}
 $('disconnect').onclick=async()=>{if(client)await client.auth.signOut();await stopMessagingSync();client=null;currentUser=null;localStorage.removeItem('mwvip_supabase_config');$('sburl').value='';$('sbkey').value='';$('dashAuth').textContent='Not connected';setStatus('এই ডিভাইস থেকে Supabase config সরানো হয়েছে। Supabase project বা account মুছে যায়নি।');};
 $('verifySignupEmail')?.addEventListener('click',async()=>{
  if(!client){say('authmsg','আগে Supabase সংযোগ করুন।');return;}
