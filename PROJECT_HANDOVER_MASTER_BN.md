@@ -1717,3 +1717,13 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - সীমাবদ্ধতা: valid নতুন recovery token দিয়ে `PASSWORD_RECOVERY` event, ফর্ম প্রদর্শন, এবং `updateUser({password})` end-to-end এখনো পরীক্ষা করা হয়নি। ADMIN password পরিবর্তিত হয়েছে—এমন দাবি করা হচ্ছে না। `STAGING_ADMIN_PASSWORD` secret অপরিবর্তিত।
 - নিরাপত্তা: এই commit শুধু frontend listener timing সংশোধন করেছে। কোনো user/password/role/database/migration/Worker/payment/Production resource পরিবর্তন হয়নি।
 - পরবর্তী নিরাপদ ধাপ: Run #4-এর সময় থেকে ৬০ মিনিট পূর্ণ হলে একবার ADMIN Staging recovery email পাঠাতে হবে; fresh link দিয়ে form ও password save যাচাইয়ের পরেই matching GitHub Secret আপডেট এবং তিনটি Staging login validation চালাতে হবে।
+
+
+## ২৯ নভেম্বর ২০২৬ — Expired Recovery Link-এর স্পষ্ট বার্তা Live Test-এ PASS
+
+- `www/index.html` commit `1e74ab2f67a90db095ffb87a447e959e76c3c7ea`: URL hash-এ `error_code=otp_expired` বা `error=access_denied` থাকলে app Registration & Login পেজ খুলে বাংলায় স্পষ্ট জানায় যে recovery link মেয়াদোত্তীর্ণ/অবৈধ, সর্বশেষ Staging Recovery Email-এর link ব্যবহার করতে হবে, এবং কোনো password পরিবর্তন হয়নি।
+- Live browser test run: `a0d37bbc-c308-4828-802d-052e08378131`. Root URL থেকে `/www/`-এ redirect ও hash preservation PASS; Registration & Login page খোলা PASS; expiry guidance দৃশ্যমান PASS। এই test ইচ্ছাকৃতভাবে expired OTP ব্যবহার করেছে; এটি valid token দিয়ে password recovery test নয়।
+- আগের listener race fix commit: `dda9d13dee39358924a3324a031066d98bdc9f9e`; code inspection-এ `onAuthStateChange` listener `getSession()`-এর আগে নিবন্ধিত নিশ্চিত।
+- Recovery cooldown status: সর্বশেষ ADMIN recovery Run #4 inspection-এর সময় প্রায় ১৮ মিনিট পুরোনো ছিল; ৬০ মিনিট পূর্ণ না হওয়ায় নতুন email dispatch করা হয়নি। cooldown bypass করা হয়নি।
+- বর্তমান অবস্থা: Redirect route, listener ordering এবং expired-link user guidance code-level/live expired-link test-এ সংশোধিত। কিন্তু valid fresh recovery email পাওয়া, `PASSWORD_RECOVERY` form প্রদর্শন, `updateUser({password})`-এর successful response, `STAGING_ADMIN_PASSWORD` update এবং তিনটি login PASS—সবই এখনো pending।
+- নিরাপত্তা: কোনো password বা GitHub secret পরিবর্তন হয়নি; Staging user/role/database/migration/Worker/payment/Production resources untouched।
