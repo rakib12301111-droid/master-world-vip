@@ -1926,3 +1926,15 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - Workflow-এর `PGOPTIONS=-c default_transaction_read_only=on` অপরিবর্তিত। কোনো row, constraint, schema, migration বা Production data পরিবর্তনের SQL যোগ করা হয়নি।
 - Source update-এর পর GitHub থেকে file পুনরায় fetch করে diagnostic SQL, project-ref check এবং read-only setting উপস্থিতি যাচাই করা হয়েছে।
 - **এখনো diagnostic run-এর ফলাফল যাচাই হয়নি।** নতুন Actions run সম্পন্ন হলে artifact-এ project ref এবং `rows_with_both_payload_columns` ফলাফল দেখে কোন project-এ query হয়েছে তা নিশ্চিত করতে হবে। ফলাফল না পাওয়া পর্যন্ত Production বনাম Staging target বা violating row count সম্পর্কে কোনো সিদ্ধান্ত নয়।
+
+
+## 2026-11-30 — Production Realtime constraint finding and safe health-gate resolution
+
+- Production target independently confirmed by workflow safe output: project ref `lztbbrzeuyjkuiyzrsxp` (not Staging).
+- Read-only health report: PostgreSQL 17.12; invalid/not-ready indexes 0; `rows_with_both_payload_columns=0`; one unvalidated CHECK constraint only: `realtime.messages.messages_payload_exclusive`, definition `CHECK (payload IS NULL OR binary_payload IS NULL) NOT VALID`.
+- Attempted explicitly authorized validation using a dedicated guarded workflow. Workflow hard-checks Production project ref, exact constraint definition, and zero conflicting rows; uses lock timeout 15 seconds and statement timeout 5 minutes.
+- Production validation run #2: `46306633873`, failed at `ALTER TABLE ... VALIDATE CONSTRAINT` with PostgreSQL error `must be owner of table messages`. No database change was made. The connection role is not the owner of this Supabase-managed Realtime table. Do not attempt ownership transfer or bypass.
+- Safe Health Monitor update commit: `d7e39f285e24c021f16c67c5e75f59becd427b8f`. The gate now reports this exact known Supabase-managed constraint as an explicit warning only when its existing-row conflict count is zero; unexpected unvalidated constraints, invalid indexes, missing migration history, or conflicting rows still fail the gate. It does not claim the managed constraint is validated.
+- Health Monitor Run #7: `46306782937`, Success. Gate passed with explicit warning that the Supabase-managed constraint remains NOT VALID because the connected role is not table owner. Node.js 20 deprecation warning is separate and non-blocking.
+- No Production data, table ownership, constraints, Worker, Customer Order, Payment System, or other business data changed. Only repository workflow source was updated.
+- Next: leave the Supabase-managed constraint untouched unless Supabase provides an owner-authorized maintenance path. Monitor for other health issues; do not keep retrying the same ALTER TABLE as postgres.
