@@ -1568,3 +1568,40 @@ https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/stagin
 
 ### পরবর্তী ধাপ
 Secrets আপডেট ও Staging account/password নিশ্চিত হওয়ার পর শুধু নতুন Fresh Validation workflow চালাতে হবে। নতুন Run-এর log-এ OWNER, ADMIN, MEMBER—তিনটি mapping ও login PASS না হওয়া পর্যন্ত Auth acceptance সম্পন্ন নয়।
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — Fresh Auth Validation Run #2/সর্বশেষ Run-এর প্রকৃত Log ফল
+
+### GitHub Actions থেকে সরাসরি যাচাই
+- Workflow: `.github/workflows/staging-auth-fresh-validation.yml`
+- সর্বশেষ Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46284188447
+- আগের নতুন Workflow Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46284050022
+- সর্বশেষ Run-এর Job ID: `141412951811`
+- সর্বশেষ Run-এর Job log সরাসরি পড়া হয়েছে।
+
+### PASS হওয়া ধাপ
+1. Staging project ref ও role-email assignment validation: PASS.
+2. Staging Auth endpoint + ANON key pairing: PASS (HTTP 200).
+3. Staging Auth Admin user directory read: PASS.
+4. OWNER, ADMIN, MEMBER — তিনটি configured email-ই Auth directory-তে ঠিক একটি করে account-এর সঙ্গে মেলে এবং তিনটি UID আলাদা: PASS.
+
+### FAIL হওয়া ধাপ — সুনির্দিষ্ট ফল
+- OWNER password login: FAIL — HTTP 400, `invalid_credentials`.
+- ADMIN password login: FAIL — HTTP 400, `invalid_credentials`.
+- MEMBER password login: FAIL — HTTP 400, `invalid_credentials`.
+- অর্থাৎ এই Run-এ তিনটি email-to-current-UID mapping সফল; ব্যর্থতা password-grant login ধাপে।
+- এই error থেকে কোন password secret-এর value ভুল তা আলাদাভাবে নির্ধারণ করা যায় না; GitHub Secret-এর value গোপন, তাই সেটি পড়া হয়নি।
+- কোনো account create/delete/update, password reset, role change, DB write, migration বা Production action হয়নি।
+
+### সিদ্ধান্ত ও পরবর্তী নিরাপদ কাজ
+1. এই মুহূর্তে email assignment বা UID mapping আবার পরিবর্তন করবেন না—সেগুলো সর্বশেষ Run-এ PASS করেছে।
+2. তিনটি Staging account-এর বর্তমান password-এর সঙ্গে যথাক্রমে `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD` Secret-এর মিল নিশ্চিত করতে হবে।
+3. Password পরিবর্তন বা account delete না করে আগে ব্যবহারকারীর কাছে থাকা বর্তমান login credential দিয়ে প্রতিটি Staging account-এর sign-in আলাদাভাবে নিশ্চিত করতে হবে। কোনো password ChatGPT-তে পাঠাবেন না।
+4. কোনো নির্দিষ্ট account-এর বর্তমান password জানা/নিশ্চিত না হলে, ব্যবহারকারীর অনুমতি ছাড়া password reset নয়। প্রয়োজন হলে আলাদা করে অনুমতি নিয়ে শুধু সেই account-এর Staging-only recovery করা যাবে।
+5. তিনটি login credential ঠিক হওয়ার পর নতুন Fresh Validation workflow একবার চালিয়ে PASS log যাচাই করতে হবে।
+
+### সংরক্ষণ
+- এই আপডেটটি আগের handover নোট মুছে বা বদলে দেয় না; এটি সর্বশেষ প্রকৃত Run evidence যোগ করে।
+- Production, Worker, Customer Order, Payment Verification, Backup/Restore এবং অন্যান্য সম্পন্ন কাজ অপরিবর্তিত।
