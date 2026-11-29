@@ -1707,3 +1707,13 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - Verification সীমা: এটি public homepage-to-app routing-এর live test। কোনো valid fresh Staging recovery token দিয়ে actual PASSWORD_RECOVERY event বা password update end-to-end পরীক্ষা করা হয়নি। Staging Auth URL Configuration-এর Redirect URL allowlist-ও dashboard-এ independently inspected হয়নি। তাই নতুন reset link ও password reset এখনো PASS ঘোষণা করা যাবে না।
 - নিরাপত্তা: কোনো Supabase user, password, role, database schema, migration, Worker, payment বা Production resource পরিবর্তন করা হয়নি। GitHub password secret-ও পরিবর্তন করা হয়নি।
 - পরবর্তী ধাপ: নতুন Staging recovery email একবার পাঠিয়ে fresh link দিয়ে /www/-এ password form আসে কি না পরীক্ষা; password সফলভাবে save হলে তবেই STAGING_ADMIN_PASSWORD secret update এবং Staging Auth Preflight চালানো।
+
+
+## ২৯ নভেম্বর ২০২৬ — Recovery event race condition সংশোধন ও Redirect Configuration যাচাই
+
+- `www/index.html` commit `dda9d13dee39358924a3324a031066d98bdc9f9e`: Supabase `client.auth.onAuthStateChange` listener এখন `client.auth.getSession()` await করার আগেই নিবন্ধিত হয়। এতে URL থেকে recovery session শনাক্ত হওয়ার সময় `PASSWORD_RECOVERY` event আগেভাগে fire হয়ে হারিয়ে যাওয়ার race condition কমানো হয়েছে। ফাইল পুনরায় fetch করে listener-এর অবস্থান getSession-এর আগে নিশ্চিত করা হয়েছে।
+- Staging Supabase Dashboard-এর Authentication > URL Configuration live browser inspection: Site URL = `https://rakib12301111-droid.github.io/master-world-vip/`; Redirect URLs allowlist-এ বর্তমানে শুধু একই root URL (১টি) আছে। তাই recovery workflow-এর বর্তমান default redirect root-এ যায়; root `index.html` bridge recovery hash অক্ষত রেখে `/www/` app-এ পাঠায়। `/www/`-কে আলাদা allowlist entry হিসেবে যোগ করা হয়নি এবং দরকারও হয়নি এই root-redirect পদ্ধতিতে।
+- GitHub Actions recovery workflow history inspection: সর্বশেষ Run #4, ADMIN recovery, ২৯ নভেম্বর ২০২৬ 12:16 PM EST, success। Inspection-এর সময় run-টি প্রায় ১৮ মিনিট আগের; workflow-এর ৬০-মিনিট cooldown অনুযায়ী নতুন recovery email এখনো পাঠানো নিরাপদ নয়। Cooldown bypass করা হয়নি; নতুন email dispatch করা হয়নি।
+- সীমাবদ্ধতা: valid নতুন recovery token দিয়ে `PASSWORD_RECOVERY` event, ফর্ম প্রদর্শন, এবং `updateUser({password})` end-to-end এখনো পরীক্ষা করা হয়নি। ADMIN password পরিবর্তিত হয়েছে—এমন দাবি করা হচ্ছে না। `STAGING_ADMIN_PASSWORD` secret অপরিবর্তিত।
+- নিরাপত্তা: এই commit শুধু frontend listener timing সংশোধন করেছে। কোনো user/password/role/database/migration/Worker/payment/Production resource পরিবর্তন হয়নি।
+- পরবর্তী নিরাপদ ধাপ: Run #4-এর সময় থেকে ৬০ মিনিট পূর্ণ হলে একবার ADMIN Staging recovery email পাঠাতে হবে; fresh link দিয়ে form ও password save যাচাইয়ের পরেই matching GitHub Secret আপডেট এবং তিনটি Staging login validation চালাতে হবে।
