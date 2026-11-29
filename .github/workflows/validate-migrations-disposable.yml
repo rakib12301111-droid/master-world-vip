@@ -12,6 +12,7 @@ on:
       - 'supabase/tests/owner-admin-member-rbac-runtime.sql'
       - 'supabase/tests/member-finance-ledger-runtime.sql'
       - 'supabase/tests/member-payout-refund-runtime.sql'
+      - 'supabase/tests/work-earn-wallet-settlement-runtime.sql'
       - '.github/workflows/validate-migrations-disposable.yml'
   push:
     branches: [main, planning/4000-automated-project-economy]
@@ -24,6 +25,7 @@ on:
       - 'supabase/tests/owner-admin-member-rbac-runtime.sql'
       - 'supabase/tests/member-finance-ledger-runtime.sql'
       - 'supabase/tests/member-payout-refund-runtime.sql'
+      - 'supabase/tests/work-earn-wallet-settlement-runtime.sql'
 
 permissions:
   contents: read
@@ -194,6 +196,15 @@ jobs:
           echo "MIGRATION_FILE_COUNT=$expected_count"
           echo "MIGRATIONS_APPLIED_TO_FRESH_TEST_DATABASE=$expected_count"
           echo "MIGRATIONS_APPLIED_TO_LEGACY_SCHEMA_TEST_DATABASE=$expected_count"
+          echo "PRODUCTION_DATABASE_CHANGED=false"
+
+      - name: Verify Work & Earn settlement credits Member wallet and Owner profit exactly once
+        run: |
+          set -euo pipefail
+          export PGSSLMODE=disable
+          psql "$TEST_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/work-earn-wallet-settlement-runtime.sql
+          echo "WORK_EARN_MEMBER_WALLET_SETTLEMENT=success"
+          echo "OWNER_PROFIT_LEDGER_RECONCILIATION=success"
           echo "PRODUCTION_DATABASE_CHANGED=false"
 
       - name: Verify expected application objects exist in disposable database
