@@ -1669,3 +1669,30 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - পরবর্তী নিরাপদ পদক্ষেপ: Actions page-এ গিয়ে অনুমোদিত Staging identity-র জন্য একবার recovery workflow চালানো; recovery link সংশ্লিষ্ট mailbox owner নিজে ব্যবহার করে নতুন Supabase Auth password সেট করবেন; তারপর matching GitHub Secret update করে Staging Auth fresh validation চালাতে হবে।
 - Production app-এর Login/Reset Password UI ব্যবহার করে Staging recovery করবেন না।
 
+
+
+---
+
+## ২৯ নভেম্বর ২০২৬ — ADMIN Staging Recovery Request বাস্তব Run-এ সফল
+
+### GitHub Actions evidence
+- Workflow: `.github/workflows/staging-auth-password-recovery.yml`
+- Run #4: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46288631413
+- Run ID: `46288631413`
+- Job ID: `141426904323`
+- Branch: `main`
+- Account selection: `admin`
+- Run conclusion: `success`
+- Job log সরাসরি যাচাই করা হয়েছে; fixed Staging project ref `awatzrapqrteybgspqlq`, allowlisted ADMIN recipient, এবং ৬০-মিনিট cooldown validation PASS।
+- Supabase Staging Auth `/auth/v1/recover` endpoint recovery request গ্রহণ করেছে (HTTP 2xx); log-এ “Recovery request accepted by the fixed Staging Auth endpoint for the selected identity” নিশ্চিত হয়েছে।
+- নির্বাচিত পরিচয়: ADMIN — `rakib12301111@gmail.com`।
+- এটি recovery request accepted হওয়ার প্রমাণ; Gmail inbox-এ delivery/পড়া হয়েছে বা password reset সম্পন্ন হয়েছে—তার প্রমাণ নয়।
+
+### নিরাপত্তা ও পরবর্তী ধাপ
+- Workflow শুধু Staging Auth recovery email request করেছে; password নিজে সেট করেনি।
+- কোনো password, user record, role, database schema, Worker, payment বা Production resource পরিবর্তন হয়নি।
+- ADMIN mailbox-এর Inbox ও Spam/Junk folder-এ Supabase recovery email পরীক্ষা করতে হবে। Email link ব্যবহার করে Staging Auth-এর নতুন password ADMIN নিজে সেট করবেন।
+- নতুন Supabase Auth password কেবল GitHub Secret `STAGING_ADMIN_PASSWORD`-এ সংরক্ষণ করতে হবে; Gmail password নয়। Password ChatGPT-তে পাঠানো যাবে না।
+- এরপর Fresh Staging Auth Validation workflow চালিয়ে ADMIN login PASS নিশ্চিত করতে হবে।
+- ৬০-মিনিট recovery cooldown এবং Supabase email quota বিবেচনায় এখনই OWNER বা MEMBER-এর জন্য আরেকটি recovery dispatch করা যাবে না। ADMIN recovery সম্পন্ন ও প্রয়োজনীয় cooldown পেরোনোর পর অবশিষ্ট account-গুলোর প্রয়োজন আলাদাভাবে যাচাই করতে হবে।
+- OWNER ও MEMBER login এখনো FAIL/অযাচাইকৃত; তিনটি Login PASS না হওয়া পর্যন্ত Auth acceptance সম্পন্ন নয়।
