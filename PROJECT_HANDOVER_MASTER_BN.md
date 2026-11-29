@@ -1300,3 +1300,23 @@ Owner নিশ্চিত করেছেন যে নিচের মডি�
 
 ### একমাত্র অসমাপ্ত কাজ
 **Member Wallet Transaction Completion** — migration/database verification, member credit/debit/refund/reversal, duplicate-payment prevention, Admin/Owner Profit Ledger reconciliation, এবং Staging runtime PASS evidence.
+
+
+### Wallet settlement runtime test-এর অতিরিক্ত সংযোজন
+- নতুন disposable test: `supabase/tests/work-earn-wallet-settlement-runtime.sql`
+- Commit: `13fa1839efe6758069654a27bba24ee8802ee867`
+- এটি synthetic Owner/Member, provider-settled event ও short-lived reconciliation fixture দিয়ে পরীক্ষা করে:
+  - verified settlement থেকে Member wallet-এ একবার credit;
+  - একই event/idempotency key retry করলে duplicate response, দ্বিতীয় credit নয়;
+  - Owner profit ledger-এ নির্ধারিত 20% fixture হিসাব;
+  - Member wallet RPC balance ও Owner profit RPC totals।
+- Workflow-এ এই test যুক্ত হয়েছে commit `3d7d313558ebdb0a11778fcf9f95d2ef76ee3593`-এ।
+- CI Run #153: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46241685124 — সর্বশেষ handover update-এর সময় in progress; final PASS/FAIL পরে যাচাই করতে হবে।
+- আগের Run #152-এ সব migration disposable validation, existing customer-order/member settlement tests, RBAC tests এবং double-entry/payout guard tests PASS হয়েছে: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46241529796
+
+### Wallet-এর এখনো আলাদা করে সমাধান/প্রমাণ প্রয়োজন
+- `member_work_wallet_ledger`-এর Work & Earn settlement path এখন Member credit ও duplicate retry পরীক্ষা করছে।
+- Double-entry finance ledger-এ payout debit ও refund/payout state guard আলাদা ভাবে পরীক্ষা হচ্ছে; কিন্তু এই payout debit-এর সাথে `get_my_work_earn_wallet()`-এর `withdrawn_total/available_balance` একই Member wallet view-তে কীভাবে reconcile হবে, তার end-to-end integration test এখনো যোগ হয়নি।
+- Member wallet-এ debit, refund/reversal entry-এর idempotent service workflow এবং UI balance reconciliation Staging-এ যাচাই বাকি।
+- বর্তমান Work & Earn settlement migration-এ commission default 20% এবং BDT-only payment event constraint আছে। আগের Owner policy-তে high-volume USD work-এর 35% ও ordinary BDT work-এর 20% বলা হয়েছিল; USD eligibility/threshold এবং হিসাবের নিয়ম নির্দিষ্ট না হওয়ায় সেটি code-এ অনুমান করে পরিবর্তন করা হয়নি। Owner-এর নির্ধারিত threshold/definition ছাড়া 35% rate hard-code করবেন না।
+- Staging Supabase connector permission denied থাকায় migration ledger ও live Wallet RPC read-only verification এখনো করা যায়নি।
