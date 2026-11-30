@@ -128,3 +128,17 @@ Auto Work, customer orders, wallet, payment, referral, earning, commission, payo
 - OWNER bootstrap কেবল নতুন project-এর database owner/operator দ্বারা প্রথম Auth user UUID বসিয়ে একবার চালাতে হবে; কোনো public OWNER bootstrap endpoint নেই।
 
 **সতর্কতা:** SQL ফাইলটি GitHub source-এ প্রস্তুত; কোনো Supabase database-এ এখনো apply করা হয়নি। SQL apply, Auth signup, এবং OWNER/ADMIN/MEMBER login tests pending। Project slot blocker দূর না হওয়া পর্যন্ত এই migration execute করা যাবে না।
+
+
+## ১২. মালিকের চূড়ান্ত নির্দেশ: পুরোনো Free Plan Organization সম্পূর্ণ অপসারণ
+
+2026-11-30-এ ব্যবহারকারী স্পষ্ট করেছেন:
+- পুরোনো Free Plan Organization `MASTER-WORLD-VIP-STAGING` (ID `ptylctclxanruaabqahi`) সম্পূর্ণভাবে delete করতে চান।
+- এর অন্তর্গত সব পুরোনো Project, Database, Auth, Storage, server resources এবং পুরোনো app-এর operational footprint আর রাখতে চান না।
+- নতুন MASTER WORLD VIP app ও নতুন database-ই হবে একমাত্র চালু implementation।
+- পুরোনো code/schema/migrations/policies/RPC নতুন app-এ reuse করা যাবে না।
+- ব্যবহারকারী এই destructive cleanup-এর অনুমতি একাধিকবার দিয়েছেন; একই অনুমতি বারবার চাওয়া যাবে না।
+
+**Execution limitation:** Supabase connector-এ organization delete বা project delete action পাওয়া যায়নি। Project pause action আগের চেষ্টায় Permission Denied হয়েছে। তাই এই নির্দেশ এখনো বাস্তবে কার্যকর হয়নি। কোনো deletion হয়েছে বলে দাবি করা নিষিদ্ধ। Dashboard/authorized owner access ছাড়া কাজটি সম্পন্ন হয়েছে বলা যাবে না।
+
+**পরবর্তী অগ্রাধিকার:** অনুমোদিত Dashboard owner session দিয়ে পুরোনো Organization এবং তার সব resource-এর deletion সম্পন্ন/যাচাই; তারপর নতুন Organization/Project তৈরি করে OWNER → ADMIN → MEMBER বাস্তব login setup। Delete করার আগে dashboard-এ organization ID ও project ID মিলিয়ে নিতে হবে; ভুল করে নতুন app/repository বা নতুন resources delete করা যাবে না।
