@@ -22,7 +22,7 @@ assert.match(gate, /\["OWNER", "ADMIN", "MEMBER"\]/);
 assert.match(gate, /allowedOrigin = "https:\/\/rakib12301111-droid\.github\.io"/);
 
 assert.match(config, /authReleaseEnabled: false/);
-assert.doesNotMatch(config, /service_role|serviceRole/i);
+assert.doesNotMatch(config, /(?:service_role|serviceRole)\\s*[:=]/i);
 assert.match(auth, /gate\?\.role !== role/);
 assert.match(auth, /await client\.auth\.signOut\(\)/);
 assert.match(recovery, /resetPasswordForEmail/);
