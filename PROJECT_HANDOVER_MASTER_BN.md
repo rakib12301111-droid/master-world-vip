@@ -2229,3 +2229,16 @@ Owner-এর নির্দেশ অনুযায়ী পুরোনো appl
 5. 3/3 role gate PASS হলে worker/order system শুরু।
 
 **Status:** GitHub clean-rebuild files committed/read-back verified; Supabase integration pending; database schema draft only; Auth 0/3; login/permission tests 0/3; 24/7 worker/order not started. No live Supabase resource was modified.
+
+
+## ৩০ নভেম্বর ২০২৬ — Supabase config.toml path correction (GitHub read-back verified)
+
+- Owner প্রথমে GitHub UI-তে `supabase/config.toml` তৈরি করতে গিয়ে UI-র বর্তমান অবস্থানের কারণে ফাইলটি ভুলভাবে `supabase/supabase/config.toml` path-এ commit করেছিলেন।
+- GitHub connector দিয়ে branch-এর প্রকৃত tree ও file path যাচাই করে ভুলটি শনাক্ত করা হয়েছে; শুধু screenshot দেখে path সঠিক ধরে নেওয়া হয়নি।
+- Correct file created at: `supabase/config.toml`; commit: `0717aca8087e145d50371b690713559fa4787f1c`.
+- Incorrect nested file `supabase/supabase/config.toml` removed; commit: `4a7261214f50fbf645ea22c4a811e31e3a2df403`.
+- Final GitHub read-back confirms the correct file exists at `supabase/config.toml` with project_id `arjgfuerunsxkonfkord` and the intended TOML contents. The repository-root `supabase/ ` directory listing contains `config.toml` at the correct path.
+- The nested `supabase/supabase/` directory may remain as an empty Git tree path only if other tracked content later exists; it must not be used for Supabase CLI files. All future Supabase files belong under repository-root `supabase/` (e.g. `supabase/migrations/`).
+- This correction is a GitHub source-path fix only. Supabase GitHub integration is not yet proven connected; config has not been applied by Supabase; no migration or Auth account has been created/applied/tested. Production project `lztbbrzeuyjkuiyzrsxp` remains untouched.
+
+**Next:** verify Supabase Dashboard GitHub Integration access/connection with Working directory `.` and production deployment OFF; then create reviewed, timestamped Auth/RBAC migration source under `supabase/migrations/` and validate before any apply.
