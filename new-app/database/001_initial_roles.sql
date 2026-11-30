@@ -52,6 +52,8 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+
 create function public.current_app_role()
 returns public.app_role
 language sql
@@ -77,7 +79,7 @@ as $$
 declare
   prior_role public.app_role;
 begin
-  if auth.uid() is null or public.current_app_role() <> 'owner' then
+  if auth.uid() is null or public.current_app_role() is distinct from 'owner' then
     raise exception 'Only OWNER can assign roles';
   end if;
 
