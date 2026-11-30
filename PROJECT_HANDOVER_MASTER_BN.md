@@ -2679,3 +2679,40 @@ A successful public-schema restore test does not authorize Production migration.
 - Production migration history: unresolved until diagnostic run output is inspected.
 - Production migration, Auth provisioning, Edge Function deployment, live role tests, and login activation: not performed by this update.
 - Next safe step: inspect the diagnostic workflow run and use its output to decide the documented migration-history path; only then prepare separately gated production apply/deploy and real Auth acceptance tests.
+
+
+## ২১. ১ ডিসেম্বর ২০২৬ — Auto Work Plan Policy সংশোধন (সর্বশেষ নির্দেশ; Section 20-এর Free Plan ব্যাখ্যা প্রতিস্থাপিত)
+
+মালিকের সর্বশেষ স্পষ্ট নির্দেশ অনুযায়ী Section 20-এর “Free Plan কেবল Admin-এর নিজস্ব কাজ” কথাটি **শুধু নির্দিষ্ট একজন Admin-এর Free entitlement** হিসেবে ব্যাখ্যা করতে হবে; Automatic Work System-এর সামগ্রিক ব্যবহার Admin-এ সীমাবদ্ধ নয়। নিচের নিয়মই চূড়ান্ত:
+
+- Automatic Work System OWNER, ADMIN ও MEMBER—সবার জন্য থাকবে।
+- কেবল মালিক-নির্ধারিত একটি নির্দিষ্ট Admin account Free Plan পাবে।
+- সেই নির্দিষ্ট Admin চাইলে Paid Plan-ও কিনতে পারবেন।
+- অন্য Admin Free Plan পাবে না; Member-এর জন্য Free Plan নেই।
+- সব Member সক্রিয় ও payment-verified Paid Plan কিনে Automatic Work ব্যবহার করবে।
+- Free entitlement অন্য Admin বা Member-এ transfer/share/copy/inherit করা যাবে না।
+- Plan-এর মেয়াদ, quota, usage, status এবং কাজ চালানোর অনুমতি Backend/Database থেকে নিয়ন্ত্রণ করতে হবে।
+- শুধু UI gating যথেষ্ট নয়; API, Edge Function, order intake/assignment, scheduler, queue, worker, retry, webhook এবং wallet settlement-এ একই server-side entitlement validation বাধ্যতামূলক।
+- নির্দিষ্ট Free Admin account verified Auth UUID দিয়ে owner-controlled allowlist-এ স্থির করতে হবে; email/user-editable metadata role বা entitlement-এর উৎস হবে না।
+- Admin role থাকা মানেই Free Plan নয়; কেবল allowlisted এক Admin পাবে।
+
+Policy specification: `docs/AUTO_WORK_PLAN_ACCESS_POLICY_BN.md`  
+Policy commit: `8730c93db071ff3846c23e7d2c84d420a7bcfe04`  
+Policy file: https://github.com/rakib12301111-droid/master-world-vip/blob/clean-rebuild-master-world-vip/docs/AUTO_WORK_PLAN_ACCESS_POLICY_BN.md
+
+### Implementation / activation status
+- এই policy specification GitHub branch `clean-rebuild-master-world-vip`-এ commit করা হয়েছে।
+- এটি এখনো Auto Work-এর live backend entitlement enforcement বা production database migration হিসেবে বাস্তবায়িত/যাচাইকৃত নয়।
+- Supabase connector দিয়ে দুইটি available account link-এ `list_projects` চালালে উভয় ক্ষেত্রেই project list empty এসেছে; target project `arjgfuerunsxkonfkord`-এ সরাসরি read/write access এখনো প্রতিষ্ঠিত নয়।
+- GitHub branch-এ পূর্বে দেখা handover-এ production migration, Auth provisioning, Edge Function deployment, live OWNER/ADMIN/MEMBER login tests ও login enablement **NOT DONE** হিসেবে নথিভুক্ত; নতুন live evidence ছাড়া status বদলানো যাবে না।
+- তাই এই policy commit-কে “সম্পন্ন live system” বা “login চালু” বলা যাবে না।
+
+### পরবর্তী বাস্তবায়নের ক্রম
+1. Repository-র প্রকৃত বর্তমান tree ও Auto Work code/migration audit করে সব entry point শনাক্ত।
+2. Policy অনুযায়ী entitlement schema ও shared server-side guard implement; disposable tests-এ Free Admin, অন্য Admin, Member unpaid/paid/expired এবং direct worker/queue invocation test।
+3. Target Supabase `arjgfuerunsxkonfkord`-এর project access/migration history/schema নিশ্চিত; backup ও restore readiness পুনরায় যাচাই।
+4. নিরাপদে অনুমোদিত migration apply এবং read-back verification।
+5. OWNER/ADMIN/MEMBER Auth account provisioning, role-gate deploy, live JWT/permission tests।
+6. সব positive/negative login ও plan acceptance test PASS হওয়ার পরেই login এবং Auto Work activation।
+
+**এই আপডেটে কেবল policy specification ও handover correction commit হয়েছে। Production DB, live Auth users, Edge Functions, payment state বা login পরিবর্তন করা হয়নি।**
