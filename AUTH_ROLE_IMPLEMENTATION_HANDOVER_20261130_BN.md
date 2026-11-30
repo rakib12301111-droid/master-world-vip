@@ -64,3 +64,15 @@ GitHub API-তে branch `clean-rebuild-master-world-vip`-এর সাম্প
 Failed run-এর log সরাসরি পর্যালোচনা করা হয়েছে। Test assertion-টি পরে এমনভাবে সংশোধন করা হয়েছে যাতে শুধু service-role assignment pattern খোঁজে; সংশোধিত commit `0c07b964b29c92fd90ba48ec14c0724b7fb0f7d9`-এ পরবর্তী run `46420995804` PASS করেছে। পুরোনো FAILED run GitHub history-তে থাকবে; এটি মুছে ফেলা হয়নি এবং প্রয়োজনও নেই।
 
 **Audit result:** এই branch-এর সাম্প্রতিক ৪টি run-এর মধ্যে ১টি পুরোনো FAILED (test false positive), ৩টি PASS। বর্তমানে তালিকাভুক্ত কোনো run in-progress বা unresolved failure নেই। এই তালিকা Actions API-তে ফেরত আসা সাম্প্রতিক ৪টি run-এর জন্য; সব ঐতিহাসিক run-এর পূর্ণাঙ্গ audit নয়।
+
+
+## ৩০ নভেম্বর ২০২৬ — Expanded Auth/RBAC source safety checks
+
+- Test file updated: `tests/auth-security-source-check.mjs`.
+- New assertions cover: role enum সীমা OWNER/ADMIN/MEMBER; user_roles RLS + FORCE RLS; anon/authenticated client privileges revoked; user_roles-এ client policy অনুপস্থিত; profiles owner-only read/update predicate; auth.users foreign-key relation; role-gate JWT validation-এর পরেই authenticated user-এর own role lookup; fixed CORS origin; no-store response; browser config-এ privileged key না থাকা; release flag false; login/recovery/update controls disabled.
+- Successful run: **46423797663** — https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46423797663
+- Job: `141865462478`; all steps completed successfully.
+- Commit: `5f44c39a5e00b4e189ffdc4334bb1a90cf102c37`.
+- During test authoring, three intermediate runs failed because of test-file syntax/assertion mistakes (runs `46423606499`, `46423647028`, `46423706334`) and one intermediate run failed on escaped template literal syntax (`46423749580`). These were in the test harness only; no Supabase database or production data was changed. The final corrected test run above passed.
+- **Scope limitation:** this is expanded static source validation only. It does not prove migration execution, deployed Edge Function, Auth account provisioning, live sign-in/password recovery, or runtime RLS/role isolation.
+- The three login pages and recovery controls remain disabled. Do not enable them from this CI result alone.
