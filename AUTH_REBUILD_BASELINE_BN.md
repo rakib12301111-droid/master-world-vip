@@ -72,3 +72,13 @@ The default `main` branch has not been modified by this reset. Git history retai
 The connected Supabase integration previously returned **permission denied** for Staging project `awatzrapqrteybgspqlq`. The latest access check returned the same permission error. Until this is resolved, Auth accounts, schema, policies, and existing UIDs cannot be safely inspected. No account or database changes have been made.
 
 **This document is a clean rebuild record, not a claim that the new login system is implemented or working.**
+
+
+## 2026-11-30 — Initial source audit
+
+- The existing public app source `www/index.html` still defaults its main Supabase client to the Production project ref `lztbbrzeuyjkuiyzrsxp`; the Staging project is separately hard-coded only for password recovery. Therefore the public app must not be used as a Staging login test until a dedicated, guarded Staging test path is implemented. The main branch was not changed.
+- The existing RBAC migration defines `app_user_roles`, `get_my_admin_access()`, Owner-only role assignment and Owner-only audit access. Its bootstrap email is `r01609066610@gmail.com`. This is source-code evidence only; it does not prove the migration is applied or that the account exists in Staging.
+- Existing Staging acceptance workflow `.github/workflows/validate-staging-supabase.yml` is manual-only and has high-impact steps: encrypted backup/restore, migration preview/apply, three Auth logins, role/RPC checks and Staging function deployment. It was inspected but NOT dispatched because live Staging access/secret readiness is unverified and the workflow can write to Staging.
+- Existing synthetic RBAC SQL test uses disposable synthetic identities and transaction rollback. It is a useful test artifact, but it does not prove live Staging identity login or deployed RLS.
+- The connected Supabase project lookup for Staging returned permission denied. No live Auth users, schema, migration history, or RLS policies could be inspected.
+- Next safe step: restore read access to the existing Staging Supabase connection, inspect current Auth and database state, then prepare a narrow Staging-only repair and acceptance run. Do not reset passwords or delete accounts without confirmed account mapping and explicit approval.
