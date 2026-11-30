@@ -49,6 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/mwvip-backup"
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT format('SELECT %L || E'\\\\t' || count(*)::text FROM %I.%I;', tablename, schemaname, tablename) FROM pg_tables WHERE schemaname='public' ORDER BY tablename" | while IFS= read -r sql; do psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "$sql"; done > "$RUNNER_TEMP/mwvip-backup/expected-public-row-counts.txt"
           supabase db dump --remote="$NEW_SUPABASE_DB_URL" -f "$RUNNER_TEMP/mwvip-backup/roles.sql" --role-only
           supabase db dump --remote="$NEW_SUPABASE_DB_URL" --schema public -f "$RUNNER_TEMP/mwvip-backup/schema.sql"
           supabase db dump --remote="$NEW_SUPABASE_DB_URL" --schema public -f "$RUNNER_TEMP/mwvip-backup/data.sql" --data-only --use-copy
@@ -78,6 +79,8 @@ jobs:
           supabase init --workdir "$RUNNER_TEMP/restore-check"
           supabase db start --workdir "$RUNNER_TEMP/restore-check"
           psql --single-transaction --variable ON_ERROR_STOP=1 --file "$RUNNER_TEMP/restore-input/mwvip-backup/roles.sql" --file "$RUNNER_TEMP/restore-input/mwvip-backup/schema.sql" --command 'SET session_replication_role = replica' --file "$RUNNER_TEMP/restore-input/mwvip-backup/data.sql" --dbname 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -Atc "SELECT format('SELECT %L || E'\\\\t' || count(*)::text FROM %I.%I;', tablename, schemaname, tablename) FROM pg_tables WHERE schemaname='public' ORDER BY tablename" | while IFS= read -r sql; do psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -Atc "$sql"; done > "$RUNNER_TEMP/restore-input/restored-public-row-counts.txt"
+          diff -u "$RUNNER_TEMP/restore-input/mwvip-backup/expected-public-row-counts.txt" "$RUNNER_TEMP/restore-input/restored-public-row-counts.txt"
           RESTORED_TABLES=$(psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -Atqc "SELECT count(*) FROM pg_tables WHERE schemaname='public';")
           echo "Restored public table count: $RESTORED_TABLES"
           test "$RESTORED_TABLES" -ge 0
