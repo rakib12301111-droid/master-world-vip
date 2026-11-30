@@ -2801,3 +2801,12 @@ Branch: `clean-rebuild-master-world-vip`
 - Auth security source-check workflow `app/**` বা `tests/**` পরিবর্তনে push trigger হওয়ার কথা; Run result না দেখা পর্যন্ত PASS বলা যাবে না।
 - Replit search-এ `MASTER WORLD VIP` নামে কোনো editable existing App পাওয়া যায়নি; নতুন আলাদা Replit App তৈরি করা হয়নি।
 - পরবর্তী ধাপ: source-check Run result পরীক্ষা; তারপর target Supabase read-only diagnostic ও live Auth/role validation access সমাধান। এরপরেই plan entitlement ও work control-plane migration design finalize হবে।
+
+
+### Follow-up verification — ১ ডিসেম্বর ২০২৬
+- Dashboard/auth UI source commits: `f968660d862094618362afd0768f3881ccb6d8f3`, `6df7f89ac0243e314e5da9bee73de4fd95794216`, `c60abbe934f47d0daa9c54c114ff1005932d851b`, `29f0d826d7e282bf7baedb3bcb0bce3358d66a06`, `26c78162bc77ae01f044f63e6be30ff25246ae50`, `48d89edf5911a0cec38abc49d30898f6b064be6f`, `c288d26c31f6070660166a7c707bc3bc7c591f90`, `a3ec035ecaad004cf3226d586f72ea41680f9f26`, `75fa1d05a65c43d44b668a9482264352b200fd53`, `d91a830165715dfc2f418dd2006c6b920f0820a2`.
+- Auth Security Source Checks Run #? ID `46494068654`: **success**; job `source-security` and source validation step succeeded. This validates source assertions only, not live Auth or Supabase behavior. Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46494068654
+- Production Readiness Diagnostic Run ID `46494286069`: **failure**; GitHub connector returned no job records, so exact failing step/reason could not be established from available logs. No evidence of any Production write. Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46494286069
+- Diagnostic workflow updated at commit `d383b68a498d00fc45955f47f8ce815e5b2e0af0` to correct psql meta-command escaping and invoke Supabase CLI through `npx`; nevertheless its run failed and needs diagnosis before relying on it.
+- Supabase connector recheck against target `arjgfuerunsxkonfkord` still returned Permission Denied. No migration, Auth provisioning, Edge Function deploy, or Production database write was performed.
+- Replit search returned no existing editable App named MASTER WORLD VIP; no separate Replit App was created.
