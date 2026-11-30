@@ -2298,3 +2298,23 @@ Owner-এর নির্দেশ অনুযায়ী পুরোনো appl
 
 ### একমাত্র পরবর্তী বাধা
 ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection পুনরায় authorize/reconnect করে নতুন Project `arjgfuerunsxkonfkord`-এ access দিতে হবে। এরপর প্রথমে `get_project` দিয়ে access/health read-back, তারপর read-only SQL `SHOW server_version;` চালিয়ে remote major version নিশ্চিত করতে হবে। Access না পাওয়া পর্যন্ত config-এর version value বদলানো বা কোনো migration apply করা যাবে না।
+
+
+## ৩০ নভেম্বর ২০২৬ — New Project PostgreSQL Preflight workflow যোগ
+
+- নতুন workflow: `.github/workflows/supabase-postgres-preflight.yml`
+- Commit: `caeec18c86d5f558b23a49135ad23a8a2ca74c8c`
+- Workflow কেবল `workflow_dispatch`-এ হাতে চালু হবে; কোনো push-এ স্বয়ংক্রিয়ভাবে database-এ যাবে না।
+- এটি কেবল নতুন Project ref `arjgfuerunsxkonfkord`-এর জন্য নির্ধারিত `NEW_SUPABASE_DB_URL` GitHub Actions secret চায়। Secret না থাকলে fail-closed হবে।
+- Connection যাচাইয়ে Session Pooler host, port 5432, database `postgres`, এবং username `postgres.arjgfuerunsxkonfkord` মিলিয়ে দেখে; connection string/secret log করে না।
+- `PGOPTIONS=-c default_transaction_read_only=on` দিয়ে শুধু `SHOW server_version;` পড়ে এবং remote major version-কে `supabase/config.toml`-এর `db.major_version`-এর সঙ্গে তুলনা করে। কোনো schema/data/Auth/migration write command নেই।
+- **গুরুত্বপূর্ণ:** workflow তৈরি ও GitHub-এ commit হয়েছে; এখনো run করা হয়নি। `NEW_SUPABASE_DB_URL` secret configure না করা পর্যন্ত remote version result পাওয়া যাবে না। তাই Remote PostgreSQL version এখনো **UNVERIFIED**।
+- Workflow source read-back ও YAML/Actions run result আলাদাভাবে যাচাই করা বাকি; workflow run PASS না হওয়া পর্যন্ত এটিকে verified বলা যাবে না।
+
+### SQL/Auth অবস্থা — নতুন Project
+
+- Supabase connector-এর সর্বশেষ `get_project(arjgfuerunsxkonfkord)` চেষ্টাতেও `You do not have permission to perform this action` পাওয়া গেছে।
+- তাই নতুন Project-এ SQL execute, Auth settings/user creation, migration apply, কিংবা remote database read-back করা যায়নি।
+- `database/001_core_schema.sql` এখনো draft/source file; এটি migration directory-তে নয় এবং remote database-এ apply হয়নি। এটি OWNER/ADMIN/MEMBER role mapping ও profile RLS-এর প্রাথমিক draft; security review ও disposable test ছাড়া apply করা যাবে না।
+- কোনো SQL/Auth পরিবর্তন সফল হয়েছে বলে দাবি করা হচ্ছে না। পুরোনো Production project `lztbbrzeuyjkuiyzrsxp` অপরিবর্তিত রাখা হয়েছে।
+- **পরবর্তী নির্দিষ্ট কাজ:** GitHub Actions → Settings → Secrets and variables → Actions-এ নতুন Project-এর Session Pooler connection string-কে `NEW_SUPABASE_DB_URL` নামে secret হিসেবে যোগ করে workflow চালাতে হবে। Secret অবশ্যই নতুন Project-এর হতে হবে; পুরোনো Production connection ব্যবহার করা যাবে না। এরপর Supabase connector access পুনরায় authorize করে project health read-back, remote version PASS, তারপর reviewed Auth/RBAC migration dry-run ও role tests করতে হবে।
