@@ -2116,6 +2116,7 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Commit `045ec93258e2ef38f8638392872bdc5cc7377fcb`: R2 upload migration-preview result-এর ওপর নির্ভরশীল না করে backup success-এর ওপর নির্ভরশীল করা।
 - Commit `4469b59cc0e10096e07fa1a776e53e2be50800d4`: public schema-র প্রতিটি table-এর source বনাম restored row-count exact diff check; GitHub Artifact retention ৭ দিন থেকে ৯০ দিন।
 - Commit `2d26e22a1e0bd2116a8a56c96699397e7bad8688`: scheduled workflow-এর DB secret `NEW_SUPABASE_DB_URL`-এ পরিবর্তন; URI username অবশ্যই `postgres.arjgfuerunsxkonfkord` হতে হবে। এতে legacy project ref-এ ভুল করে backup/preview চালানো fail-closed হবে।
+- Commit `a9b2180f92ff6ac6dcc39d6f5475738fefc44e34`: Restore check fail হলেও encrypted backup R2-তে upload করার সুযোগ রাখা হয়েছে; যেসব non-secret report তৈরি হয়েছে কেবল সেগুলোই conditional copy হবে।
 
 ### Evidence — scope আলাদা করে বুঝতে হবে
 - Run `46496314727` সফল হয়েছিল এবং source/restored public table count ৪/৪ মিলেছিল। তবে এই run-টি target-ref lock যোগ হওয়ার আগের commit-এ চলেছিল; তাই এটিকে approved new project-এর চূড়ান্ত প্রমাণ হিসেবে ব্যবহার করা যাবে না। Log: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46496314727
