@@ -161,3 +161,14 @@ Supabase Dashboard/ChatGPT Supabase connector-এ সেই account reconnect/au
 ### Status
 
 এই investigation-এ কোনো OAuth grant নিজে থেকে পরিবর্তন, organization membership edit, migration, Auth account creation, Edge Function deploy বা Production change করা হয়নি। OAuth browser sign-in/consent এবং organization membership-এর সিদ্ধান্ত account owner-এর হাতে; বর্তমান connector permission দিয়ে ChatGPT থেকে সেটি bypass বা নিজে সম্পন্ন করা সম্ভব নয়। Release gate CLOSED; legacy import বন্ধ থাকবে।
+
+
+## ৩০ নভেম্বর ২০২৬ — তিনটি role setup ফাইল clean-rebuild branch-এ যুক্ত
+
+নিচের তিনটি আলাদা OWNER/ADMIN/MEMBER setup document clean-rebuild-master-world-vip branch-এ তৈরি ও read-back করে যাচাই করা হয়েছে:
+
+- OWNER_LOGIN_SETUP_BN.md — commit 6d0a96e85ecc9347cd84becd1b20f56a08ee6485
+- ADMIN_LOGIN_SETUP_BN.md — commit a47d0dc8083023d8df86eddba8490f27b13beafb
+- MEMBER_LOGIN_SETUP_BN.md — commit ce747efc51903fc505bcae64e3bc724140bf42f7
+
+প্রতিটি ফাইলের GitHub branch path থেকে content পুনরায় fetch করে পাওয়া গেছে। এগুলো role-specific design/security/acceptance documentation; এগুলো নিজে executable login implementation নয় এবং Supabase Auth account, role assignment, migration বা live permission test সম্পন্ন করে না। Release gate আগের মতো CLOSED; login controls disabled থাকবে। পুরোনো Production অপরিবর্তিত।
