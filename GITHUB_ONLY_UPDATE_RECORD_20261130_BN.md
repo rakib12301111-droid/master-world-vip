@@ -24,11 +24,9 @@ This record covers source-level work only. Supabase Connector access is unavaila
 - Existing static Auth/RBAC checks cover role enum, RLS, profile ownership, JWT ordering, fixed CORS origin, no-store, privileged-key exclusion, and role-page mappings.
 
 ## Verification status
-- New commits were written to `clean-rebuild-master-world-vip`.
 - Auth Security Source Checks passed against commit `359f129f1ac822b7048e4d0a4ef05f10641a73c7`; run [46479499997](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46479499997), job `source-security`, all steps successful.
 - Previous expanded Auth/RBAC static check passed: run [46423797663](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46423797663).
 - Previous Supabase config validation passed: run [46420831059](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46420831059).
-
 - The repository's `supabase-postgres-preflight.yml` is read-only and requires the dedicated `NEW_SUPABASE_DB_URL` secret; it does not apply migrations or deploy functions. No deployment workflow is currently present in the inspected workflow directory.
 
 ## Blocked live steps — do not mark complete
@@ -40,27 +38,29 @@ This record covers source-level work only. Supabase Connector access is unavaila
 
 ## Next execution gate — 1 December 2026
 
-The user has confirmed that work must continue through GitHub while the Supabase Connector is unavailable. This does not authorize a live database change or bypass the release gates.
+The user has again requested completion of Database Migration, OWNER/ADMIN/MEMBER Auth, Edge Function deployment, and real login/permission tests through GitHub updates. This request is recorded; it does not establish credentials, live project access, backup evidence, or authorization to bypass production safety gates.
 
-### Current exact position
+### Exact verified position
 - Auth Security Source Checks: PASS, run [46479499997](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46479499997).
 - Target ref configured in source: `arjgfuerunsxkonfkord`.
-- The read-only PostgreSQL preflight requires GitHub Actions secret `NEW_SUPABASE_DB_URL`. Its value cannot be read or verified through GitHub's normal secrets interface. The workflow has not been confirmed against the live target database.
-- No live migration, Auth user creation, Edge Function deployment, or runtime login/permission test is evidenced.
-- Do not copy credentials into source files, workflow logs, chat, or browser code.
+- The read-only PostgreSQL preflight requires GitHub Actions secret `NEW_SUPABASE_DB_URL`. GitHub connector cannot reveal or validate secret values. No successful live preflight result is evidenced.
+- The migration `20261130120000_secure_role_auth_foundation.sql` remains NOT APPLIED.
+- No successful live Auth account creation, `role-gate` deployment, or runtime login/permission test is evidenced.
+- No deployment workflow was present in the inspected workflow directory.
+- OWNER/ADMIN/MEMBER login/release controls remain disabled.
 
-### Required order — do not skip
-1. Owner adds/validates a dedicated Session Pooler connection for project `arjgfuerunsxkonfkord` as GitHub Actions secret `NEW_SUPABASE_DB_URL`; run only the existing read-only preflight first.
-2. Confirm remote PostgreSQL version, target project identity, current migration history, and a recoverable backup/restore point.
-3. Review the exact migration diff and obtain explicit owner approval before any migration apply. The current migration remains NOT APPLIED.
-4. Deploy `role-gate` only after project identity and required deployment credentials are verified; keep privileged credentials in protected GitHub Environment secrets, never in client code or logs.
-5. Create OWNER, ADMIN, MEMBER Auth users through a controlled server-side process; assign roles only to verified Auth UUIDs.
-6. Test all three logins plus cross-role denial, RLS isolation, and privileged-action denial. Keep release/login controls disabled until every test passes.
+### Required execution order
+1. Configure the dedicated Session Pooler URI for target ref `arjgfuerunsxkonfkord` as GitHub Actions secret `NEW_SUPABASE_DB_URL`; run the existing read-only preflight and inspect its result.
+2. Verify remote PostgreSQL version, target identity, migration history, and recoverable backup/restore evidence.
+3. Review the exact migration diff and obtain explicit owner approval before applying it.
+4. Deploy `role-gate` only after target identity and protected deployment credentials are verified.
+5. Create OWNER, ADMIN, MEMBER Auth users through a controlled server-side process; map roles only to verified Auth UUIDs.
+6. Test each login, cross-role denial, RLS row isolation, and privileged-action denial. Enable release controls only after all tests pass.
 
 ### Stop conditions
-If the dedicated database secret is missing/invalid, target identity mismatches, backup/restore evidence is absent, migration history is unclear, or any security test fails: STOP. Do not apply migrations, deploy, create production users, or enable login.
+If the secret is absent/invalid, target identity mismatches, backup/restore evidence is absent, migration history is unclear, deployment credentials are unavailable, or any security test fails: STOP. Do not apply migrations, deploy, create production users, or enable login. Never put database passwords, service-role keys, or access tokens in source files, browser code, chat, or logs.
 
-**Status remains: SOURCE SECURITY CHECKS PASS; LIVE PRODUCTION SETUP INCOMPLETE; LOGIN DISABLED.**
- 
+**Status as of 1 December 2026: SOURCE SECURITY CHECKS PASS; LIVE DATABASE/AUTH/DEPLOYMENT/LOGIN TESTS NOT VERIFIED; LOGIN DISABLED.**
+
 ## Release decision
-**CLOSED.** Do not enable login or password recovery/update controls. Do not apply migrations, deploy functions, alter secrets, or import legacy business modules until live target-project identity and state are verified and the required approval gates pass.
+**CLOSED pending live verification and explicit approval.** Do not enable login or password recovery/update controls. Do not apply migrations or deploy functions until live target-project identity and state are verified and the required approval gates pass.
