@@ -1,0 +1,30 @@
+name: New App Validation
+
+on:
+  push:
+    branches:
+      - new-master-world-vip-app
+    paths:
+      - "new-app/**"
+      - ".github/workflows/new-app-validation.yml"
+  pull_request:
+    branches:
+      - new-master-world-vip-app
+    paths:
+      - "new-app/**"
+      - ".github/workflows/new-app-validation.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate application JavaScript
+        run: node --check new-app/app.js
+      - name: Validate version manifest
+        run: node -e "const m=require('./new-app/version.json'); if(!/^\\d+\\.\\d+\\.\\d+$/.test(m.version)) process.exit(1); console.log('App version:', m.version)"
