@@ -2082,3 +2082,21 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 6. Owner-এর স্পষ্ট final deletion approval ও verified backups ছাড়া পুরোনো Production/database/repository স্থায়ীভাবে delete নয়।
 
 **Current status:** Handover archive updated; deletion/reset not performed; Supabase Staging access remains blocked; new build not started.
+
+
+---
+
+## ৩০ নভেম্বর ২০২৬ — সর্বশেষ বাধ্যতামূলক সিদ্ধান্ত: পুরোনো বাস্তবায়ন বাতিল, নতুন অ্যাপের জন্য আলাদা নকশা
+
+Owner-এর সর্বশেষ স্পষ্ট নির্দেশ এই ফাইলের আগের কোনো পরিকল্পনার সঙ্গে বিরোধ হলে সেটিকে অগ্রাধিকার দেবে:
+
+1. পুরোনো OWNER/ADMIN/MEMBER login code, auth flow, role tables, policies, RPC, migrations, UI বা backend implementation নতুন অ্যাপে পুনর্ব্যবহার, কপি, patch বা continuation করা যাবে না।
+2. পুরোনো project/app-এর কোনো executable অংশ নতুন অ্যাপের ভিত্তি হবে না। পুরোনো বিবরণ এই handover-এ কেবল ইতিহাস, প্রয়োজনীয়তা, ভুল/ব্যর্থতার কারণ ও reference হিসেবে থাকবে; এগুলোকে নতুন design-এর সত্য বা verified feature ধরে নেওয়া যাবে না।
+3. নতুন অ্যাপ, নতুন database schema, নতুন auth/role architecture এবং নতুন security policies শূন্য থেকে আলাদাভাবে নকশা ও তৈরি করতে হবে।
+4. প্রথম ও একমাত্র সক্রিয় delivery scope: OWNER, ADMIN, MEMBER-এর পৃথক entry/login, secure role assignment, authorization isolation এবং end-to-end verification। এই তিনটি role gate সম্পন্ন ও প্রমাণিত না হওয়া পর্যন্ত Auto Work, wallet, payment, referral, earning, customer portal বা অন্য কোনো feature শুরু করা যাবে না।
+5. পুরোনো implementation-এর ব্যর্থতা থেকে শিক্ষা নেওয়া যাবে (যেমন role mismatch, schema/RPC mismatch, staging access, test evidence অনুপস্থিতি), কিন্তু পুরোনো code/configuration অনুলিপি করা যাবে না। নতুন architecture-এ প্রতিটি সিদ্ধান্ত নতুন করে যাচাই করতে হবে।
+6. “নিখুঁত” বা “সম্পূর্ণ” বলে দাবি করা যাবে না শুধু code লেখা বা UI দেখা গেলে। প্রতিটি acceptance test-এর বাস্তব evidence, security negative test এবং read-back verification থাকতে হবে। ব্যর্থ হলে একই command/approach অন্ধভাবে পুনরাবৃত্তি নয়—error capture, root-cause analysis, revised approach, retest।
+7. পুরোনো handover-এর business/automation requirements archive থাকবে, কিন্তু তিন role-এর gate পাস না হওয়া পর্যন্ত সেগুলো implementation scope নয়। পরবর্তী feature শুরু করার আগে Owner-এর নতুন scope confirmation নিতে হবে।
+8. কোনো পুরোনো Supabase project, database, Auth user, repository, branch, website বা storage delete হয়েছে—এমন দাবি করা যাবে না যতক্ষণ না actual delete action সফলভাবে সম্পন্ন ও যাচাই হয়। বর্তমান নথি/commit নিজে কোনো resource delete করে না।
+
+**এই addendum-ই নতুন MASTER WORLD VIP-এর জন্য পুরোনো implementation বিষয়ে সর্বশেষ সিদ্ধান্ত।**
