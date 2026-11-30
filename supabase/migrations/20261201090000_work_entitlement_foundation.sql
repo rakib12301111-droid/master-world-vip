@@ -109,6 +109,14 @@ set search_path = ''
 as $$
 declare target_role text;
 begin
+  -- This owner-control RPC is callable only by an authenticated OWNER.
+  -- The supplied actor UUID must match the verified JWT subject; never trust a caller-provided identity alone.
+  if auth.uid() is null or p_actor_user_id is distinct from auth.uid() then
+    raise exception 'A verified OWNER session is required';
+  end if;
+  if not exists (select 1 from public.user_roles where user_id = auth.uid() and role = 'OWNER') then
+    raise exception 'Only an OWNER can configure the designated Free Admin';
+  end if;
   if p_user_id is null or p_quota_limit is null or p_quota_limit <= 0 then
     raise exception 'A valid Admin UUID and positive quota are required';
   end if;
@@ -178,7 +186,7 @@ $$;
 revoke all on function public.enforce_work_entitlement_policy() from public, anon, authenticated;
 revoke all on function public.set_designated_free_admin(uuid, bigint, uuid) from public, anon, authenticated;
 revoke all on function public.grant_verified_paid_work_entitlement(uuid, bigint, timestamptz, timestamptz, text, timestamptz, uuid) from public, anon, authenticated;
-grant execute on function public.set_designated_free_admin(uuid, bigint, uuid) to service_role;
+grant execute on function public.set_designated_free_admin(uuid, bigint, uuid) to authenticated;
 grant execute on function public.grant_verified_paid_work_entitlement(uuid, bigint, timestamptz, timestamptz, text, timestamptz, uuid) to service_role;
 
 comment on table public.work_entitlements is 'Server-only entitlement ledger. No browser role can read or mutate plan access.';
