@@ -89,8 +89,6 @@ jobs:
         run: python scripts/verify-inline-js.py
       - name: Verify membership helper migration
         run: python scripts/verify-membership-helper-migration.py
-      - name: Verify 4,000-project registry safety
-      - name: Verify central project automation engine safety
       - name: Verify Free/Paid plans and customer order funding gates
         run: python scripts/verify-plan-customer-order-gates.py
       - name: Verify append-only double-entry finance ledger
@@ -99,7 +97,6 @@ jobs:
         run: python scripts/verify-member-payout-refund.py
       - name: Verify server-authorized Admin dashboard
         run: python scripts/verify-admin-dashboard.py
-      - name: Verify Staging target isolation and worker fail-closed behavior
       - name: Check Admin dashboard JavaScript syntax
         run: node --check www/admin-dashboard.js
       - name: Verify community live readiness
