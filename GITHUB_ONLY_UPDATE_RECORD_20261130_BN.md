@@ -64,3 +64,20 @@ If the secret is absent/invalid, target identity mismatches, backup/restore evid
 
 ## Release decision
 **CLOSED pending live verification and explicit approval.** Do not enable login or password recovery/update controls. Do not apply migrations or deploy functions until live target-project identity and state are verified and the required approval gates pass.
+
+
+## Live read-only preflight evidence — 1 December 2026
+- Workflow updated to inspect migration history using read-only PostgreSQL transactions; workflow source commit: `c4bc03632032344970ddbd7780d4599159a0cab8`.
+- Run [46480670834](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46480670834) confirmed the dedicated `NEW_SUPABASE_DB_URL` secret is present, its target identity matches project `arjgfuerunsxkonfkord`, the Session Pooler connection succeeds, remote PostgreSQL is `17.12`, and major version 17 matches `supabase/config.toml`.
+- Extended read-only run [46481097095](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46481097095) completed successfully. It again confirmed PostgreSQL `17.12` and target identity, but reported that `supabase_migrations.schema_migrations` does not exist. Therefore migration history is **not confirmed**; do not interpret the missing table as proof that the database has no schema changes.
+- Both runs were read-only. No migration was applied and no Edge Function or Auth user was created.
+- Backup/restore evidence has not been obtained. This remains a hard stop before any production migration.
+- The current database connection secret was validated without printing or exposing its value.
+
+### Next blockers before migration approval
+1. Establish the actual remote schema/migration baseline because the standard Supabase migration-history table is absent.
+2. Obtain and verify a recoverable backup/restore point for this exact target project.
+3. Review the migration diff against the actual remote schema and only then request explicit production-apply approval.
+4. After migration, separately provision Auth accounts, deploy the Edge Function with protected credentials, and run real permission tests.
+
+**Updated status: TARGET DATABASE CONNECTION PASS; POSTGRESQL VERSION PASS (17.12); MIGRATION HISTORY UNKNOWN; BACKUP/RESTORE NOT VERIFIED; MIGRATION NOT APPLIED; AUTH/EDGE DEPLOY/LOGIN TESTS NOT DONE; LOGIN DISABLED.**
