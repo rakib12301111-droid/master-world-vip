@@ -1,0 +1,38 @@
+name: Supabase Config Validation
+
+on:
+  push:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "supabase/config.toml"
+      - ".github/workflows/supabase-config-validation.yml"
+  pull_request:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "supabase/config.toml"
+      - ".github/workflows/supabase-config-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-config:
+    name: Validate Supabase CLI config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout clean rebuild branch
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      - name: Show CLI version
+        run: supabase --version
+
+      - name: Validate config without connecting to Supabase
+        run: supabase config validate
