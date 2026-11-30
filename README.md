@@ -14,3 +14,12 @@ The SQL migration is a draft and has not been applied. The HTML pages are UI sca
 
 ## Scale target
 Long-term architecture target: 900M+ customers and 500M+ projects/work items. This is a capacity goal, not current deployed capacity. It requires staged infrastructure, partitioning/sharding, queues, regional deployment, cost modelling and load testing.
+
+
+## Supabase integration checklist
+
+- Project Settings → Integrations → GitHub Integration → Authorize GitHub.
+- Select this repository; set Working directory to `.` because the Supabase directory belongs at repository root.
+- Keep automatic production deployment disabled until the role acceptance gate passes.
+- Supabase MCP access is currently unavailable for project `arjgfuerunsxkonfkord`; no migration or Auth setup has been applied.
+- The existing SQL file is a design draft, not an applied migration.
