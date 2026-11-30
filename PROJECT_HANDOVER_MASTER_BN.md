@@ -2937,3 +2937,5 @@ Branch: `clean-rebuild-master-world-vip`
 4. Implement append-only double-entry BDT/USD ledgers, distinct 35% USD/high-volume and 20% ordinary BDT commission paths, refund reserve and payout approval.
 5. Add disposable integration tests for direct API/queue/worker bypass, plan expiry/refund/suspension, concurrency, duplicate webhooks, customer funding, wallet idempotency and payout safety.
 6. Only after Supabase owning-account access and backup/restore readiness: deploy Edge Functions to staging, provision isolated OWNER/ADMIN/MEMBER test Auth users, run real login/RLS/RPC and end-to-end staging tests. Production migration and login release remain closed.
+
+- Follow-up validation completed successfully: Run `46502015796` (both source-security and disposable PostgreSQL 17 jobs PASS) and Run `46502015623` (Supabase CLI config validation PASS). Handover commit `4825d7a029e21f02b87ea7149dcbed66ddb076c8` records the implementation and scope limits.
