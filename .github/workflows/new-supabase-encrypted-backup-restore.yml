@@ -1,6 +1,9 @@
 name: New Supabase Encrypted Backup and Restore Test
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/new-supabase-encrypted-backup-restore.yml']
 permissions:
   contents: read
 concurrency:
@@ -52,7 +55,7 @@ jobs:
           test -s "$RUNNER_TEMP/mwvip-backup/roles.sql"
           test -s "$RUNNER_TEMP/mwvip-backup/schema.sql"
           test -s "$RUNNER_TEMP/mwvip-backup/data.sql"
-          sha256sum "$RUNNER_TEMP/mwvip-backup/"*.sql > "$RUNNER_TEMP/mwvip-backup/SHA256SUMS"
+          (cd "$RUNNER_TEMP/mwvip-backup" && sha256sum roles.sql schema.sql data.sql > SHA256SUMS)
           echo "Backup export completed; plaintext SQL files remain only in the ephemeral runner."
       - name: Encrypt backup bundle
         shell: bash
