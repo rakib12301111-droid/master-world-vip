@@ -2082,3 +2082,28 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 6. Owner-এর স্পষ্ট final deletion approval ও verified backups ছাড়া পুরোনো Production/database/repository স্থায়ীভাবে delete নয়।
 
 **Current status:** Handover archive updated; deletion/reset not performed; Supabase Staging access remains blocked; new build not started.
+
+
+## 1 ডিসেম্বর ২০২৬ — Backup Restore যাচাই ও দীর্ঘমেয়াদি R2 প্রস্তুতি
+
+### Restore verification সংশোধন
+- Workflow: `.github/workflows/backup-restore-preview.yml`
+- Commit: `55299aa9ba53b2a98fe06b260b1ee96e799ca67f`
+- পরিবর্তনের আগে Run `46485769904`-এর restore log-এ restored public table count `0` দেখা গিয়েছিল। আগের assertion শূন্যকেও গ্রহণ করত; তাই ওই restore-কে application restore হিসেবে PASS ধরা যাবে না।
+- নতুন workflow backup নেওয়ার সময় source database-এর public ordinary/partitioned table count নথিভুক্ত করে; isolated restore-এর পরে একই count নিয়ে exact equality assertion চালায়। mismatch হলে workflow fail করবে। source ও restored count দুটোই artifact report-এ থাকবে।
+- এটি table-count consistency gate; table data row count, object-by-object checksum, Supabase-managed Auth/Storage/Realtime platform data-এর পূর্ণাঙ্গ recovery test নয়। এই সীমা স্পষ্ট রাখতে হবে।
+- Production database-এ কোনো write, migration apply বা migration-history repair এই পরিবর্তনে করা হয়নি।
+
+### Cloudflare R2 off-site backup integration
+- চারটি optional GitHub Actions secret configure থাকলে workflow private R2 bucket-এ encrypted dump ও non-secret restore report upload করবে: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`।
+- কোনো secret value repository বা chat-এ লেখা হয়নি। চারটি secret অনুপস্থিত থাকলে R2 upload skip করে warning দেখাবে।
+- R2 bucket তৈরি, credentials provision, lifecycle/retention policy এবং বাস্তব R2 upload এখনো independently verified নয়। তাই long-term off-site backup এখনো সম্পূর্ণ বলে গণ্য নয়।
+- GitHub Artifact retention এখনো ৭ দিন; R2 configured না হওয়া পর্যন্ত এটি একমাত্র workflow artifact copy।
+
+### পরবর্তী যাচাই
+1. নতুন backup workflow run-এর log-এ source/restored public table count সমান এবং `RESTORE_TABLE_COUNT_MATCH=PASS` নিশ্চিত করতে হবে।
+2. R2 secrets configure হলে নতুন run-এ R2 upload success এবং bucket-এ encrypted object উপস্থিতি যাচাই করতে হবে।
+3. পরবর্তী ধাপে isolated restore থেকে গুরুত্বপূর্ণ table/row count ও schema inventory যাচাই বাড়াতে হবে; Auth managed data-র জন্য পৃথক Supabase recovery strategy লাগবে।
+4. OWNER/ADMIN/MEMBER live Auth ও role negative tests এখনো NOT RUN; login disabled থাকবে।
+5. Automatic Work-এর order/plan/queue/worker/wallet/commission backend এখনো fresh rebuild branch-এ সম্পূর্ণ সংযুক্ত নয়।
+6. Production migration এখনো বন্ধ; backup/restore readiness এবং পৃথক live security validation না হওয়া পর্যন্ত কোনো migration apply নয়।
