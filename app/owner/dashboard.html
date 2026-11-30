@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d19">
+  <title>MASTER WORLD VIP — OWNER Dashboard</title>
+  <link rel="stylesheet" href="../shared.css">
+  <script src="../shared/config.js"></script>
+  <script type="module" src="../shared/dashboard.js"></script>
+</head>
+<body data-expected-role="OWNER">
+  <main class="dashboard">
+    <p class="eyebrow">MASTER WORLD VIP · PRIVATE WORKSPACE</p>
+    <h1>OWNER Dashboard</h1>
+    <p>Owner control center for platform governance and verified operations.</p>
+    <p class="note" data-dashboard-status role="status" aria-live="polite">Checking secure session and role permissions…</p>
+    <section class="dashboard-grid" aria-label="OWNER workspace modules">
+      <article class="dashboard-card"><h2>Platform overview</h2><p>Live platform metrics will appear after trusted data services are connected.</p><span class="module-state">Backend integration pending</span></article>
+      <article class="dashboard-card"><h2>Admin & role control</h2><p>Owner-only account assignment and access review; no client-side role editing.</p><span class="module-state">Backend integration pending</span></article>
+      <article class="dashboard-card"><h2>Plans & entitlements</h2><p>Free/Paid plan policy, owner-designated free Admin and verified paid access.</p><span class="module-state">Backend integration pending</span></article>
+      <article class="dashboard-card"><h2>Customer orders</h2><p>Order intake, payment verification and assignment status.</p><span class="module-state">Backend integration pending</span></article>
+      <article class="dashboard-card"><h2>Automation control</h2><p>Task queue, worker health, retries, quota and safety controls.</p><span class="module-state">Backend integration pending</span></article>
+      <article class="dashboard-card"><h2>Wallet & settlement</h2><p>Separate member wallet and Admin profit ledgers; settled funds only.</p><span class="module-state">Backend integration pending</span></article>
+      <article class="dashboard-card"><h2>Security & recovery</h2><p>Audit trail, backup status, restore tests and release gates.</p><span class="module-state">Backend integration pending</span></article>
+    </section>
+    <p class="note">These panels are interface scaffolding only. No order, task, balance, payment, plan, or earnings are represented as live until the corresponding server integration and end-to-end tests pass.</p>
+    <button type="button" data-sign-out>Sign out</button>
+    <p><a href="../index.html">Main site</a></p>
+  </main>
+</body>
+</html>
