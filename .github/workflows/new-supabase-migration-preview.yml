@@ -7,6 +7,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/config.toml"
       - ".github/workflows/new-supabase-migration-preview.yml"
+      - "tests/disposable-role-auth-sql-test.sh"
   workflow_dispatch:
 
 permissions:
@@ -68,3 +69,41 @@ jobs:
           set -euo pipefail
           supabase db push --dry-run --remote="$NEW_SUPABASE_DB_URL"
           echo "PASS: preview command completed with --dry-run; no migrations were applied."
+
+  disposable-sql-validation:
+    name: Disposable PostgreSQL 17 migration and RLS validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - name: Checkout clean rebuild branch
+        uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Execute migration and assert role/RLS behavior in disposable database
+        shell: bash
+        run: bash tests/disposable-role-auth-sql-test.sh
