@@ -48,3 +48,19 @@ Supabase Connector নতুন project-এ reconnect/permission পাওয়া
 - Supabase config validation: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46420831059 — PASS; Job ID `141855255637`।
 - Auth source check কেবল source/config/static safety assertions চালায়। এটি Supabase-এ login, reset email, database migration বা live RLS test করে না।
 - প্রথম Auth source-check Run `46420906497` একটি অতিরিক্ত কঠোর test assertion-এর কারণে ব্যর্থ হয়েছিল; assertion-টি ঠিক করে পরবর্তী Run PASS করা হয়েছে।
+
+
+## Previous GitHub Actions run audit — ৩০ নভেম্বর ২০২৬
+
+GitHub API-তে branch `clean-rebuild-master-world-vip`-এর সাম্প্রতিক সব ৪টি workflow run পরীক্ষা করা হয়েছে:
+
+| Run ID | Workflow | ফলাফল | ব্যাখ্যা |
+|---|---|---|---|
+| `46420995804` | Auth Security Source Checks | PASS | সংশোধিত test-এর পর সব ধাপ সফল। |
+| `46420906497` | Auth Security Source Checks | FAILED (পুরোনো) | Test-এর `doesNotMatch(/service_role|serviceRole/i)` assertion config ফাইলে নিরাপত্তা-সতর্কতার comment-এ থাকা শব্দটিকেও ভুলভাবে secret exposure ধরে নিয়েছিল। বাস্তবে কোনো secret value ছিল না; test assertion false positive ছিল। |
+| `46420831059` | Supabase Config Validation | PASS | Supabase CLI config validation সফল। |
+| `46411841212` | Supabase Config Validation | PASS | Supabase CLI config validation সফল। |
+
+Failed run-এর log সরাসরি পর্যালোচনা করা হয়েছে। Test assertion-টি পরে এমনভাবে সংশোধন করা হয়েছে যাতে শুধু service-role assignment pattern খোঁজে; সংশোধিত commit `0c07b964b29c92fd90ba48ec14c0724b7fb0f7d9`-এ পরবর্তী run `46420995804` PASS করেছে। পুরোনো FAILED run GitHub history-তে থাকবে; এটি মুছে ফেলা হয়নি এবং প্রয়োজনও নেই।
+
+**Audit result:** এই branch-এর সাম্প্রতিক ৪টি run-এর মধ্যে ১টি পুরোনো FAILED (test false positive), ৩টি PASS। বর্তমানে তালিকাভুক্ত কোনো run in-progress বা unresolved failure নেই। এই তালিকা Actions API-তে ফেরত আসা সাম্প্রতিক ৪টি run-এর জন্য; সব ঐতিহাসিক run-এর পূর্ণাঙ্গ audit নয়।
