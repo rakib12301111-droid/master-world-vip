@@ -1972,3 +1972,29 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - এটি observability fix; HTTP 500-এর root cause fix নয়। SMTP credential, sender/domain verification, Auth Hook এবং provider delivery state যাচাই না হওয়া পর্যন্ত কোনো recovery email retry করা যাবে না।
 - OWNER/ADMIN/MEMBER password reset, fresh recovery link, এবং 3-account Staging Auth Preflight—কোনোটিই সফল বলে গণ্য নয়। Production app/database, Auth users/roles, schema, migration, Worker, Customer Order, Payment বা backup state পরিবর্তন হয়নি।
 - পরবর্তী নিরাপদ ধাপ: Supabase Staging Dashboard-এর Auth Logs/SMTP configuration-এ HTTP 500-এর কারণ যাচাই; এরপরই সীমিত একবারের recovery attempt, তারপর সংশ্লিষ্ট account-এর password Secret update এবং read-only 3-account Auth Preflight।
+
+## ৩০ নভেম্বর ২০২৬ — নতুন স্বাধীন OWNER / ADMIN / MEMBER Login Test ব্যবস্থা
+
+ব্যবহারকারীর স্পষ্ট নির্দেশ অনুযায়ী পুরোনো Login Test workflow পুনরায় চালানো নয়; আলাদা নতুন workflow তৈরি করা হয়েছে।
+
+- নতুন ফাইল: `.github/workflows/fresh-independent-staging-login-tests.yml`
+- Commit: `2865761d52c592ab7bc7a6c370f71c18f85aba9a`
+- নতুন workflow URL: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/fresh-independent-staging-login-tests.yml
+- Trigger: শুধু manual `workflow_dispatch`; পুরোনো workflow-তে কোনো পরিবর্তন নয়।
+- নির্বাচন: OWNER / ADMIN / MEMBER / ALL।
+- তিনটি আলাদা job; প্রতিটি নিজস্ব Staging URL/key/password secret দিয়ে নতুন password-grant login request করে।
+- প্রতিটি job exact email, pinned Auth UID এবং email confirmation timestamp যাচাই করে।
+- Access token mask করে; password/token/response body প্রকাশ করে না।
+- Target project ref স্থিরভাবে `awatzrapqrteybgspqlq`; Production ref `lztbbrzeuyjkuiyzrsxp` reject করে।
+- এটি Auth/login read-only test; কোনো account, role, password, database, migration, Worker, payment বা Production resource পরিবর্তন করে না।
+
+### নতুন workflow-এর বর্তমান অবস্থা ও সীমা
+- GitHub-এ নতুন workflow file commit হয়েছে।
+- এই কথোপকথনে workflow dispatch/run করার উপযুক্ত GitHub action tool পাওয়া যায়নি; তাই কোনো নতুন Run শুরু বা PASS/FAIL দাবি করা হয়নি।
+- Runtime verification এখনো বাকি। GitHub Actions-এ নতুন workflow খুলে `Run workflow` থেকে `all` নির্বাচন করে একবার চালাতে হবে।
+- Required existing Staging secrets: `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD`। কোনো secret value এই নথিতে নেই।
+- এই workflow login failure-কে account-specific job-এ আলাদা করে দেখাবে; এটি নিজে থেকে ভুল password, missing Auth user, unconfirmed email বা HTTP 500 সারায় না। কারণ নির্ণয়ের পর আলাদা Staging-only corrective change লাগতে পারে।
+- পুরোনো `staging-auth-preflight-only.yml` এবং recovery workflow অক্ষত রাখা হয়েছে; নতুন workflow তাদের rerun নয়।
+- Production অপরিবর্তিত।
+
+**পরবর্তী একমাত্র পদক্ষেপ:** নতুন workflow-এর প্রথম manual Run-এর ফলাফল সংগ্রহ; তারপর যে role/job ব্যর্থ হবে শুধু তার নির্দিষ্ট কারণ অনুযায়ী Staging-এ সংশোধন।
