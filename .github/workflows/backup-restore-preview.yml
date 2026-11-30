@@ -44,6 +44,10 @@ jobs:
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -170,6 +174,9 @@ jobs:
           SERVER_MAJOR="$((SERVER_VERSION / 10000))"
           test "$CLIENT_VERSION" -ge "$SERVER_MAJOR" || { echo "::error::pg_dump client major version $CLIENT_VERSION is older than server major version $SERVER_MAJOR."; exit 1; }
           echo "PostgreSQL server major: $SERVER_MAJOR; pg_dump client major: $CLIENT_VERSION."
+          SOURCE_PUBLIC_TABLES="$(psql --no-psqlrc --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')")"
+          printf '%s\n' "$SOURCE_PUBLIC_TABLES" > backup/source_public_table_count.txt
+          echo "Source public table count recorded (count only; no table names or data printed)."
           pg_dump --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" --format=custom --no-owner --no-acl --file=backup/master-world-vip.dump
           openssl enc -aes-256-cbc -pbkdf2 -salt \
             -in backup/master-world-vip.dump \
@@ -199,11 +206,20 @@ jobs:
             --dbname=mwvip_restore_empty --no-owner --no-acl \
             --exit-on-error backup/restore-test.dump
           PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty \
-            -v ON_ERROR_STOP=1 -Atc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')" \
-            > backup/restored_table_count.txt
-          test "$(cat backup/restored_table_count.txt)" -gt 0
+            -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')" \
+            > backup/restored_public_table_count.txt
+          SOURCE_PUBLIC_TABLES="$(cat backup/source_public_table_count.txt)"
+          RESTORED_PUBLIC_TABLES="$(cat backup/restored_public_table_count.txt)"
+          echo "Source public tables: $SOURCE_PUBLIC_TABLES"
+          echo "Restored public tables: $RESTORED_PUBLIC_TABLES"
+          [[ "$SOURCE_PUBLIC_TABLES" =~ ^[0-9]+$ && "$RESTORED_PUBLIC_TABLES" =~ ^[0-9]+$ ]]
+          test "$SOURCE_PUBLIC_TABLES" -eq "$RESTORED_PUBLIC_TABLES" || {
+            echo "::error::Restore verification failed: restored public table count does not match source."
+            exit 1
+          }
+          echo "RESTORE_TABLE_COUNT_MATCH=PASS" | tee backup/restore_verification.txt
           rm -f backup/restore-test.dump
-          echo "Restore test succeeded in the disposable PostgreSQL service; production was not modified."
+          echo "Restore schema-count verification passed in the disposable PostgreSQL service; production was not modified."
 
       - name: Inspect remote migration history without changing it
         id: migration_history
@@ -218,6 +234,29 @@ jobs:
           set -euo pipefail
           npx --yes supabase@latest db push --dry-run --remote "$SUPABASE_DB_URL"
 
+      - name: Copy encrypted backup to private Cloudflare R2 bucket when configured
+        if: ${{ env.R2_ACCOUNT_ID != '' && env.R2_ACCESS_KEY_ID != '' && env.R2_SECRET_ACCESS_KEY != '' && env.R2_BUCKET != '' && steps.backup.outcome == 'success' && steps.migration_history.outcome == 'success' }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ env.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ env.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user awscli
+          export PATH="$HOME/.local/bin:$PATH"
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          KEY="master-world-vip/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}/"
+          aws s3 cp backup/master-world-vip.dump.enc "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc" --endpoint-url "$ENDPOINT"
+          aws s3 cp backup/source_public_table_count.txt "s3://${R2_BUCKET}/${KEY}source_public_table_count.txt" --endpoint-url "$ENDPOINT"
+          aws s3 cp backup/restored_public_table_count.txt "s3://${R2_BUCKET}/${KEY}restored_public_table_count.txt" --endpoint-url "$ENDPOINT"
+          aws s3 cp backup/restore_verification.txt "s3://${R2_BUCKET}/${KEY}restore_verification.txt" --endpoint-url "$ENDPOINT"
+          echo "R2_BACKUP_UPLOAD=success; object prefix recorded without credentials."
+
+      - name: Report long-term R2 storage configuration
+        if: ${{ steps.backup.outcome == 'success' && (env.R2_ACCOUNT_ID == '' || env.R2_ACCESS_KEY_ID == '' || env.R2_SECRET_ACCESS_KEY == '' || env.R2_BUCKET == '') }}
+        run: |
+          echo "::warning::Cloudflare R2 upload skipped: configure the four repository Actions secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET. No secret values are requested in chat."
+
       - name: Upload encrypted backup and non-secret test report
         if: always() && steps.backup.outcome == 'success'
         uses: actions/upload-artifact@v4
@@ -225,7 +264,9 @@ jobs:
           name: master-world-vip-encrypted-backup-${{ github.run_id }}
           path: |
             backup/master-world-vip.dump.enc
-            backup/restored_table_count.txt
+            backup/source_public_table_count.txt
+            backup/restored_public_table_count.txt
+            backup/restore_verification.txt
           retention-days: 7
           if-no-files-found: warn
 
