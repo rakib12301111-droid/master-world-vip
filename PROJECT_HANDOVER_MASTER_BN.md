@@ -6,7 +6,7 @@
 
 # MASTER WORLD VIP — PROJECT HANDOVER
 **ফাইল:** `PROJECT_HANDOVER_MASTER_BN.md`  
-**সর্বশেষ যাচাই:** ২৬ নভেম্বর ২০২৬  
+**সর্বশেষ যাচাই:** ১ ডিসেম্বর ২০২৬  
 **Repository:** `rakib12301111-droid/master-world-vip`  
 **Default branch:** `main`  
 **Supabase Project Ref:** `lztbbrzeuyjkuiyzrsxp`
@@ -2455,3 +2455,52 @@ ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection 
 - Run `46485769904` তখন `pending`; এটি সর্বশেষ row-count comparison change-সহ validation attempt।
 - অতএব কোনোটি terminal success নয়; artifact upload বা recoverable application backup এখনো **UNVERIFIED**। Run শেষ হলে logs, artifact list, artifact checksum এবং restore assertion read-back করতে হবে।
 - এই audit-এর পর handover commit: `ff4f9163d3a10d725c3a0d100a698f9ab1a756cd` (clean branch)।
+
+
+## ১৫. ১ ডিসেম্বর ২০২৬ — Encrypted Backup/Restore + Row-count Validation সফল
+
+**Target:** Supabase project `MASTER-WORLD-VIP-NEW` / `arjgfuerunsxkonfkord`. Legacy project `lztbbrzeuyjkuiyzrsxp` নয়।
+
+### সর্বশেষ Run #46485769904 — SUCCESS
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46485769904
+- Run ID: `46485769904`; job ID: `142085652193`.
+- Commit used by workflow: main `214ba81982eb23b72aafb9f3f2f79f6052612611`; workflow checked out clean branch at `ca6bc80c19e57d4db1933bf10ab45904c248b3c1`.
+- Job conclusion: `success`; all steps completed successfully.
+- Target identity and protected backup passphrase validation: PASS; secret values were masked and not recorded.
+- Export of roles, public schema and public data: PASS.
+- Encryption: PASS.
+- Decryption and SHA-256 checks: PASS (`roles.sql`, `schema.sql`, `data.sql` all returned `OK`).
+- Isolated local Supabase restore: PASS.
+- Source-vs-restored public table row-count comparison using `diff -u`: PASS.
+- Restored public table count: `0` (consistent with the current empty app-owned public schema baseline).
+- Encrypted artifact upload: PASS.
+
+### Artifact evidence
+- Artifact: `master-world-vip-new-encrypted-db-backup`
+- Artifact ID: `15407799243`
+- Size: `2,091 bytes`
+- Retention expires: 7 December 2026 (GitHub Actions artifact retention).
+- GitHub artifact: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46485769904/artifacts/15407799243
+- Artifact SHA-256: `97f5f06dcefdc4404fee020b32eb48264ce5823193fbb946f5218c55160e637d`
+- Artifact ZIP was downloaded and independently inspected in the working environment. It contains `mwvip-backup.tar.gz.enc` (1,680 bytes) and its `.sha256` manifest (104 bytes); downloaded ZIP SHA-256 matched GitHub's artifact digest.
+- This proves a recoverable encrypted application-schema backup and successful isolated restore of the current `public` schema snapshot.
+
+### Scope limitation — do not overstate backup coverage
+This workflow intentionally exports only application-owned PostgreSQL `public` schema and its data, plus roles required for that restore. Supabase-managed `auth`, `realtime`, and `storage` schemas are excluded. It does not back up Auth user accounts, Storage object bytes, project configuration, API keys/secrets, Edge Function deployments, or other Supabase platform state. A separate supported recovery plan is required before claiming full-project disaster recovery. The artifact is small because the current public application table count is zero. Artifact expires 7 Dec 2026; preserve/renew it through an approved secure retention process before expiry if needed.
+
+### Safety gate status after successful Run
+- Application public-schema encrypted backup + isolated restore + row-count validation: **PASS**.
+- Complete Supabase account/platform backup: **NOT PROVEN / OUT OF SCOPE**.
+- Production schema migration: **NOT APPLIED**.
+- OWNER / ADMIN / MEMBER Auth provisioning: **NOT DONE**.
+- Edge Function deployment: **NOT DONE**.
+- Real login and role/RLS permission tests: **NOT DONE**.
+- Login: **DISABLED**.
+
+A successful public-schema restore test does not authorize Production migration. Continue only with read-only migration/source review and non-production validation until the separate exact approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS` is explicitly supplied by the owner. Do not create Auth users, deploy Edge Functions, or enable login before the applicable gates and tests pass.
+
+### Next actions
+1. Review the current new-project migration files, dependencies, and expected schema effects without applying them.
+2. Run or inspect only preview/dry-run with `apply_migrations=no` if the workflow is explicitly guarded to target `arjgfuerunsxkonfkord`; never use legacy-project workflows.
+3. Prepare a clear remaining checklist for separate Auth user provisioning, Edge Function deployment, and OWNER/ADMIN/MEMBER login/RLS tests. These live changes remain blocked until migration is approved and safely applied.
+4. Keep this handover current with evidence; do not rerun the already-successful backup workflow unless the backup scope/code/config changes or artifact must be renewed.
