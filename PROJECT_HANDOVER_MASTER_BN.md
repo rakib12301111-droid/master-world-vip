@@ -2939,3 +2939,20 @@ Branch: `clean-rebuild-master-world-vip`
 6. Only after Supabase owning-account access and backup/restore readiness: deploy Edge Functions to staging, provision isolated OWNER/ADMIN/MEMBER test Auth users, run real login/RLS/RPC and end-to-end staging tests. Production migration and login release remain closed.
 
 - Follow-up validation completed successfully: Run `46502015796` (both source-security and disposable PostgreSQL 17 jobs PASS) and Run `46502015623` (Supabase CLI config validation PASS). Handover commit `4825d7a029e21f02b87ea7149dcbed66ddb076c8` records the implementation and scope limits.
+
+
+## ১ ডিসেম্বর ২০২৬ — Alternate Supabase access diagnostic (read-only)
+
+- Both connected Supabase OAuth links expose only organization `MASTER-WORLD-VIP-STAGING` (organization ID `ptylctclxanruaabqahi`) and return an empty project list.
+- Direct `get_project(arjgfuerunsxkonfkord)` through the second Supabase link returned Permission Denied.
+- Added GitHub workflow `.github/workflows/supabase-target-access-diagnostic.yml` to test the existing GitHub Actions `SUPABASE_ACCESS_TOKEN` without printing the token and request only the exact target project from Supabase Management API.
+- Diagnostic Run `46502897209`: failed with HTTP 401 from Supabase Management API. The GitHub secret exists (non-empty) but the token was rejected; no response body or token value was printed. This does not establish whether the token is expired, revoked, malformed, or belongs to another Supabase account.
+- No project was created, no org billing was initiated, no SQL was run, no migration applied, and no Edge Function deployed.
+- Diagnostic workflow: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46502897209
+- Latest diagnostic commit: `bd4beff159e2cbc192701d8f3da82f703acc6d71`.
+
+### Exact remaining access requirement
+Reconnect the Supabase account that owns project ref `arjgfuerunsxkonfkord` to the Supabase connector, OR replace the GitHub Actions `SUPABASE_ACCESS_TOKEN` secret with a valid Personal Access Token from that same owning account (do not paste it in chat). After replacement, rerun the read-only diagnostic first. The existing `NEW_SUPABASE_DB_URL` can only support SQL connectivity/dry-run and does not grant Supabase Management API access or Auth/Edge Function deployment permission.
+
+### Production remains blocked
+The earlier target-guarded dry-run and disposable SQL tests remain green, but neither is a live staging acceptance test. Do not apply migration, provision Auth users, deploy Edge Functions, accept payments, or start workers until the exact target is visible and live staging tests pass.
