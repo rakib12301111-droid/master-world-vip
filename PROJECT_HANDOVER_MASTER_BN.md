@@ -1955,3 +1955,20 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - কোনো password, GitHub secret, Auth user/role, database schema, migration, Worker, payment বা Production resource পরিবর্তন হয়নি।
 - **পরবর্তী পদক্ষেপ:** Auth log-এ HTTP 500-এর নিরাপদ error detail উদ্ধার; Management API-এর read-only Auth config (smtp_host, smtp_port, smtp_admin_email, smtp_user; password নয়) দিয়ে stored config যাচাই; SMTP credential validity / Google account security state নিশ্চিত না করে পুনরায় Recovery dispatch নয়। Cooldown শেষ হলেই retry নয়—আগে 500 root cause ঠিক করতে হবে।
 - **সফল বলে গণ্য নয়:** OWNER Recovery Email delivery, valid recovery link, password update, OWNER login, ADMIN/MEMBER recovery বা তিন-account Staging preflight—কোনোটিই এখনো প্রমাণিত হয়নি।
+
+
+## ৩০ নভেম্বর ২০২৬ — Staging Auth Recovery Run #11/#12 পুনঃযাচাই ও নিরাপদ Diagnostic উন্নয়ন
+
+- Read-only GitHub job evidence পুনরায় পরীক্ষা করা হয়েছে:
+  - Run #11 `46307880962`: fixed Staging project/account allowlist PASS; cooldown step FAIL; recovery email request step SKIPPED। এই Run কোনো email পাঠায়নি।
+  - Run #12 `46308217370`, job `141489084405`, attempt 2: cooldown step FAIL; recovery email request step SKIPPED। এই attempt-ও কোনো email পাঠায়নি।
+  - প্রকৃত email endpoint attempt ছিল Run `46304101330`, job `141475408124`, ২০২৬-১১-২৯ 20:01:16Z-এ ADMIN recovery request; endpoint HTTP 500 দিয়েছে। Workflow response body ইচ্ছাকৃতভাবে log করেনি, তাই নির্দিষ্ট SMTP/Auth error code এখনো অজানা।
+- Run #11/#12-এর cooldown block হওয়া সঠিক fail-closed আচরণ; আগের HTTP 500 endpoint attempt-এর ৬০ মিনিট না পেরোনোয় পরবর্তী email request বন্ধ ছিল। কোনো workflow rerun বা নতুন recovery email dispatch করা হয়নি।
+- Supabase connector দিয়ে Staging project metadata/unified logs পড়ার চেষ্টা করা হয়েছিল; connector permission denied করেছে। এই সীমাবদ্ধতার কারণে Auth log/SMTP stored config থেকে root cause independently নিশ্চিত করা যায়নি।
+- Recovery workflow-এ নিরাপদ diagnostic update করা হয়েছে:
+  - HTTP non-2xx response হলে শুধু allowlisted `code`, `error_code`, `error`, `message`, `msg` field-এর সীমিত sanitized text দেখাবে।
+  - recipient email, full response body এবং অন্যান্য response field log করবে না।
+  - Workflow commit: `ed78e66bd53ce788ffc6ef50b0ed4f191e5310d5`
+- এটি observability fix; HTTP 500-এর root cause fix নয়। SMTP credential, sender/domain verification, Auth Hook এবং provider delivery state যাচাই না হওয়া পর্যন্ত কোনো recovery email retry করা যাবে না।
+- OWNER/ADMIN/MEMBER password reset, fresh recovery link, এবং 3-account Staging Auth Preflight—কোনোটিই সফল বলে গণ্য নয়। Production app/database, Auth users/roles, schema, migration, Worker, Customer Order, Payment বা backup state পরিবর্তন হয়নি।
+- পরবর্তী নিরাপদ ধাপ: Supabase Staging Dashboard-এর Auth Logs/SMTP configuration-এ HTTP 500-এর কারণ যাচাই; এরপরই সীমিত একবারের recovery attempt, তারপর সংশ্লিষ্ট account-এর password Secret update এবং read-only 3-account Auth Preflight।
