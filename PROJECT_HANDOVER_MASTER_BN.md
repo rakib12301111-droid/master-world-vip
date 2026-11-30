@@ -2107,3 +2107,37 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 4. OWNER/ADMIN/MEMBER live Auth ও role negative tests এখনো NOT RUN; login disabled থাকবে।
 5. Automatic Work-এর order/plan/queue/worker/wallet/commission backend এখনো fresh rebuild branch-এ সম্পূর্ণ সংযুক্ত নয়।
 6. Production migration এখনো বন্ধ; backup/restore readiness এবং পৃথক live security validation না হওয়া পর্যন্ত কোনো migration apply নয়।
+
+
+## ১ ডিসেম্বর ২০২৬ — Backup pipeline hardening, target lock ও live blockers
+
+### GitHub workflow updates
+- Commit `55299aa9ba53b2a98fe06b260b1ee96e799ca67f`: Restore source/restored public table-count equality check এবং optional R2 upload path যোগ।
+- Commit `045ec93258e2ef38f8638392872bdc5cc7377fcb`: R2 upload migration-preview result-এর ওপর নির্ভরশীল না করে backup success-এর ওপর নির্ভরশীল করা।
+- Commit `4469b59cc0e10096e07fa1a776e53e2be50800d4`: public schema-র প্রতিটি table-এর source বনাম restored row-count exact diff check; GitHub Artifact retention ৭ দিন থেকে ৯০ দিন।
+- Commit `2d26e22a1e0bd2116a8a56c96699397e7bad8688`: scheduled workflow-এর DB secret `NEW_SUPABASE_DB_URL`-এ পরিবর্তন; URI username অবশ্যই `postgres.arjgfuerunsxkonfkord` হতে হবে। এতে legacy project ref-এ ভুল করে backup/preview চালানো fail-closed হবে।
+
+### Evidence — scope আলাদা করে বুঝতে হবে
+- Run `46496314727` সফল হয়েছিল এবং source/restored public table count ৪/৪ মিলেছিল। তবে এই run-টি target-ref lock যোগ হওয়ার আগের commit-এ চলেছিল; তাই এটিকে approved new project-এর চূড়ান্ত প্রমাণ হিসেবে ব্যবহার করা যাবে না। Log: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46496314727
+- Run `46497194584` row-count verification update-এর পর চলেছে; শেষবার যাচাইয়ের সময় in progress ছিল এবং target-ref lock তখনো যুক্ত হয়নি।
+- Run `46497306388` exact target-ref guard যোগ হওয়ার পর তৈরি হয়েছে; শেষবার যাচাইয়ের সময় pending ছিল। এই run-ই পরবর্তী authoritative target-locked verification; completion না হওয়া পর্যন্ত PASS লেখা যাবে না। https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46497306388
+- পূর্ববর্তী R2-enabled workflow run-এ R2 upload skipped হয়েছিল; চারটি secret configure করা নেই বা সম্পূর্ণ নয়। তাই R2-তে persistent off-site backup এখনো configured/verified নয়।
+
+### Backup acceptance scope ও সীমা
+- Current hardening source-এ public table count এবং public table-wise row count match করা হয়; mismatch হলে workflow fail হবে।
+- এটি schema object definitions, row contents/checksum, sequences, large objects, extensions, Auth-managed users, Storage objects, Realtime/platform configuration-এর পূর্ণাঙ্গ disaster-recovery proof নয়। আলাদা verification প্রয়োজন।
+- GitHub Artifact retention এখন ৯০ দিন; এটি স্থায়ী storage নয়। R2 upload বাস্তবে সফল না হওয়া পর্যন্ত off-site retention gate CLOSED থাকবে।
+
+### Live Supabase access ও release blockers
+- Supabase connector-এর উপলভ্য account links-এ `list_projects` খালি এবং target `arjgfuerunsxkonfkord`-এ `get_project` Permission Denied। তাই Auth UUID, live schema read-back, Edge Function deployment বা live login test করা যাচ্ছে না।
+- GitHub Actions-এর target-locked DB workflow সম্পন্ন হলে তার ফলাফল দেখা যাবে; কিন্তু GitHub secret values পড়া যায় না এবং connector permission bypass করা হয়নি।
+- OWNER/ADMIN/MEMBER live Auth/role tests NOT RUN; login/recovery controls disabled থাকবে।
+- Auto Work-এর production backend, payment verification, queue/worker, wallet/commission settlement live connected নয়। Plan policy source doc-এ আছে, implementation complete নয়।
+- Production migration/apply, role seeding, Auth provisioning, Edge Function deploy করা হয়নি। পুরোনো project ref `lztbbrzeuyjkuiyzrsxp` অপরিবর্তিত রাখতে হবে।
+
+### Next safe steps
+1. Run `46497306388` শেষ হলে target ref guard, public table count এবং public row-count diff logs যাচাই; fail হলে root cause ঠিক করে নতুন run।
+2. Cloudflare R2 bucket ও scoped credentials owner-side-এ provision করে GitHub Actions secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` যোগ; secret values chat-এ দেওয়া যাবে না। তারপর upload এবং object read-back verify।
+3. Supabase connector-এ target project owning organization-এর Owner/Admin access reconnect করে read-only project list/get_project সফল করা।
+4. তারপরই Auth provisioning, migration review/isolated test, Edge Function deploy ও live role tests; Production migration এখনো release gate-এ বন্ধ।
+5. Auto Work backend-এর schema/API/worker/payment provider integration পৃথকভাবে implement ও test; কোনো fabricated customer order বা earnings নয়।
