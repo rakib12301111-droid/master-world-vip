@@ -73,3 +73,14 @@
 - Therefore OWNER/ADMIN/MEMBER login remains disabled and no business module may assume those runtime roles are already operational.
 - Legacy branch inventory found candidate source branches `feature/customer-services-mvp` and `feature/customer-quote-workflow`; code-level porting has not started. Do not copy their role/auth assumptions. The next integration work must first inspect exact files and dependencies, then create a new auth-independent implementation in the clean branch.
 - No Supabase project, Production database, customer data, wallet records, payment rail, or live worker was modified by this source-test work.
+
+
+## ৩০ নভেম্বর ২০২৬ — Legacy source audit সম্পন্ন
+
+- বিস্তারিত audit: `LEGACY_MODULE_SOURCE_AUDIT_20261130_BN.md`.
+- Customer Quote candidate branch/commit inspected: `feature/customer-quote-workflow` / `a31884bd3d2dfbfc181cd86631fbd7a924d87053`.
+- Auto Work candidate branch/commit inspected: `feature/customer-services-mvp` / `e8c6be117809dd8f94578d8d87f5a3b031ec9eb1`.
+- গুরুত্বপূর্ণ finding: দুই legacy module-ই `public.app_user_roles` এবং lowercase `owner/super_admin/admin` authorization-এর ওপর নির্ভরশীল। Customer Quote Admin UI-ও legacy `get_my_admin_access()` ব্যবহার করে। তাই কোনো migration/UI সরাসরি কপি করা নিরাপদ নয়।
+- Port strategy: business rules, queue/concurrency, immutable event history, quote/order/payment separation, provider approval এবং budget controls পুনর্ব্যবহারযোগ্য; কিন্তু schema, RPC, RLS, Admin UI authorization নতুন `public.user_roles` এবং uppercase `OWNER/ADMIN/MEMBER` contract অনুযায়ী নতুন করে লিখতে হবে।
+- No legacy SQL applied; no database changed.
+- Next blocker before runtime work: fresh Supabase project connector read permission + isolated disposable/staging validation capability. GitHub static source gate is PASS, but fresh Auth live tests remain unverified.
