@@ -2005,3 +2005,16 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - ADMIN job-এর sanitized error-classification shell typo সংশোধন করা হয়েছে।
 - সংশোধিত workflow blob SHA: `527e6a03ddc9deba1d03ba3dd49136457a3b94ac`
 - এটি source review; GitHub Actions runtime run বা তিনটি account-এর login success-এর প্রমাণ নয়।
+
+
+### নতুন Login Test Run #1 — ৩০ নভেম্বর ২০২৬
+- Run ID: `46372192725`
+- Run URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46372192725
+- Event: `workflow_dispatch`; input: `all`; branch: `main`
+- OWNER job: FAIL — HTTP 400; Staging Auth credential/account lookup rejected.
+- ADMIN job: FAIL — HTTP 400; Staging Auth credential/account lookup rejected.
+- MEMBER job: FAIL — HTTP 400; Staging Auth credential/account lookup rejected.
+- তিনটি job-এই Staging target validation সফল; Staging URL/project binding এবং প্রয়োজনীয় secrets non-empty ছিল। ব্যর্থতা password-grant Auth response-এ।
+- HTTP 400-এর এই response একা দিয়ে account missing নাকি password mismatch তা আলাদা করা যায় না; Supabase Auth-এর নিরাপত্তাজনিত generic credential rejection হতে পারে। Auth Logs বা authenticated Staging user inspection ছাড়া অনুমান করে account/password পরিবর্তন করা হবে না।
+- কোনো login সফল হয়নি (0/3)। কোনো user, password, role, database, migration বা Production resource পরিবর্তিত হয়নি।
+- পরবর্তী blocker: Staging Dashboard Auth Logs / Users inspection-এর জন্য authenticated Supabase Dashboard access অথবা Staging SMTP recovery endpoint-এর HTTP 500 root-cause fix। CAPTCHA bypass করা হবে না।
