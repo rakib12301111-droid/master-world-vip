@@ -2018,3 +2018,14 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - HTTP 400-এর এই response একা দিয়ে account missing নাকি password mismatch তা আলাদা করা যায় না; Supabase Auth-এর নিরাপত্তাজনিত generic credential rejection হতে পারে। Auth Logs বা authenticated Staging user inspection ছাড়া অনুমান করে account/password পরিবর্তন করা হবে না।
 - কোনো login সফল হয়নি (0/3)। কোনো user, password, role, database, migration বা Production resource পরিবর্তিত হয়নি।
 - পরবর্তী blocker: Staging Dashboard Auth Logs / Users inspection-এর জন্য authenticated Supabase Dashboard access অথবা Staging SMTP recovery endpoint-এর HTTP 500 root-cause fix। CAPTCHA bypass করা হবে না।
+
+
+## 2026-11-30 — Owner directive: Auto Work documentation withdrawn
+
+- প্রকল্প-মালিকের নির্দেশে Admin Auto Work implementation/rollout এবং Member Auto Work commission policy-সংক্রান্ত তিনটি standalone documentation file repository থেকে delete করা হয়েছে:
+  - `docs/ADMIN_AUTO_WORK_EARN_IMPLEMENTATION_BN.md`
+  - `docs/ADMIN_AUTO_WORK_ROLLOUT_STATUS_BN.md`
+  - `docs/MEMBER_AUTO_WORK_OWNER_COMMISSION_POLICY_BN.md`
+- Deletion commits: `a084a5c868d6e31ca390e3f0348567eb5e0b0482`, `51da77e8ad431d5aba85bb586205752c868354a3`, `f5f1c3670d105594664c5b2802b0414d758df8f0`.
+- Owner has cancelled further Auto Work system development. Do not resume Auto Work implementation unless the Owner explicitly requests it again.
+- Scope limitation: this action removed the three standalone documentation files only. Auto Work source code, SQL migrations, GitHub workflow references, and any Supabase database/Auth objects were not removed by this action. Supabase Staging access remains denied, so no database changes were made. Production was not touched.
