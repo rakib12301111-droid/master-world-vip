@@ -2156,3 +2156,36 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Latest workflow hardening commit `a9b2180f92ff6ac6dcc39d6f5475738fefc44e34`; Run `46497984182`-এ R2 upload resilience change-এর repeat validation queued/in progress ছিল।
 
 - Run `46497306388` encrypted artifact: `master-world-vip-encrypted-backup-46497306388`, artifact ID `15415172798`, size 313,551 bytes, expiry `2027-02-28T19:37:42Z` (GitHub 90-day retention). Artifact page: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46497306388/artifacts/15415172798 . এটি exact target-এর encrypted logical backup; public schema-তে বর্তমানে শূন্য table থাকায় এটিকে populated application backup বলা যাবে না।
+
+
+## ১ ডিসেম্বর ২০২৬ — GitHub CI/Pages audit এবং পরবর্তী blockers
+
+### Live Pages verification correction
+- Commit `5c9d44c9177f7b53f4dfe6c68b3ab2d6e6137ca6`: Pages workflow-এর পুরোনো `adminAutoWorkPanel` / `admin_auto_work_overview` static HTML marker বাদ দিয়ে বাস্তব `www/admin-dashboard.js` module পরীক্ষা যোগ করা হয়েছে। বর্তমান module runtime-এ server role verification-এর পরে panel তৈরি করে; তাই panel ID HTML-এ থাকা বাধ্যতামূলক নয়।
+- Commit `10ece791c7e37b9165abebdff8817bd8f8b7fd59`: `NOT READY` marker কেবল Admin dashboard JavaScript-এ যাচাই করা হয়েছে, HTML-এ নয়।
+- Pages deploy + live verification Run `46499596313` SUCCESS; build, deploy এবং live verification—তিনটি job-ই PASS। https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46499596313
+
+### Supabase migration safety workflow repair এবং ফলাফল
+- Commit `bfccc92284f0b910b10b98fcccca192801015aa2`: migration safety workflow থেকে incomplete placeholder steps সরানো হয়েছে।
+- Commit `6cb038b96f7e75b4c9bf6af8bad7e47d0e7a9331`: dangling `if: always()`-only step সরানো হয়েছে; এর পর workflow parse হয়ে বাস্তব static checks চালিয়েছে।
+- Run `46499138930` এখন YAML/job-level failure নয়; বাস্তব readiness script `verify-community-live-readiness.py`-তে থেমেছে। PASS: inline JS, membership helper, Free/Paid customer-order gates, finance ledger, payout/refund, Admin dashboard source, Admin dashboard JS syntax. FAIL: (1) production workflow-এ SQL migration list-এর exact coverage parser, (2) তিনটি required migration main branch-এ অনুপস্থিত: `20261123100000_work_earn_job_board.sql`, `20261126100000_earning_project_registry.sql`, `20261126110000_project_automation_engine.sql`. Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46499138930
+- এই missing migrations এবং worker code অন্য audit/planning branch-এ আছে; main-এ merge/port করা হয়নি। তাদের dependency, current role model ও target-project compatibility review ছাড়া main/Production-এ কপি বা apply করা যাবে না। এই FAIL-কে suppress করা হয়নি।
+
+### Connected app read-only check
+- Supabase connector-এর Primary এবং MASTER WORLD VIP—দুই link-এ `list_projects` empty; target `arjgfuerunsxkonfkord`-এ read permission নেই। কোনো DB write/deploy করা হয়নি।
+- Railway workspace `rakib12301111-droid's Projects` পাওয়া গেছে, কিন্তু project count 0 এবং accessible projects list empty। কোনো Railway project/service/bucket তৈরি করা হয়নি; billing/resource side effect এড়ানো হয়েছে।
+- Cloudflare R2-এর চারটি GitHub Actions secret এখনো অনুপস্থিত; latest target-locked Backup Run `46497984182` SUCCESS হলেও R2 step skipped। GitHub encrypted artifact ID `15415172798` ৯০ দিন রাখা হয়েছে; এটি স্থায়ী off-site backup নয়।
+
+### Release status — source vs live আলাদা
+- Published legacy Pages site static verification PASS; এটি fresh rebuild branch বা Supabase Auth/Auto Work live হওয়ার প্রমাণ নয়।
+- Fresh rebuild branch `clean-rebuild-master-world-vip`-এ OWNER/ADMIN/MEMBER role-gate foundation ও dashboard scaffolds আছে; live Auth/role tests NOT RUN এবং login disabled।
+- Fresh rebuild branch-এ Auto Work plan-access policy আছে; কিন্তু plan entitlement migration, customer order funding, business task queue/worker, payment provider webhook, wallet settlement ও commission execution backend এখনো implemented/deployed নয়।
+- User policy: কেবল একটি Owner-designated ADMIN UUID Free Plan পাবে; অন্য Admin ও সব Member-এর জন্য Free Plan নেই; Member-এর জন্য active verified Paid Plan আবশ্যক; role/plan checks সব API, queue, worker ও payout path-এ server-side হতে হবে। USD/high-volume commission 35%, ordinary BDT commission 20%; বাস্তব settled customer income ছাড়া কোনো earning/commission record নয়।
+- No Production migration, no Auth user provisioning, no Edge Function deployment, no worker activation, no real payment/payout.
+
+### পরবর্তী নিরাপদ ধাপ
+1. Main legacy workflow ও fresh rebuild-এর migration chain আলাদা রাখুন; old project ref `lztbbrzeuyjkuiyzrsxp`-এ কোনো নতুন কাজ নয়।
+2. Fresh rebuild branch-এ role/auth এবং Auto Work entitlement backend source + disposable tests তৈরি করুন; live deploy কেবল target project access ও successful read-back-এর পর।
+3. Supabase owning account reconnect করে target project read-only list/get permission নিশ্চিত করুন।
+4. R2 secrets user-side-এ configure হলে upload এবং object read-back test করুন।
+5. Railway project/service তৈরি নয় যতক্ষণ না existing project/hosting প্রয়োজন ও billing scope স্পষ্ট হয়।
