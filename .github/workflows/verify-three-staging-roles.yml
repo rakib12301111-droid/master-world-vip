@@ -1,0 +1,161 @@
+name: MASTER WORLD VIP — Verify OWNER ADMIN MEMBER accounts and roles (Staging only)
+run-name: Staging identity and role verification — all three accounts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mwvip-staging-three-role-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-three-roles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+      PROJECT_REF: awatzrapqrteybgspqlq
+      ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+      MANAGEMENT_TOKEN: ${{ secrets.STAGING_SUPABASE_ACCESS_TOKEN }}
+      OWNER_EMAIL: ${{ secrets.STAGING_OWNER_EMAIL }}
+      OWNER_PASSWORD: ${{ secrets.STAGING_OWNER_PASSWORD }}
+      ADMIN_EMAIL: ${{ secrets.STAGING_ADMIN_EMAIL }}
+      ADMIN_PASSWORD: ${{ secrets.STAGING_ADMIN_PASSWORD }}
+      MEMBER_EMAIL: ${{ secrets.STAGING_MEMBER_EMAIL }}
+      MEMBER_PASSWORD: ${{ secrets.STAGING_MEMBER_PASSWORD }}
+    steps:
+      - name: Validate Staging target and required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in BASE_URL ANON_KEY MANAGEMENT_TOKEN OWNER_EMAIL OWNER_PASSWORD ADMIN_EMAIL ADMIN_PASSWORD MEMBER_EMAIL MEMBER_PASSWORD; do
+            test -n "${!name:-}" || { echo "::error::Missing required secret: $name"; exit 1; }
+          done
+          python - "$BASE_URL" "$PROJECT_REF" "$OWNER_EMAIL" "$ADMIN_EMAIL" "$MEMBER_EMAIL" <<'PY'
+          import sys
+          from urllib.parse import urlparse
+          u=urlparse(sys.argv[1]); ref=sys.argv[2]
+          if u.scheme != "https" or u.hostname != ref + ".supabase.co" or u.path not in ("","/") or u.query or u.fragment or ref == "lztbbrzeuyjkuiyzrsxp":
+              raise SystemExit("::error::Refusing to run: target is not the pinned Staging project.")
+          emails=[x.strip().casefold() for x in sys.argv[3:]]
+          if len(set(emails)) != 3:
+              raise SystemExit("::error::OWNER, ADMIN and MEMBER must use three distinct email addresses.")
+          print("PASS: target is Staging and the three configured role emails are distinct.")
+          PY
+
+      - name: Retrieve Staging service key without printing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          f="$(mktemp)"; k="$(mktemp)"
+          trap 'rm -f "$f" "$k"; unset MANAGEMENT_TOKEN' EXIT
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 -o "$f" -w '%{http_code}' "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys" -H "Authorization: Bearer $MANAGEMENT_TOKEN")"
+          test "$code" = "200" || { echo "::error::Staging Management API key lookup failed (HTTP $code)."; exit 1; }
+          python - "$f" "$k" <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1]))
+          if isinstance(d,dict): d=d.get("api_keys",d.get("keys",[]))
+          found=[x for x in d if isinstance(x,dict) and (x.get("name")=="service_role" or x.get("role")=="service_role")]
+          if len(found)!=1: raise SystemExit("Could not identify exactly one Staging service_role key.")
+          key=found[0].get("api_key") or found[0].get("key")
+          if not key: raise SystemExit("Staging service_role key was not returned.")
+          open(sys.argv[2],"w").write(key)
+          PY
+          SERVICE_ROLE_KEY="$(cat "$k")"
+          test -n "$SERVICE_ROLE_KEY"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          echo "SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
+
+      - name: Read Auth directory and role/profile records
+        id: inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          auth="$(mktemp)"; roles="$(mktemp)"; profiles="$(mktemp)"; map="$(mktemp)"
+          trap 'rm -f "$auth" "$roles" "$profiles" "$map"' EXIT
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 -o "$auth" -w '%{http_code}' "$BASE_URL/auth/v1/admin/users?page=1&per_page=1000" -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
+          test "$code" = "200" || { echo "::error::Staging Auth user directory read failed (HTTP $code)."; exit 1; }
+          for table in app_user_roles profiles; do
+            if [ "$table" = "app_user_roles" ]; then out="$roles"; else out="$profiles"; fi
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 -o "$out" -w '%{http_code}' "$BASE_URL/rest/v1/$table?select=*" -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
+            test "$code" = "200" || { echo "::error::Staging $table read failed (HTTP $code); schema/API access needs repair."; exit 1; }
+          done
+          python - "$auth" "$roles" "$profiles" "$map" "$OWNER_EMAIL" "$ADMIN_EMAIL" "$MEMBER_EMAIL" <<'PY'
+          import json,sys
+          auth,roles,profiles,out=sys.argv[1:5]
+          emails=[x.strip().casefold() for x in sys.argv[5:8]]
+          a=json.load(open(auth)); users=a.get("users",a if isinstance(a,list) else [])
+          rr=json.load(open(roles)); pp=json.load(open(profiles))
+          expected=[("OWNER","owner"),("ADMIN","admin"),("MEMBER","member")]
+          ids={}
+          failures=0
+          for (label,role),email in zip(expected,emails):
+              hits=[u for u in users if str(u.get("email","")).strip().casefold()==email]
+              if len(hits)!=1:
+                  print(f"CHECK {label}: Auth email match count is {len(hits)}; expected exactly one.")
+                  failures+=1; continue
+              u=hits[0]; uid=str(u.get("id",""))
+              confirmed=u.get("email_confirmed_at") or u.get("confirmed_at")
+              role_rows=[r for r in rr if str(r.get("user_id",""))==uid]
+              actual=[str(r.get("role","")).lower() for r in role_rows]
+              profile_rows=[p for p in pp if str(p.get("id",""))==uid]
+              if not confirmed:
+                  print(f"CHECK {label}: Auth account exists but email is not confirmed.")
+                  failures+=1
+              elif actual.count(role)!=1:
+                  print(f"CHECK {label}: Auth account exists; expected role '{role}', found {actual or 'no role row'}.")
+                  failures+=1
+              elif len(profile_rows)!=1:
+                  print(f"CHECK {label}: Auth and role match, but profile row count is {len(profile_rows)}.")
+                  failures+=1
+              else:
+                  print(f"PASS {label}: unique Auth account, confirmed email, correct '{role}' role, and profile row.")
+              ids[label]=uid
+          if len(ids)==3 and len(set(ids.values()))!=3:
+              print("CHECK: OWNER, ADMIN and MEMBER do not resolve to three distinct Auth users.")
+              failures+=1
+          json.dump(ids,open(out,"w"))
+          if failures:
+              print(f"::error::Staging account inventory found {failures} issue(s); password tests will not run against uncertain identities.")
+              raise SystemExit(1)
+          PY
+          echo "Inventory PASS: all three distinct accounts, confirmed emails, expected roles and profile rows."
+
+      - name: Verify each password login and server-authorized role RPC
+        shell: bash
+        run: |
+          set -u
+          failures=0
+          for role in OWNER ADMIN MEMBER; do
+            email_var="${role}_EMAIL"; password_var="${role}_PASSWORD"
+            email="${!email_var}"; password="${!password_var}"
+            f="$(mktemp)"
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 -o "$f" -w '%{http_code}' "$BASE_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" --data-binary "$(jq -n --arg email "$email" --arg password "$password" '{email:$email,password:$password}')")" || code=000
+            token="$(jq -r '.access_token // empty' "$f" 2>/dev/null || true)"
+            if [ "$code" != "200" ] || [ -z "$token" ]; then
+              err="$(jq -r '[.error_code,.code,.msg] | map(select(type=="string")) | join(" ")' "$f" 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_ -' | cut -c1-90)"
+              echo "FAIL $role: password login rejected (HTTP $code; safe error: ${err:-not_returned})."
+              failures=$((failures+1)); rm -f "$f"; unset token password email; continue
+            fi
+            echo "::add-mask::$token"
+            rm -f "$f"
+            role_file="$(mktemp)"
+            rpc_code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 -o "$role_file" -w '%{http_code}' "$BASE_URL/rest/v1/rpc/get_my_admin_access" -X POST -H "apikey: $ANON_KEY" -H "Authorization: Bearer $token" -H "Content-Type: application/json" --data '{}')" || rpc_code=000
+            actual="$(tr -d '"[:space:]' < "$role_file" 2>/dev/null || true)"
+            expected="$(echo "$role" | tr '[:upper:]' '[:lower:]')"
+            if [ "$rpc_code" = "200" ] && [ "$actual" = "$expected" ]; then
+              echo "PASS $role: password login succeeded and server RPC returned role '$expected'."
+            else
+              echo "FAIL $role: login succeeded but role RPC did not verify (HTTP $rpc_code; role result withheld)."
+              failures=$((failures+1))
+            fi
+            rm -f "$role_file"; unset token password email actual
+          done
+          if [ "$failures" -gt 0 ]; then
+            echo "::error::Three-role verification found $failures failure(s). No database changes were made."
+            exit 1
+          fi
+          echo "PASS: OWNER, ADMIN and MEMBER sign-in plus server-authorized role checks all succeeded. No database changes were made."
