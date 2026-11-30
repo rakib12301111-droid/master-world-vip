@@ -2716,3 +2716,34 @@ Policy file: https://github.com/rakib12301111-droid/master-world-vip/blob/clean-
 6. সব positive/negative login ও plan acceptance test PASS হওয়ার পরেই login এবং Auto Work activation।
 
 **এই আপডেটে কেবল policy specification ও handover correction commit হয়েছে। Production DB, live Auth users, Edge Functions, payment state বা login পরিবর্তন করা হয়নি।**
+
+
+## ২২. ১ ডিসেম্বর ২০২৬ — Clean-rebuild branch-এর বাস্তব tree ও login release gate পুনরায় audit
+
+- GitHub recursive tree read-back commit `290f329a5ab6cbd611ce31dc1a28c7b8d999e042`-এ সম্পন্ন।
+- এই branch-এ OWNER/ADMIN/MEMBER static login pages, shared `app/shared/auth.js`, public config, password recovery/update source, role-gate source, একটি Auth foundation migration source এবং role-acceptance checklist আছে।
+- `app/shared/config.js`-এ `authReleaseEnabled=false` এবং anonKey খালি। তিনটি login page-এ submit button disabled। এইগুলো intentional release gates।
+- `app/shared/auth.js` successful sign-in ও role-gate check-এর পরেও স্পষ্টভাবে “Dashboard routing is not yet configured” দেখায়; তাই role-gate success হলেও end-to-end dashboard login journey এখনো সম্পূর্ণ নয়।
+- `tests/role-acceptance.md`-এ live OWNER/ADMIN/MEMBER tests-এর status NOT RUN।
+- এই branch-এর recursive tree-তে Auto Work control-plane migration, plan entitlement migration, task/order queue/worker backend source বা member/admin Auto Work application code পাওয়া যায়নি। পূর্ববর্তী handover-এ উল্লেখিত legacy Auto Work module-কে fresh branch-এ port/implement হয়েছে বলে ধরে নেওয়া যাবে না।
+- Supabase দুই connector link-এর project discovery আবারও empty ছিল; target project access প্রতিষ্ঠিত নয়। তাই target DB migration/Auth/Edge Function write করা যায়নি।
+- এই audit-এ কোনো login toggle enable, Auth user create, production migration apply, Edge Function deploy বা payment/plan activation করা হয়নি।
+
+### বর্তমান release status
+- Auto Work plan policy document + handover correction: **COMMITTED**।
+- Auto Work backend enforcement / plan purchase / queue-worker integration: **NOT IMPLEMENTED / NOT VERIFIED in this branch**।
+- OWNER/ADMIN/MEMBER login UI source: **PRESENT, DISABLED**।
+- Supabase Auth identities + trusted roles: **NOT PROVISIONED / NOT VERIFIED**।
+- Live JWT/role/plan tests: **NOT RUN**।
+- Dashboard routing: **NOT CONFIGURED**।
+- Login activation: **BLOCKED**।
+
+### পরবর্তী engineering কাজ
+1. Fresh branch-এ Auto Work application/backend-এর source architecture তৈরি বা অনুমোদিত existing module port করতে হবে; আগে legacy audit-এর role dependencies বদলে fresh `public.user_roles` ও নতুন entitlement model ব্যবহার করতে হবে।
+2. নির্দিষ্ট Admin Free + all Members Paid-only policy-র server-side entitlement guard API, queue, scheduler, worker, order assignment, retry ও wallet settlement-এ integrate করতে হবে।
+3. Disposable PostgreSQL 17 tests ও source/CI tests-এ entitlement matrix PASS করাতে হবে।
+4. Supabase target access ও migration history unblock করে নিরাপদ backup/restore সহ production schema changes সম্পন্ন করতে হবে।
+5. Auth provisioning, role-gate deploy, dashboard routing, live sign-in ও negative permission tests সম্পন্ন করতে হবে।
+6. সব acceptance tests PASS হওয়ার পরেই login release flag চালু করতে হবে।
+
+**সুতরাং policy document update সম্পন্ন; কিন্তু পূর্ণ Auto Work implementation ও login activation এখনো অসম্পন্ন।**
