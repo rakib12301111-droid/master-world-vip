@@ -1998,3 +1998,10 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - Production অপরিবর্তিত।
 
 **পরবর্তী একমাত্র পদক্ষেপ:** নতুন workflow-এর প্রথম manual Run-এর ফলাফল সংগ্রহ; তারপর যে role/job ব্যর্থ হবে শুধু তার নির্দিষ্ট কারণ অনুযায়ী Staging-এ সংশোধন।
+
+
+### ৩০ নভেম্বর — নতুন workflow-এর পরবর্তী source review
+- নতুন workflow source পুনরায় fetch করে OWNER / ADMIN / MEMBER তিনটি পৃথক job, manual-only trigger এবং Staging-only project guard যাচাই করা হয়েছে।
+- ADMIN job-এর sanitized error-classification shell typo সংশোধন করা হয়েছে।
+- সংশোধিত workflow blob SHA: `527e6a03ddc9deba1d03ba3dd49136457a3b94ac`
+- এটি source review; GitHub Actions runtime run বা তিনটি account-এর login success-এর প্রমাণ নয়।
