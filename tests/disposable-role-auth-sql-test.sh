@@ -74,7 +74,7 @@ SQL
 
 echo "Checking the one-Admin Free Plan and verified Paid Plan rules..."
 psql -v ON_ERROR_STOP=1 <<'SQL'
-do $
+do $check$
 declare free_count integer; paid_count integer; free_admin uuid;
 begin
   select count(*), (array_agg(user_id))[1] into free_count, free_admin
@@ -92,7 +92,7 @@ begin
   if exists (select 1 from public.work_entitlements where user_id='00000000-0000-4000-8000-000000000004' and plan_code='ADMIN_FREE') then
     raise exception 'Other Admin unexpectedly received Free Plan';
   end if;
-end $;
+end $check$;
 SQL
 
 echo "Checking Free Plan cannot be granted to a Member..."
