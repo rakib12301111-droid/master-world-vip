@@ -76,3 +76,11 @@ Failed run-এর log সরাসরি পর্যালোচনা কর�
 - During test authoring, three intermediate runs failed because of test-file syntax/assertion mistakes (runs `46423606499`, `46423647028`, `46423706334`) and one intermediate run failed on escaped template literal syntax (`46423749580`). These were in the test harness only; no Supabase database or production data was changed. The final corrected test run above passed.
 - **Scope limitation:** this is expanded static source validation only. It does not prove migration execution, deployed Edge Function, Auth account provisioning, live sign-in/password recovery, or runtime RLS/role isolation.
 - The three login pages and recovery controls remain disabled. Do not enable them from this CI result alone.
+
+
+## Fresh business-module boundary — ৩০ নভেম্বর ২০২৬
+
+- Legacy source audit file: `LEGACY_MODULE_SOURCE_AUDIT_20261130_BN.md`.
+- Customer Quote and Admin Auto Work legacy sources both rely on `public.app_user_roles` and lowercase legacy roles. They are explicitly blocked from direct import.
+- Fresh role source of truth remains `public.user_roles` with `OWNER`, `ADMIN`, `MEMBER`; do not create a parallel legacy role table or compatibility shim.
+- Auth live tests remain blocked until fresh Supabase connector access and approved isolated validation are available. Login/recovery controls remain disabled.
