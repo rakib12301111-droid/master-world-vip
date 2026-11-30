@@ -2869,3 +2869,29 @@ Branch: `clean-rebuild-master-world-vip`
 - Production migration, Auth provisioning, Edge Function deployment এবং Login activation করা হয়নি।
 - পরবর্তী নিরাপদ কাজ: backup workflow-তে zero-table false-pass বন্ধ করা; target-এর public schema/table inventory এবং backup contents non-secret summary-তে বের করা; তারপর isolated restore test-এ table + row-count match প্রমাণ করা।
 - Entitlement/Auto Work backend-এর migration source ও disposable tests তৈরি করা যেতে পারে, কিন্তু Production apply/launch নয়। Free entitlement এক নির্দিষ্ট owner-allowlisted Admin UUID-তে সীমাবদ্ধ; অন্য Admin নয়; Member কেবল verified active Paid Plan-এ কাজ পাবে।
+
+
+## ১ ডিসেম্বর ২০২৬ — Continuation checkpoint (fresh rebuild branch)
+
+### Published repository / backup evidence (main branch only)
+- Legacy published Pages workflow verification latest Run `46500332428` SUCCESS: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46500332428 . This confirms the existing main-branch static site release only; it does not deploy this fresh rebuild branch or prove Supabase Auth.
+- Target-locked backup Run `46497984182` SUCCESS; exact target ref guard was enforced. Source and restored public table count were both 0; row-count comparison therefore verifies only an empty public schema. Encrypted artifact ID `15415172798`, 313,551 bytes, expiry 2027-02-28. R2 upload skipped because the four R2 secrets are not configured. No application tables/data recovery is proven.
+- Main-branch Supabase static readiness Run `46499138930` executed after workflow repair but failed its readiness script: current main lacks `20261123100000_work_earn_job_board.sql`, `20261126100000_earning_project_registry.sql`, and `20261126110000_project_automation_engine.sql`; legacy migration workflow coverage parser also needs review. Do not port legacy migrations blindly into this fresh rebuild.
+
+### External app access read-back
+- Both connected Supabase links returned an empty project list. The target project `arjgfuerunsxkonfkord` is not visible through the current OAuth connections; no live schema/Auth/Edge Function operation was attempted.
+- Railway account connection is available, but workspace has zero projects. No new Railway project, service, database or bucket was created because that could create billing/resource impact and the user asked to continue the existing app.
+
+### Fresh rebuild remains the authoritative new implementation path
+- This branch is the clean OWNER/ADMIN/MEMBER rebuild. Keep its user_roles model and role-gate function; do not import legacy main-branch role helpers or legacy migration chain without explicit compatibility review.
+- Current source: secure role foundation migration `20261130120000_secure_role_auth_foundation.sql`, JWT-validated role-gate, per-role dashboard scaffolds. Login remains disabled; live Auth/role acceptance tests NOT RUN.
+- Auto Work policy is recorded in `docs/AUTO_WORK_PLAN_ACCESS_POLICY_BN.md`; entitlement schema, exact one-Admin Free allowlist, paid-plan payment verification, customer-funded order intake, queue/worker, commission and wallet settlement backend are not yet implemented in this fresh branch.
+- Required user policy to implement exactly: only one Owner-designated ADMIN Auth UUID may receive Free; all other Admins and all Members have no Free; Members require an active verified Paid Plan; every access path (API/order/assignment/claim/submit/scheduler/queue/worker/retry/webhook/settlement/payout) must enforce the same server-side entitlement. Commission policy is 35% for high-volume/USD automatic work and 20% for ordinary BDT work; never create earnings without accepted real customer work and settled customer funds.
+- Do not seed any Admin UUID, plan price/quota, provider credential or payment rail by guessing. Free-plan quota, paid plan prices/durations, designated Admin Auth UUID and provider integration remain unconfigured inputs.
+
+### Next implementation sequence
+1. Reconnect the Supabase account that owns `arjgfuerunsxkonfkord`; read-only project list/get must pass first.
+2. Create and disposable-test the fresh-branch entitlement foundation, then customer-funded order/queue/worker phases; preserve worker OFF and production migration gate CLOSED.
+3. Provision three separate test Auth users and run positive/negative OWNER/ADMIN/MEMBER login/RPC/RLS tests before enabling login.
+4. Configure R2 credentials in GitHub Actions and verify upload + object read-back before calling off-site backup complete.
+5. Only after source and staging acceptance: review migration preview and separately request Production apply authorization. No live database change has been made by this checkpoint.
