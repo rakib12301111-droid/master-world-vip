@@ -2446,3 +2446,12 @@ ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection 
 3. `verify-supabase-migrations.yml` failure run-এর job detail অনুপস্থিত; workflow file ও push context source-level review করতে হবে।
 4. Full Supabase platform backup (Auth users, Storage object bytes, config/secrets) এই public-schema artifact দ্বারা পূরণ হয় না; production account-level disaster recovery-এর জন্য Supabase-supported independent backup plan প্রয়োজন।
 5. Production migration, Auth provisioning, Edge Function deployment, real login test এবং Login enable এখনো BLOCKED; আলাদা অনুমোদন ও সফল safety evidence ছাড়া কোনো live change নয়।
+
+
+### Backup workflow validation queue — ১ ডিসেম্বর ২০২৬, ০০:৩৫ UTC-এর পর read-back
+- Main branch latest backup workflow commit: `214ba81982eb23b72aafb9f3f2f79f6052612611`.
+- Clean branch workflow sync commit: `52753d0d5fc629ed735294c8b4c6a742cdc36670`.
+- Run `46485675093` তখনও `in_progress`; restore step চলছিল। এই run-টি প্রথম public-schema-only change-এর commit-এ শুরু হয়েছিল; row-count equality assertion পরের commit-এ যোগ হয়েছে।
+- Run `46485769904` তখন `pending`; এটি সর্বশেষ row-count comparison change-সহ validation attempt।
+- অতএব কোনোটি terminal success নয়; artifact upload বা recoverable application backup এখনো **UNVERIFIED**। Run শেষ হলে logs, artifact list, artifact checksum এবং restore assertion read-back করতে হবে।
+- এই audit-এর পর handover commit: `ff4f9163d3a10d725c3a0d100a698f9ab1a756cd` (clean branch)।
