@@ -2261,12 +2261,12 @@ Owner-এর নির্দেশ অনুযায়ী পুরোনো appl
 - Commit: `2b7e61ff35e772e3ac6f45d68470547c6daa0baa`।
 - GitHub read-back-এ workflow YAML এবং `supabase/config.toml` content পুনরায় যাচাই করা হয়েছে।
 - Workflow GitHub Actions runner-এ `supabase/setup-cli@v3` দিয়ে Supabase CLI install করে `supabase config validate` চালাবে। এই validation local config parse/schema/key/type পরীক্ষা করে; Supabase API-তে connect করে না এবং project settings/schema/data পরিবর্তন করে না।
-- Commit-এর combined status এখনো কোনো completed check result দেয়নি; তাই CLI validation PASS বলা যাচ্ছে না। Workflow run result আলাদা করে read-back করতে হবে।
+- প্রথম status snapshot-এ completed check দেখা যায়নি; পরবর্তী read-back-এ Run #1-এর job ও logs পরীক্ষা করে validation PASS নিশ্চিত করা হয়েছে (নিচের ফলাফল দেখুন)।
 - একই সময়ে Supabase connector পুনরায় পরীক্ষা: দুই সংযুক্ত account-এ `list_projects` = empty; `get_project(arjgfuerunsxkonfkord)` = Permission Denied। নতুন project access এখনো নেই।
 - `db.major_version = 17` CLI config schema-তে অনুমোদিত value; কিন্তু remote project-এর `SHOW server_version;` output না পাওয়ায় প্রকৃত remote major version match এখনো অযাচাইকৃত।
 - কোনো database SQL, migration, Auth identity, বা Production resource পরিবর্তন করা হয়নি।
 
-**Next:** GitHub Actions workflow-এর actual run conclusion ও logs যাচাই; Supabase OAuth connection-এ নতুন project access না পাওয়া পর্যন্ত remote Postgres version এবং Auth migration কাজ স্থগিত থাকবে।
+**Next:** Config validation PASS। Supabase OAuth connection-এ নতুন project access না পাওয়া পর্যন্ত remote Postgres version এবং Auth migration কাজ স্থগিত থাকবে।
 
 
 ### Config validation workflow — ফলাফল সংশোধন (Run #1 PASS)
