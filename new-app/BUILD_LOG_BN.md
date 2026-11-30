@@ -44,3 +44,13 @@
   - `7d52ad1707c05e2917a10c6079c17ddcba268d0b` — Bengali changelog
 - Read-back verification: index, app.js, styles.css, version.json, CHANGELOG_BN.md, README and this log fetched successfully from the working branch.
 - Current update mechanism status: version-check + release note + user-confirmed reload are present in source; live update delivery remains dependent on publishing the branch build to a hosting target. No live deployment claimed.
+
+
+## ৩০ নভেম্বর ২০২৬ — নতুন Database তৈরির পুনঃচেষ্টা
+- Organization: `MASTER-WORLD-VIP-STAGING` (`ptylctclxanruaabqahi`)।
+- Supabase cost quote: `$0/month`।
+- নতুন project `MASTER-WORLD-VIP-NEW` / region `ap-south-1` তৈরি করার চেষ্টা করা হয়েছে।
+- Supabase response: এই organization-এ user-এর Free Plan active project limit 2/2 পূর্ণ; আরও project তৈরি করতে আগে একটি project delete/pause করতে হবে অথবা plan upgrade করতে হবে।
+- Supabase connector-এ project delete action উপলভ্য নয়; আগের Staging pause attempt-ও Permission Denied দিয়েছিল। তাই কোনো পুরোনো project delete/pause হয়নি এবং নতুন database তৈরি হয়নি।
+- Real OWNER/ADMIN/MEMBER authentication, database schema, RLS ও role test এখনো শুরু করা যায়নি; database না থাকায় কোনো fake login তৈরি করা হয়নি।
+- পরবর্তী বাধা: Supabase account থেকে একটি পুরোনো project pause/delete করার কার্যকর অনুমতি বা plan limit change; এরপর নতুন project create করে database/auth implement করতে হবে।
