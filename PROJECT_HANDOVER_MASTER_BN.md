@@ -2177,3 +2177,24 @@ Owner নিশ্চিত করেছেন যে নতুন MASTER WORLD 
 6. পুরোনো system-এর requirements/নীতিমালা archive থেকে বিবেচনা করা যাবে; কিন্তু পুরোনো code, schema, policies, migrations বা authentication implementation নতুন app-এ reuse/continue করা যাবে না—আগের নতুন করে তৈরির নির্দেশই কার্যকর থাকবে।
 
 **Current status:** এই section-এ long-term scale vision নথিভুক্ত হয়েছে মাত্র। নতুন Project-এর GitHub integration, database architecture এবং OWNER/ADMIN/MEMBER implementation এখনো pending; 24/7 worker ও customer order system এখনো শুরু হয়নি।
+
+
+## ৩০ নভেম্বর ২০২৬ — Clean rebuild branch ও নতুন ফাইল কাঠামো
+
+Owner-এর নির্দেশ অনুযায়ী পুরোনো application implementation-এর বদলে clean rebuild branch তৈরি করা হয়েছে। পুরোনো ইতিহাস সংরক্ষণের জন্য এই handover ফাইলটি রাখা হয়েছে; পুরোনো executable code/UI/SQL/workflow নতুন branch-এর tree-তে রাখা হবে না।
+
+- নতুন branch: `clean-rebuild-master-world-vip`
+- Base/archive source branch: `new-master-world-vip-app`
+- এই branch-এর উদ্দেশ্য: নতুন app-এর clean source tree; পুরোনো branch/history archive reference হিসেবে থাকবে।
+- সংরক্ষিত handover: `PROJECT_HANDOVER_MASTER_BN.md`
+- নতুন ফাইল: `README.md`, `database/001_core_schema.sql`, `app/owner/index.html`, `app/admin/index.html`, `app/member/index.html`, `app/auth/password-recovery.html`, `tests/role-acceptance.md`।
+- SQL হলো নতুন architecture-এর reviewed draft/source; Supabase connector permission denied থাকায় এটি নতুন Project-এ apply বা test করা হয়নি।
+- OWNER/ADMIN/MEMBER HTML হলো পৃথক UI entry scaffold; বাস্তব Supabase Auth সংযোগ, session enforcement ও authorization এখনো implement/test হয়নি।
+- Password recovery page হলো UI scaffold; email delivery, token validation ও secure reset এখনো backend-এ configure/test হয়নি।
+- তিন role-এর Auth account creation: 0/3 verified; login/permission tests: 0/3.
+- GitHub repository-কে Supabase Dashboard-এর সঙ্গে connect করা এখনো pending।
+- 24/7 worker ও customer order system এখনো শুরু হয়নি; role gate 3/3 PASS হওয়ার পর শুরু হবে।
+- কোনো Supabase Project, production database, Auth user, secret, GitHub repository বা পুরোনো branch delete করা হয়নি। Clean rebuild branch-এ পুরোনো tracked app files অন্তর্ভুক্ত করা হয়নি; মূল branch ও Git history অক্ষত।
+- এই branch তৈরি/ফাইল commit করা GitHub কাজ; এটি Supabase integration বা live deployment-এর প্রমাণ নয়।
+
+**পরবর্তী blocker:** Supabase connector-এর permission পুনরুদ্ধার/নতুন Project access; তারপর SQL source review, disposable validation, Auth integration ও 3-role acceptance tests. Production project `lztbbrzeuyjkuiyzrsxp` অপরিবর্তিত রাখতে হবে।
