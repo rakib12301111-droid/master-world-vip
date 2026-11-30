@@ -9,7 +9,8 @@
 **সর্বশেষ যাচাই:** ১ ডিসেম্বর ২০২৬  
 **Repository:** `rakib12301111-droid/master-world-vip`  
 **Default branch:** `main`  
-**Supabase Project Ref:** `lztbbrzeuyjkuiyzrsxp`
+**সক্রিয় Supabase Project Ref:** `arjgfuerunsxkonfkord` (`MASTER-WORLD-VIP-NEW`)  
+**Legacy Project Ref (শুধু ঐতিহাসিক রেকর্ড):** `lztbbrzeuyjkuiyzrsxp`
 
 ---
 
@@ -2504,3 +2505,38 @@ A successful public-schema restore test does not authorize Production migration.
 2. Run or inspect only preview/dry-run with `apply_migrations=no` if the workflow is explicitly guarded to target `arjgfuerunsxkonfkord`; never use legacy-project workflows.
 3. Prepare a clear remaining checklist for separate Auth user provisioning, Edge Function deployment, and OWNER/ADMIN/MEMBER login/RLS tests. These live changes remain blocked until migration is approved and safely applied.
 4. Keep this handover current with evidence; do not rerun the already-successful backup workflow unless the backup scope/code/config changes or artifact must be renewed.
+
+
+## ১৬. ১ ডিসেম্বর ২০২৬ — Migration Preview প্রস্তুতি ও Role/Auth Source Review
+
+### Read-only PostgreSQL preflight — Run 46481097095
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46481097095
+- Conclusion: `success`; job ID `142068311357`.
+- Dedicated connection identity guard: PASS; project username/ref matched `arjgfuerunsxkonfkord`.
+- Remote PostgreSQL version: `17.12`; configured major version: `17`; match PASS.
+- The workflow warned that `supabase_migrations.schema_migrations` is absent. Therefore application migration history is not confirmed by that table; do not assume the single local migration has already been applied or repair history blindly.
+- This was a read-only preflight. No schema/data write was performed.
+
+### Auth/RBAC source checks — Run 46479499997
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46479499997
+- Conclusion: `success`; job ID `142062661247`.
+- Log output: `PASS: Expanded Auth/RBAC source safety checks. Static validation only; no Supabase connection, migration, or live login is performed.`
+- Reviewed current clean-branch source: one migration `20261130120000_secure_role_auth_foundation.sql`; Edge Function source `supabase/functions/role-gate/index.ts`; role acceptance checklist `tests/role-acceptance.md`.
+- Source-level design uses server-only `user_roles` mapping, RLS/privilege restrictions, JWT validation before role lookup, and keeps browser login controls disabled. These source checks are not live permission or login tests.
+
+### New migration preview workflow — source prepared, run not yet verified
+- Added `.github/workflows/new-supabase-migration-preview.yml` on the clean rebuild branch.
+- Commits: initial `be282de33615c96d993db1f3ed89ad10c70e1aaa`; CLI v3 update `1de44e08c7c79d1e56703bda91c5d8e338714562`.
+- It has an explicit target identity guard for `arjgfuerunsxkonfkord`, checks the CLI help for preview flags, and runs `supabase db push --dry-run --remote="$NEW_SUPABASE_DB_URL"` only. No apply command is included.
+- Supabase CLI v3 changed remote-target behavior: use `--remote`; `--db-url` is deprecated. The workflow source was updated accordingly. Current docs: https://supabase.com/docs/reference/cli/introduction and https://supabase.com/changelog?types=breaking-change
+- **Important:** no Actions run for this new workflow has been observed yet. Therefore migration preview is NOT VERIFIED. Do not claim the pending migration has been dry-run successfully.
+- No Production migration, Auth user creation, Edge Function deployment, or login enablement was performed.
+
+### Current exact remaining work
+1. Execute and inspect the new migration-preview workflow; confirm the remote target and pending migration list. It must remain dry-run only.
+2. Review the migration plan and SQL dependencies; perform disposable/non-production schema validation before requesting approval.
+3. Obtain the owner's separate exact Production apply approval `APPLY-MASTER-WORLD-VIP-MIGRATIONS`. Until that is explicitly provided, Production migration remains blocked.
+4. After an approved migration is safely applied, provision the three verified Auth identities and role rows; deploy the role-gate Edge Function; then run positive and negative OWNER/ADMIN/MEMBER permission tests.
+5. Keep all login controls disabled until the real login and role-isolation acceptance tests pass.
+
+**No live Production change was made in this update.**
