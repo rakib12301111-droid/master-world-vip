@@ -235,15 +235,15 @@ jobs:
           npx --yes supabase@latest db push --dry-run --remote "$SUPABASE_DB_URL"
 
       - name: Copy encrypted backup to private Cloudflare R2 bucket when configured
-        if: ${{ env.R2_ACCOUNT_ID != '' && env.R2_ACCESS_KEY_ID != '' && env.R2_SECRET_ACCESS_KEY != '' && env.R2_BUCKET != '' && steps.backup.outcome == 'success' && steps.migration_history.outcome == 'success' }}
+        if: ${{ always() && env.R2_ACCOUNT_ID != '' && env.R2_ACCESS_KEY_ID != '' && env.R2_SECRET_ACCESS_KEY != '' && env.R2_BUCKET != '' && steps.backup.outcome == 'success' }}
         env:
           AWS_ACCESS_KEY_ID: ${{ env.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ env.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
         run: |
           set -euo pipefail
-          python3 -m pip install --user awscli
-          export PATH="$HOME/.local/bin:$PATH"
+          sudo apt-get update
+          sudo apt-get install --yes awscli
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           KEY="master-world-vip/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}/"
           aws s3 cp backup/master-world-vip.dump.enc "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc" --endpoint-url "$ENDPOINT"
