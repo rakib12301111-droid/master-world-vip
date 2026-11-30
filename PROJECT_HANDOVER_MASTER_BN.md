@@ -2142,3 +2142,15 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 3. Supabase connector-এ target project owning organization-এর Owner/Admin access reconnect করে read-only project list/get_project সফল করা।
 4. তারপরই Auth provisioning, migration review/isolated test, Edge Function deploy ও live role tests; Production migration এখনো release gate-এ বন্ধ।
 5. Auto Work backend-এর schema/API/worker/payment provider integration পৃথকভাবে implement ও test; কোনো fabricated customer order বা earnings নয়।
+
+
+## ১ ডিসেম্বর ২০২৬ — Exact target-locked backup result (Run 46497306388)
+
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46497306388 — SUCCESS.
+- Target guard passed for approved project ref `arjgfuerunsxkonfkord`; connection host was Supabase Session Pooler `aws-1-ap-southeast-2.pooler.supabase.com:5432`. Secret value প্রকাশ করা হয়নি।
+- Exact target database-এর public table count: source `0`, isolated restore `0`; `RESTORE_TABLE_COUNT_MATCH=PASS` এবং `RESTORE_PUBLIC_ROW_COUNTS_MATCH=PASS`। এটি empty public schema-র exact restore consistency মাত্র; application schema/data recovery সফল হয়েছে—এমন প্রমাণ নয়।
+- Remote migration history-তে কোনো migration version রেকর্ড নেই; local branch-এর ৩০টি migration pending হিসেবে dry-run-এ দেখানো হয়েছে। Dry-run সফল, কোনো migration push/apply হয়নি।
+- R2 upload skipped: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` secrets অনুপস্থিত। Encrypted GitHub artifact retention ৯০ দিন; স্থায়ী off-site backup নেই।
+- Previous non-target-locked run `46497194584`-এ ৪টি public table restore হয়েছিল, কিন্তু exact target guard ছিল না। ওই ফলাফলকে নতুন project-এর schema ধরে নেওয়া যাবে না; দুই connection secret-এর target identity আলাদা করে যাচাই করা জরুরি।
+- সিদ্ধান্ত: approved new project এখনো empty/uninitialized বলে প্রতীয়মান; ৩০টি pending migration review না করে, schema inventory/restore scope নিশ্চিত না করে এবং user-এর Production migration hold না তুলে কোনো migration apply করা যাবে না।
+- Latest workflow hardening commit `a9b2180f92ff6ac6dcc39d6f5475738fefc44e34`; Run `46497984182`-এ R2 upload resilience change-এর repeat validation queued/in progress ছিল।
