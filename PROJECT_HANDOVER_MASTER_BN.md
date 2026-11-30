@@ -2121,3 +2121,37 @@ Owner স্পষ্টভাবে নিচের তিনটি পৃথ�
 8. নতুন Supabase Project তৈরি এখনো blocked: সংযুক্ত Organization-এ Free Plan-এর ২টি Active Project limit পূর্ণ; আলাদা Organization প্রয়োজন। এই mapping নির্ধারণ Project তৈরি বা Auth account তৈরি হওয়ার প্রমাণ নয়।
 
 **বর্তমান অবস্থা:** Gmail-to-role mapping Owner-confirmed; নতুন Project/Backend এখনো তৈরি হয়নি; Auth account creation 0/3; পৃথক login ও permission verification 0/3। পরবর্তী blocker: আলাদা Supabase Organization তৈরি/সংযোগ এবং নতুন Project provisioning।
+
+
+## ৩০ নভেম্বর ২০২৬ — নতুন MASTER WORLD VIP Project provisioned
+
+Owner-এর নতুন build নির্দেশ অনুযায়ী Supabase Dashboard-এ একটি নতুন Organization ও Project তৈরি হয়েছে বলে Owner-এর দেওয়া Dashboard screenshot-এ দেখা গেছে।
+
+### নতুন Supabase Project
+- Organization: `MASTER-WORLD-VIP-NEW` (Free)
+- Dashboard project display name: `rakib12301111-droid's Project` (Owner পরবর্তী ধাপে নাম `MASTER-WORLD-VIP-NEW` করতে চাইলে সেটি আলাদাভাবে rename করতে হবে; বর্তমান screenshot-এ display name এইটিই)
+- Project ref: `arjgfuerunsxkonfkord`
+- Project URL: `https://arjgfuerunsxkonfkord.supabase.co`
+- Dashboard status: `Healthy`
+- Compute: `nano`
+- GitHub: No repository connected
+- Last migration: No migrations
+- Last backup: No backups
+- Requests/traffic: screenshot-এ 0
+- Owner screenshot-এ নতুন Project-এর dashboard দেখা গেছে; Supabase connector-এর `get_project` call দুইটি সংযুক্ত account দিয়েই Permission Denied দিয়েছে। তাই connector-side independent read-back এখনো হয়নি।
+
+### নতুন build-এর নির্ধারিত delivery sequence
+1. নতুন Supabase Project-এর সঙ্গে GitHub integration সংযোগ এবং repository/branch নির্ধারণ।
+2. নতুন করে database architecture design ও review; পুরোনো role/auth schema বা migration copy করা যাবে না।
+3. OWNER, ADMIN, MEMBER-এর পৃথক Auth identity, server-side role assignment, RLS এবং authorization tests।
+4. তিন role-এর login ও positive/negative permission tests 3/3 PASS হওয়ার পরেই 24/7 Background Worker, Customer Order/Assignment, payment verification, earning/wallet/ledger ও related automation scope শুরু হবে।
+
+### এখনকার বাধা ও নিরাপত্তা সীমা
+- Supabase Dashboard screenshot-এ GitHub repository connected নয়।
+- Supabase connector project read permission: Permission Denied; তাই connector দিয়ে schema inspection, SQL changes, Auth setup বা verification করা হয়নি।
+- GitHub integration connection এখনো সম্পন্ন নয়।
+- নতুন Project-এ কোনো schema/migration, Auth account, login, role permission, worker বা customer order feature তৈরি/পরীক্ষা করা হয়েছে—এমন প্রমাণ নেই।
+- Gmail role mapping আগের authoritative section-এ সংরক্ষিত; সেটি পরিবর্তিত হয়নি।
+- Production project `lztbbrzeuyjkuiyzrsxp`-এ কোনো পরিবর্তন করা হয়নি।
+
+**Current status:** নতুন Supabase Project dashboard-এ Healthy; GitHub integration pending; database architecture pending; Auth/role implementation 0/3; login/permission verification 0/3; worker/order automation not started.
