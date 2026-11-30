@@ -2119,7 +2119,7 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 
 ### Evidence — scope আলাদা করে বুঝতে হবে
 - Run `46496314727` সফল হয়েছিল এবং source/restored public table count ৪/৪ মিলেছিল। তবে এই run-টি target-ref lock যোগ হওয়ার আগের commit-এ চলেছিল; তাই এটিকে approved new project-এর চূড়ান্ত প্রমাণ হিসেবে ব্যবহার করা যাবে না। Log: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46496314727
-- Run `46497194584` row-count verification update-এর পর চলেছে; শেষবার যাচাইয়ের সময় in progress ছিল এবং target-ref lock তখনো যুক্ত হয়নি।
+- Run `46497194584` row-count verification update-এর পর SUCCESS হয়েছে। Log-এ source/restored public table count ৪/৪, `RESTORE_TABLE_COUNT_MATCH=PASS`, `RESTORE_PUBLIC_ROW_COUNTS_MATCH=PASS`; তবে এই run-এ exact target-ref lock তখনো যুক্ত হয়নি, তাই এটি target-specific proof নয়। R2 upload skipped হয়েছে; চারটি R2 secret configure করা নেই বা সম্পূর্ণ নয়। https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46497194584
 - Run `46497306388` exact target-ref guard যোগ হওয়ার পর তৈরি হয়েছে; শেষবার যাচাইয়ের সময় pending ছিল। এই run-ই পরবর্তী authoritative target-locked verification; completion না হওয়া পর্যন্ত PASS লেখা যাবে না। https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46497306388
 - পূর্ববর্তী R2-enabled workflow run-এ R2 upload skipped হয়েছিল; চারটি secret configure করা নেই বা সম্পূর্ণ নয়। তাই R2-তে persistent off-site backup এখনো configured/verified নয়।
 
