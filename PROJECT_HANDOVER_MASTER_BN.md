@@ -2318,3 +2318,15 @@ ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection 
 - `database/001_core_schema.sql` এখনো draft/source file; এটি migration directory-তে নয় এবং remote database-এ apply হয়নি। এটি OWNER/ADMIN/MEMBER role mapping ও profile RLS-এর প্রাথমিক draft; security review ও disposable test ছাড়া apply করা যাবে না।
 - কোনো SQL/Auth পরিবর্তন সফল হয়েছে বলে দাবি করা হচ্ছে না। পুরোনো Production project `lztbbrzeuyjkuiyzrsxp` অপরিবর্তিত রাখা হয়েছে।
 - **পরবর্তী নির্দিষ্ট কাজ:** GitHub Actions → Settings → Secrets and variables → Actions-এ নতুন Project-এর Session Pooler connection string-কে `NEW_SUPABASE_DB_URL` নামে secret হিসেবে যোগ করে workflow চালাতে হবে। Secret অবশ্যই নতুন Project-এর হতে হবে; পুরোনো Production connection ব্যবহার করা যাবে না। এরপর Supabase connector access পুনরায় authorize করে project health read-back, remote version PASS, তারপর reviewed Auth/RBAC migration dry-run ও role tests করতে হবে।
+
+
+## ৩০ নভেম্বর ২০২৬ — PostgreSQL/SQL/Auth access পুনরায় যাচাই
+
+- নতুন Project `arjgfuerunsxkonfkord`-এ দুইটি সংযুক্ত Supabase account দিয়েই `get_project` এবং read-only `SHOW server_version;` চেষ্টা করা হয়েছে।
+- Primary এবং MASTER WORLD VIP — উভয় account-এ উভয় call-ই `You do not have permission to perform this action` দিয়ে ব্যর্থ।
+- অতএব Remote PostgreSQL version এখনো **UNVERIFIED**; কোনো SQL execute হয়নি।
+- GitHub Actions secret `NEW_SUPABASE_DB_URL`-এর value/উপস্থিতি connector দিয়ে পড়া যায় না; কোনো secret তৈরি বা পরিবর্তন করা হয়নি। নতুন Project-এর credentials ব্যবহারকারী ছাড়া নিরাপদে তৈরি করা সম্ভব নয়।
+- PostgreSQL preflight workflow source GitHub read-back-এ আছে; কিন্তু এই সংযুক্ত GitHub tools-এ workflow dispatch বা repository Actions secret management action নেই। তাই workflow run করা/secret যোগ করা সম্ভব হয়নি।
+- `database/001_core_schema.sql` draft হিসেবেই আছে। Auth settings/user, OWNER/ADMIN/MEMBER role enforcement, migrations বা SQL কোনোটি নতুন Project-এ apply হয়নি।
+- পুরোনো Production `lztbbrzeuyjkuiyzrsxp`-এ কোনো পরিবর্তন হয়নি।
+- **Next gate:** Supabase connector-কে নতুন Project-এ permission দিতে হবে এবং GitHub repository Actions secret-এ কেবল নতুন Project-এর Session Pooler URL যোগ করতে হবে। তারপর version preflight PASS, schema security review, disposable validation, migration apply এবং পৃথক OWNER/ADMIN/MEMBER login/permission tests। এই gate পাসের আগে SQL/Auth কাজ এগোবে না।
