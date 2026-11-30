@@ -2100,3 +2100,24 @@ Owner-এর সর্বশেষ স্পষ্ট নির্দেশ এ�
 8. কোনো পুরোনো Supabase project, database, Auth user, repository, branch, website বা storage delete হয়েছে—এমন দাবি করা যাবে না যতক্ষণ না actual delete action সফলভাবে সম্পন্ন ও যাচাই হয়। বর্তমান নথি/commit নিজে কোনো resource delete করে না।
 
 **এই addendum-ই নতুন MASTER WORLD VIP-এর জন্য পুরোনো implementation বিষয়ে সর্বশেষ সিদ্ধান্ত।**
+
+
+## ৩০ নভেম্বর ২০২৬ — নতুন MASTER WORLD VIP: বাধ্যতামূলক Gmail Role Mapping
+
+Owner স্পষ্টভাবে নিচের তিনটি পৃথক Gmail account-এর Role নির্ধারণ করেছেন। এই mapping অপরিবর্তিত রাখতে হবে; নতুন Project-এর auth ও role setup-এ এগুলোই authoritative account assignment:
+
+- **OWNER:** `r94043908@gmail.com`
+- **ADMIN:** `rakib12301111@gmail.com`
+- **MEMBER:** `r01609066610@gmail.com`
+
+### বাধ্যতামূলক নিরাপত্তা ও acceptance criteria
+1. তিনটি Gmail-কে তিনটি পৃথক Auth account হিসেবে তৈরি/আমন্ত্রণ করতে হবে; একই account-এ একাধিক role নয়।
+2. কোনো password, OTP, recovery code বা secret chat/handover-এ চাওয়া বা সংরক্ষণ করা যাবে না। প্রত্যেক account owner নিজে secure invitation/verification flow দিয়ে account activate করবেন।
+3. OWNER role কেবল নিরাপদ operator-side bootstrap/verified Auth UUID-এর মাধ্যমে দিতে হবে; public signup বা browser client দিয়ে OWNER তৈরি/role escalation করা যাবে না।
+4. ADMIN ও MEMBER-কে নির্ধারিত Role অনুযায়ী assign করতে হবে; client-side self-role change নিষিদ্ধ থাকবে।
+5. তিনটি account দিয়ে পৃথক session-এ login test করতে হবে এবং positive ও negative authorization test চালাতে হবে—যাতে OWNER-only action ADMIN/MEMBER করতে না পারে এবং ADMIN-only action MEMBER করতে না পারে।
+6. প্রত্যেক account-এর Auth identity, assigned role, login result ও permission test evidence যাচাই করে handover-এ নথিভুক্ত করতে হবে; কোনো test না হলে PASS বলা যাবে না।
+7. পুরোনো Production ও Staging Project-এ কোনো পরিবর্তন নয়। নতুন clean MASTER WORLD VIP Project/Backend-এই কাজ হবে।
+8. নতুন Supabase Project তৈরি এখনো blocked: সংযুক্ত Organization-এ Free Plan-এর ২টি Active Project limit পূর্ণ; আলাদা Organization প্রয়োজন। এই mapping নির্ধারণ Project তৈরি বা Auth account তৈরি হওয়ার প্রমাণ নয়।
+
+**বর্তমান অবস্থা:** Gmail-to-role mapping Owner-confirmed; নতুন Project/Backend এখনো তৈরি হয়নি; Auth account creation 0/3; পৃথক login ও permission verification 0/3। পরবর্তী blocker: আলাদা Supabase Organization তৈরি/সংযোগ এবং নতুন Project provisioning।
