@@ -3024,3 +3024,31 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Commit: `dcb5e71b2caf4da496f3e13d939b7a0c7d47081b` (branch: `clean-rebuild-master-world-vip`)।
 - এই commit-এ workflow file নিজেই পরিবর্তিত হওয়ায় push trigger হওয়ার কথা; কিন্তু commit status lookup ও available PR-only workflow-run lookup এখনো কোনো result দেয়নি। Actual Actions run ID/log না পাওয়া পর্যন্ত CI status NOT VERIFIED থাকবে।
 - Run link: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/auth-security-source-check.yml
+
+## 10. ১ ডিসেম্বর ২০২৬ — OWNER/ADMIN/MEMBER Role Mapping ব্যর্থতার সংশোধন
+
+### যাচাইকৃত ব্যর্থতার কারণ
+- Workflow: `.github/workflows/verify-role-gmail-mapping.yml`
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46531904989
+- Gmail Secret validation ধাপ সফল হয়েছিল।
+- Read-only database check ব্যর্থ: `public.user_roles` টেবিলটি `NEW_SUPABASE_DB_URL`-এর target database-এ নেই।
+- সংশ্লিষ্ট migration source repository-তে আছে: `supabase/migrations/20261130120000_secure_role_auth_foundation.sql`।
+- এই migration source-only; এটি target database-এ apply হয়নি। তাই Auth/RBAC table অনুপস্থিত। এটি Gmail password failure নয়।
+- Run log-এ নিশ্চিত করা হয়েছে: কোনো database change হয়নি।
+
+### Workflow diagnostic update
+- Commit: `81d3eb0b8641876a8fa2e8e1e158167118d40d18`
+- File: `.github/workflows/verify-role-gmail-mapping.yml`
+- পরিবর্তন:
+  - OWNER, ADMIN, MEMBER-এর জন্য পৃথক status তৈরি: `AUTH_USER_MISSING`, `ROLE_ROW_MISSING`, `ROLE_MISMATCH`, `OK`।
+  - Role table অনুপস্থিত হলে নির্দিষ্ট migration filename উল্লেখ করে failure দেখাবে।
+  - কোনো email value বা secret value log-এ প্রকাশ করবে না।
+  - সব পরীক্ষা read-only থাকবে; কোনো schema বা role row তৈরি/পরিবর্তন করবে না।
+- নতুন commit-এর Actions run এই handover update-এর সময় এখনো যাচাইকৃত নয়; তাই workflow fix-কে CI PASS বলা যাবে না।
+
+### পরবর্তী বাধ্যতামূলক ধাপ
+1. Backup recoverability ও restore test পুনরায় নিশ্চিত করতে হবে।
+2. `20261130120000_secure_role_auth_foundation.sql` disposable PostgreSQL-এ পরীক্ষা এবং migration dry-run ফল যাচাই করতে হবে।
+3. Production apply-এর আগে আলাদা স্পষ্ট অনুমোদন বাক্য `APPLY-MASTER-WORLD-VIP-MIGRATIONS` প্রয়োজন।
+4. অনুমোদন ছাড়া `NEW_SUPABASE_DB_URL` target-এ migration apply, `user_roles` table create, Auth user create বা role row insert/update করা যাবে না।
+
