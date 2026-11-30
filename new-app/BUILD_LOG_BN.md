@@ -35,3 +35,12 @@
 - `new-app/CHANGELOG_BN.md` release history রাখে।
 - এটি এখন update-check/reload foundation; hosting deployment pipeline এখনো configure হয়নি।
 - Commit SHA এই update-এর পর নিচে read-back verification করে যুক্ত করতে হবে।
+
+- UI/logic/version assets update commit sequence:
+  - `b30aae13500e085aaf4578919afcb8497cfa384e` — in-app version/update controls
+  - `8e6ea5978739597345c58a98c5faf2f868d3dc12` — manifest-based update checker
+  - `56d4a716ece88653da1eae5db48df2d0f91f7217` — update panel styling
+  - `3d7e78c134ca73501738e418e8fbd8ea4928d940` — version manifest v0.2.0
+  - `7d52ad1707c05e2917a10c6079c17ddcba268d0b` — Bengali changelog
+- Read-back verification: index, app.js, styles.css, version.json, CHANGELOG_BN.md, README and this log fetched successfully from the working branch.
+- Current update mechanism status: version-check + release note + user-confirmed reload are present in source; live update delivery remains dependent on publishing the branch build to a hosting target. No live deployment claimed.
