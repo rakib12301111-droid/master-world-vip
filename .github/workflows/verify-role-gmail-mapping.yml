@@ -1,6 +1,10 @@
 name: Verify OWNER ADMIN MEMBER Gmail Role Mapping
 
 on:
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - ".github/workflows/verify-role-gmail-mapping.yml"
   workflow_dispatch:
 
 permissions:
