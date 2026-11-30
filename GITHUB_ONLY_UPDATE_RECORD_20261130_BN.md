@@ -25,9 +25,11 @@ This record covers source-level work only. Supabase Connector access is unavaila
 
 ## Verification status
 - New commits were written to `clean-rebuild-master-world-vip`.
-- GitHub Actions must complete against commit `359f129f1ac822b7048e4d0a4ef05f10641a73c7`; record its exact result after the run is available.
+- Auth Security Source Checks passed against commit `359f129f1ac822b7048e4d0a4ef05f10641a73c7`; run [46479499997](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46479499997), job `source-security`, all steps successful.
 - Previous expanded Auth/RBAC static check passed: run [46423797663](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46423797663).
 - Previous Supabase config validation passed: run [46420831059](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46420831059).
+
+- The repository's `supabase-postgres-preflight.yml` is read-only and requires the dedicated `NEW_SUPABASE_DB_URL` secret; it does not apply migrations or deploy functions. No deployment workflow is currently present in the inspected workflow directory.
 
 ## Blocked live steps — do not mark complete
 1. Read-only confirmation that the target Supabase project is accessible.
