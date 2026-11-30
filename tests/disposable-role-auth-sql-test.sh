@@ -117,6 +117,24 @@ then
 fi
 echo "PASS: Member Free Plan grant rejected."
 
+echo "Checking a non-OWNER cannot spoof the OWNER actor UUID..."
+if psql -v ON_ERROR_STOP=1 <<'SQL' >/dev/null 2>&1
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+select public.set_designated_free_admin(
+  '00000000-0000-4000-8000-000000000004',
+  25,
+  '00000000-0000-4000-8000-000000000001'
+);
+commit;
+SQL
+then
+  echo "::error::Non-OWNER spoofed the OWNER actor UUID"
+  exit 1
+fi
+echo "PASS: non-OWNER cannot spoof the OWNER actor UUID."
+
 echo "Checking a second Admin cannot receive ADMIN_FREE directly..."
 if psql -v ON_ERROR_STOP=1 <<'SQL' >/dev/null 2>&1
 set role service_role;
