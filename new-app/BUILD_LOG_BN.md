@@ -54,3 +54,13 @@
 - Supabase connector-এ project delete action উপলভ্য নয়; আগের Staging pause attempt-ও Permission Denied দিয়েছিল। তাই কোনো পুরোনো project delete/pause হয়নি এবং নতুন database তৈরি হয়নি।
 - Real OWNER/ADMIN/MEMBER authentication, database schema, RLS ও role test এখনো শুরু করা যায়নি; database না থাকায় কোনো fake login তৈরি করা হয়নি।
 - পরবর্তী বাধা: Supabase account থেকে একটি পুরোনো project pause/delete করার কার্যকর অনুমতি বা plan limit change; এরপর নতুন project create করে database/auth implement করতে হবে।
+
+
+## ৩০ নভেম্বর ২০২৬ — Role SQL নিরাপত্তা পর্যালোচনা (source-only)
+- `new-app/database/001_initial_roles.sql` নতুন Project-এর জন্য পুনরায় পর্যালোচনা ও harden করা হয়েছে।
+- পরিবর্তন: role helper functions non-exposed `private` schema-তে; function grants সীমিত; self-role change বন্ধ; শেষ OWNER demotion বন্ধ; concurrent role-change race কমাতে role table lock; profile updated_at server trigger-এ নিয়ন্ত্রণ; client-এর direct role mutation বন্ধ; RLS policies পুনর্গঠন।
+- GitHub commit: `2373424c9ea7410f2907286aba38c32c0ab2d646`।
+- শুধু GitHub source update হয়েছে; Supabase database-এ SQL চালানো হয়নি। নতুন Project-এ clean schema যাচাই ও migration review বাকি।
+- Supabase project discovery-তে linked account দুটিতেই `projects: []` এসেছে। পূর্বের recorded result অনুযায়ী Free plan-এর 2/2 active-project limit পূর্ণ; নতুন project তৈরি করতে একটি পুরোনো project pause/delete অথবা আলাদা Supabase organization/account প্রয়োজন হতে পারে। কোনো পুরোনো project pause/delete করা হয়নি।
+- পরবর্তী বাধা: নতুন Supabase organization/account বেছে নেওয়া/তৈরি করা অথবা পুরোনো project pause করার স্পষ্ট অনুমতি ও কার্যকর connector access। Non-zero cost হলে আগে খরচ জানিয়ে সম্মতি নিতে হবে।
+- Real Auth users, live login, database RLS tests: এখনো 0/3; কোনো completion claim নয়।
