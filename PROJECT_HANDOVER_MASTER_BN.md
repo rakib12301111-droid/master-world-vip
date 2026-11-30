@@ -2376,7 +2376,7 @@ ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection 
 - প্রমাণিত: PostgreSQL 17.12; database size 11 MB; report-এ `public` application relation/column/policy/function list খালি।
 - `pg_policies` snapshot-এ policy row পাওয়া যায়নি।
 - migration-history candidate query-তে `auth.schema_migrations` এবং `realtime.schema_migrations` পাওয়া গেছে। Artifact-এ migration version row capture ছিল না; অতএব প্রকৃত Auth/Realtime migration version inventory এখনো অজানা।
-- Artifact-এ `storage.migrations` বা `storage.schema_migrations` পাওয়া যায়নি; পরবর্তী workflow-এ table/column existence না যাচাই করে `storage.migrations` query করা যাবে না।
+- Artifact-এর `relations.txt` ও `columns.txt` থেকে পরে নিশ্চিত হয়েছে `storage.migrations` table আছে; এর columns `id`, `name`, `hash`, `executed_at`। Version rows artifact-এ ছিল না।
 - Run #46482895022-এ actual platform migration version step ছিল না (artifact-এ 9 files)। পরে workflow-তে version capture step যোগ হয়েছে, কিন্তু সেই updated step-এর successful run এখনো যাচাই করা হয়নি।
 - এই report read-only catalog snapshot; complete application schema baseline বা migration readiness approval নয়।
 
@@ -2398,3 +2398,7 @@ ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection 
 5. Production migration apply, Auth account creation, Edge Function deployment এবং Login enable — সবই বন্ধ থাকবে যতক্ষণ না schema baseline ও recoverable backup/restore evidence সম্পূর্ণ হয় এবং পৃথক approval gate পূরণ হয়।
 
 **Run coverage limitation:** এই audit-এ কেবল Run `46482895022` এবং `46483092048`-এর jobs/logs/artifacts সরাসরি যাচাই করা হয়েছে। Repository-র সর্বশেষ ২০টি Actions Run-এর সম্পূর্ণ তালিকা পাওয়া যায়নি; তাই অন্য failed runs-এর সংখ্যা বা কারণ সম্পর্কে কোনো দাবি করা হচ্ছে না।
+
+
+### সংশোধনী — Schema Artifact-এর Storage Migration Table
+পরবর্তী বিস্তারিত `columns.txt` ও `relations.txt` পরিদর্শনে দেখা গেছে, আগের অনুচ্ছেদের “Artifact-এ `storage.migrations` পাওয়া যায়নি” বক্তব্যটি ভুল/অসম্পূর্ণ ছিল। Artifact-এ `storage.migrations` table আছে; columns হলো `id`, `name`, `hash`, `executed_at`। `auth.schema_migrations`-এ `version` এবং `realtime.schema_migrations`-এ `version`, `inserted_at` আছে। তবে Run #46482895022-এর artifact-এ এদের actual row/version list নেই। অতএব table/column structure প্রমাণিত, কিন্তু migration version values এখনো সংগ্রহ করা বাকি।
