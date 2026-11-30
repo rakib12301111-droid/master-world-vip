@@ -81,3 +81,35 @@ If the secret is absent/invalid, target identity mismatches, backup/restore evid
 4. After migration, separately provision Auth accounts, deploy the Edge Function with protected credentials, and run real permission tests.
 
 **Updated status: TARGET DATABASE CONNECTION PASS; POSTGRESQL VERSION PASS (17.12); MIGRATION HISTORY UNKNOWN; BACKUP/RESTORE NOT VERIFIED; MIGRATION NOT APPLIED; AUTH/EDGE DEPLOY/LOGIN TESTS NOT DONE; LOGIN DISABLED.**
+
+
+## নতুন Project — Remote Schema ও Backup/Restore যাচাই (১ ডিসেম্বর ২০২৬)
+
+### Remote Schema Baseline
+- নতুন read-only workflow যোগ: `.github/workflows/new-supabase-remote-schema-baseline.yml`।
+- Run [46482895022](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46482895022) সফল; artifact: `new-supabase-remote-schema-baseline` (artifact ID `15407274401`, মেয়াদ ১৪ ডিসেম্বর ২০২৬ পর্যন্ত)।
+- Target identity PASS; PostgreSQL `17.12`; database size প্রায় `11 MB`।
+- বর্তমান catalog snapshot-এ `public` schema-তে কোনো application relation/table এবং কোনো RLS policy পাওয়া যায়নি। এটি প্রমাণ করে না যে পুরো database-এ কোনো schema নেই; Auth, Realtime, Storage ও Vault-এর platform-managed objects আছে।
+- Platform migration-history tables পাওয়া গেছে: `auth.schema_migrations`, `realtime.schema_migrations`, `storage.migrations`। আগের workflow শুধু `supabase_migrations.schema_migrations` খুঁজেছিল; তাই তার অনুপস্থিতি থেকে migration history নেই বলা ভুল হতো।
+- প্রথম baseline artifact-এ platform migration version list সংগ্রহ করা হয়নি। নতুন workflow update-এ Auth/Realtime/Storage migration version list capture যুক্ত করা হয়েছে; updated run-এর ফল এখনো যাচাই করা হয়নি।
+- Schema baseline workflow commit (main): `f76936d6d3c7c6bef29dd642df862b19d303baf7`; clean branch sync: `d1620bef31f0ff52f51c4083d6b087ee3bb730af`।
+
+### Encrypted Backup / Restore Test
+- নতুন manual backup workflow যোগ: `.github/workflows/new-supabase-encrypted-backup-restore.yml`।
+- Run [46483092048](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46483092048) ব্যর্থ; artifact তৈরি হয়নি।
+- Log review-এ নিশ্চিত: target identity ও backup passphrase validation PASS; Supabase CLI দিয়ে roles/schema/data dump-এর তিনটি export এবং AES-256-CBC encrypted archive তৈরি PASS।
+- Restore step-এর checksum manifest-এ dump files-এর পুরোনো absolute runner path লেখা ছিল। Extract করার পর সেই path আর মেলে না; ফলে checksum verification-এ restore step থেমেছে। এটি backup export failure নয়, workflow path bug।
+- Fix: checksum manifest এখন backup directory-এর ভিতর থেকে relative file names দিয়ে তৈরি হবে। Workflow-তে push-triggered validation-ও যুক্ত করা হয়েছে।
+- Fix commit (main): `a64562aac1317f6f9be5cafaad55decb39ccd431`; clean branch sync: `5e1364c14cfc5205b7a8426dec83a9d0ccd93d63`।
+- Failed run-এ কোনো artifact আপলোড হয়নি; তাই এখনো recoverable off-runner backup বা successful restore প্রমাণ নেই। সংশোধিত workflow-এর নতুন সফল run এবং encrypted artifact আবশ্যক।
+
+### Safety status — unchanged
+- Production migration: NOT APPLIED.
+- OWNER/ADMIN/MEMBER Auth provisioning: NOT DONE.
+- Edge Function deployment: NOT DONE.
+- Real login/permission tests: NOT DONE.
+- Login remains DISABLED.
+- পরবর্তী কাজ: updated schema workflow-এর migration-version report এবং corrected backup workflow-এর complete encrypted backup + isolated restore run যাচাই। এরপর actual schema baseline/migration diff review; তারপরই পৃথক approval gate বিবেচনা করা যাবে।
+- পুরোনো default-branch backup workflow ব্যবহার করা হয়নি, কারণ সেটি legacy project ref `lztbbrzeuyjkuiyzrsxp`-এর দিকে linked; নতুন Project `arjgfuerunsxkonfkord`-এর জন্য hard-coded target identity guard ছাড়া সেটি চালানো নিরাপদ নয়।
+
+**বর্তমান সিদ্ধান্ত: SCHEMA CATALOG SNAPSHOT PASS; PLATFORM MIGRATION VERSION LIST PENDING; BACKUP EXPORT + ENCRYPTION PASS; RESTORE TEST FAIL (CHECKSUM PATH BUG, FIX COMMITTED); RECOVERABLE BACKUP NOT YET VERIFIED; PRODUCTION MIGRATION/AUTH/DEPLOY/LOGIN TESTS BLOCKED.**
