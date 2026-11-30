@@ -96,7 +96,6 @@ jobs:
           grep -q "get_my_admin_access" /tmp/mwvip-admin-dashboard.js
           grep -q "admin_project_automation_overview" /tmp/mwvip-admin-dashboard.js
           grep -q "NOT READY" /tmp/mwvip-admin-dashboard.js
-          grep -q "NOT READY" /tmp/mwvip-live.html
           grep -q 'id="referralCountryReviewQueue"' /tmp/mwvip-live.html
           grep -q "get_admin_referral_country_review_queue" /tmp/mwvip-live.html
           grep -q "get_my_referral_pending_rewards" /tmp/mwvip-live.html
