@@ -84,3 +84,18 @@ Failed run-এর log সরাসরি পর্যালোচনা কর�
 - Customer Quote and Admin Auto Work legacy sources both rely on `public.app_user_roles` and lowercase legacy roles. They are explicitly blocked from direct import.
 - Fresh role source of truth remains `public.user_roles` with `OWNER`, `ADMIN`, `MEMBER`; do not create a parallel legacy role table or compatibility shim.
 - Auth live tests remain blocked until fresh Supabase connector access and approved isolated validation are available. Login/recovery controls remain disabled.
+
+
+## ৩০ নভেম্বর ২০২৬ — OWNER/ADMIN/MEMBER Gmail mapping
+
+তিনটি role login page-এ user-provided Gmail mapping যাচাই করা হয়েছে:
+
+- OWNER: `r94043908@gmail.com` — `app/owner/index.html`
+- ADMIN: `rakib12301111@gmail.com` — `app/admin/index.html`
+- MEMBER: `r01609066610@gmail.com` — `app/member/index.html`
+
+প্রতিটি page-এ email input-এর value সঠিক এবং role binding যথাক্রমে OWNER/ADMIN/MEMBER। Login submit এখনো disabled; এটি ইচ্ছাকৃত release gate। Password কোনো HTML/JS ফাইলে রাখা হয়নি।
+
+সতর্কতা: এই login page-গুলো GitHub Pages-এ প্রকাশ্য static file; তাই Gmail ঠিকানাগুলো page source-এ দেখা যেতে পারে। এগুলো password বা authentication secret নয়। Auth user অস্তিত্ব, email confirmation, Auth UUID, Supabase role mapping, login বা permission সফল হয়েছে—এমন দাবি করা হচ্ছে না। সেগুলো নতুন Supabase project-এ আলাদা live verification-এর অপেক্ষায়।
+
+Static validation: Auth Security Source Checks Run `46424407251` — SUCCESS, commit `f5563c77870b54e646f478aefc0d0be20cf0dae8`; এই run-এ তিনটি page-এর email-to-role mapping এবং login disabled থাকার assertion-ও পরীক্ষা হয়েছে।
