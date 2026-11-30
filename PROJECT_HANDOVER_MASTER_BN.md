@@ -3017,3 +3017,10 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Workflow-এ `workflow_dispatch` চালু আছে এবং `push` path filter-এ `tests/disposable-role-auth-sql-test.sh` অন্তর্ভুক্ত নেই। তাই শুধু ওই SQL test script বদলানো commit `934145a` নিজে push-triggered run চালাবে না।
 - Static source test commit `fc380974851e7ffb8a8b9a56ab432aba0da53319`-এ `tests/auth-security-source-check.mjs` পরিবর্তিত হয়েছিল, যা workflow-এর push path filter-এ আছে। সেটি trigger হওয়ার কথা; তবে actual run result এখনো পাওয়া যায়নি।
 - পরবর্তী সংশোধন: disposable SQL test script-কে push/PR path filter-এ যোগ করা এবং branch `clean-rebuild-master-world-vip` থেকে workflow_dispatch দিয়ে একটি পূর্ণ run চালানো। এরপর source-security ও disposable-postgres—দুই job-ই SUCCESS কি না, এবং SQL log-এর শেষ PASS lines পরীক্ষা করতে হবে।
+
+
+### ১ ডিসেম্বর ২০২৬ — CI trigger path fix (source-only)
+- Workflow path filter-এ `tests/disposable-role-auth-sql-test.sh` যোগ করা হয়েছে, যাতে disposable SQL test script পরিবর্তনেও push/PR security workflow trigger হয়।
+- Commit: `dcb5e71b2caf4da496f3e13d939b7a0c7d47081b` (branch: `clean-rebuild-master-world-vip`)।
+- এই commit-এ workflow file নিজেই পরিবর্তিত হওয়ায় push trigger হওয়ার কথা; কিন্তু commit status lookup ও available PR-only workflow-run lookup এখনো কোনো result দেয়নি। Actual Actions run ID/log না পাওয়া পর্যন্ত CI status NOT VERIFIED থাকবে।
+- Run link: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/auth-security-source-check.yml
