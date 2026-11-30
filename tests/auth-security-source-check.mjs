@@ -9,6 +9,8 @@ const auth = read("../app/shared/auth.js");
 const dashboard = read("../app/shared/dashboard.js");
 const recovery = read("../app/shared/password-recovery.js");
 const update = read("../app/shared/password-update.js");
+const workEntitlements = read("../supabase/migrations/20261201090000_work_entitlement_foundation.sql");
+const workAccessGate = read("../supabase/functions/work-access-gate/index.ts");
 
 // Database role mapping must remain server-only. No client role read/write path.
 assert.match(migration, /create table if not exists public\.user_roles/i);
@@ -81,4 +83,25 @@ assert.ok(recoveryPage.includes('type="submit" disabled'), "password recovery su
 const updatePage = read("../app/auth/password-update.html");
 assert.ok(updatePage.includes('type="submit" disabled'), "password update submit must remain disabled");
 
-console.log("PASS: Expanded Auth/RBAC source safety checks. Static validation only; no Supabase connection, migration, or live login is performed.");
+// Auto Work entitlement must be server-owned and fail closed until owner configuration exists.
+assert.match(workEntitlements, /designated_free_admin_id uuid references auth\.users\(id\)/i);
+assert.match(workEntitlements, /free_admin_quota bigint not null default 0/i);
+assert.match(workEntitlements, /work_entitlements_one_active_free_admin/i);
+assert.match(workEntitlements, /assigned_role is distinct from 'ADMIN'/i);
+assert.match(workEntitlements, /payment_reference is not null and length\(btrim\(payment_reference\)\) > 0 and payment_verified_at is not null/i);
+assert.match(workEntitlements, /revoke all on public\.owner_work_config, public\.work_entitlements from public, anon, authenticated/i);
+assert.match(workEntitlements, /grant all on public\.owner_work_config, public\.work_entitlements to service_role/i);
+assert.match(workEntitlements, /grant execute on function public\.set_designated_free_admin[\s\S]*to service_role/i);
+assert.match(workEntitlements, /grant execute on function public\.grant_verified_paid_work_entitlement[\s\S]*to service_role/i);
+assert.match(workAccessGate, /auth\.getUser\(token\)/);
+assert.match(workAccessGate, /\.from\("owner_work_config"\)/);
+assert.match(workAccessGate, /\.from\("work_entitlements"\)/);
+assert.match(workAccessGate, /config\?\.designated_free_admin_id === userId/);
+assert.match(workAccessGate, /item\.plan_code === "PAID"/);
+assert.match(workAccessGate, /Boolean\(item\.payment_verified_at\)/);
+assert.match(workAccessGate, /role === "ADMIN"/);
+assert.match(workAccessGate, /Members do not receive a Free Plan/);
+assert.match(workAccessGate, /Cache-Control": "no-store"/);
+assert.doesNotMatch(workAccessGate, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i);
+
+console.log("PASS: Auth/RBAC and Auto Work entitlement source safety checks. Static validation only; no live Supabase migration, payment webhook, job execution or login is performed.");
