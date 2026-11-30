@@ -6,6 +6,7 @@ const migration = read("../supabase/migrations/20261130120000_secure_role_auth_f
 const gate = read("../supabase/functions/role-gate/index.ts");
 const config = read("../app/shared/config.js");
 const auth = read("../app/shared/auth.js");
+const dashboard = read("../app/shared/dashboard.js");
 const recovery = read("../app/shared/password-recovery.js");
 const update = read("../app/shared/password-update.js");
 
@@ -47,22 +48,33 @@ for (const source of [auth, recovery, update]) {
 assert.match(auth, /gate\?\.role !== role/);
 assert.match(auth, /gate\?\.user_id !== data\.user\.id/);
 assert.match(auth, /await client\.auth\.signOut\(\)/);
+assert.match(auth, /window\.location\.assign\("\.\/dashboard\.html"\)/);
+assert.match(dashboard, /auth\.getSession\(\)/);
+assert.match(dashboard, /functions\.invoke\("role-gate"/);
+assert.match(dashboard, /gate\?\.role !== expectedRole/);
+assert.match(dashboard, /gate\?\.user_id !== session\.user\.id/);
+assert.match(dashboard, /auth\.signOut\(\)/);
 assert.match(recovery, /resetPasswordForEmail/);
 assert.match(recovery, /password-update\.html/);
 assert.match(update, /auth\.updateUser\(\{ password \}\)/);
 assert.match(update, /password\.length < 12/);
 
 const rolePages = [
-  ["../app/owner/index.html", "OWNER", "r94043908@gmail.com"],
-  ["../app/admin/index.html", "ADMIN", "rakib12301111@gmail.com"],
-  ["../app/member/index.html", "MEMBER", "r01609066610@gmail.com"],
+  ["../app/owner/index.html", "OWNER"],
+  ["../app/admin/index.html", "ADMIN"],
+  ["../app/member/index.html", "MEMBER"],
 ];
-for (const [path, role, email] of rolePages) {
+for (const [path, role] of rolePages) {
   const html = read(path);
   assert.ok(html.includes('data-expected-role="' + role + '"'), role + " expected-role binding missing");
-  assert.ok(html.includes('value="' + email + '"'), role + " email mapping mismatch");
+  assert.ok(!/name="email"[^>]*value=/.test(html), role + " login must not prefill a personal email");
   assert.ok(html.includes('type="submit" disabled'), role + " login must remain disabled");
   assert.match(html, /data-auth-status/, role + " status region missing");
+  const dashboardHtml = read(path.replace("/index.html", "/dashboard.html"));
+  assert.ok(dashboardHtml.includes('data-expected-role="' + role + '"'), role + " dashboard role binding missing");
+  assert.match(dashboardHtml, /data-dashboard-status/);
+  assert.match(dashboardHtml, /data-sign-out/);
+  assert.match(dashboardHtml, /Backend integration pending/);
 }
 const recoveryPage = read("../app/auth/password-recovery.html");
 assert.ok(recoveryPage.includes('type="submit" disabled'), "password recovery submit must remain disabled");
