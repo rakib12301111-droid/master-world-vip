@@ -2233,3 +2233,36 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - বর্তমান অবস্থা: workflow commit হয়েছে; GitHub Actions-এর বাস্তব run result এখনো এই নথি আপডেটের সময় read-back করা হয়নি। Run SUCCESS এবং `TARGET_VISIBLE=PASS` না দেখা পর্যন্ত project access PASS বলা যাবে না।
 - এই diagnostic কেবল project metadata read করে। Database, Migration, API-key secrets বা Edge Functions-এর permission আলাদাভাবে পরীক্ষা করা বাকি। কোনো migration apply, Auth provisioning বা Edge Function deploy করা হয়নি।
 - Production migration hold এবং backup/restore safety gates অপরিবর্তিত।
+
+
+## ১ ডিসেম্বর ২০২৬ — Supabase Database ও Edge Functions Read Permission Check
+
+### নতুন workflow source update
+- File: `.github/workflows/supabase-permission-check.yml`
+- Commit: `507a400dac583f0e35c219af2305077f444e8364`
+- Workflow: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/supabase-permission-check.yml
+- Exact target: `arjgfuerunsxkonfkord` (MASTER-WORLD-VIP-NEW)।
+- এটি project metadata endpoint নয়; পৃথক read-only Management API endpoint পরীক্ষা করে:
+  - Database read: `GET /v1/projects/{ref}/types/typescript`
+  - Edge Functions read: `GET /v1/projects/{ref}/functions`
+- Secret কেবল environment-এ ব্যবহার হয়; token value print করা হয় না। HTTP failure হলে status ও Supabase-এর `missing_permissions` field থাকলে শুধু permission name দেখায়।
+- Workflow-তে কোনো database write, SQL execution, migration, function deployment বা live data mutation নেই।
+- Trigger: main-এ workflow file পরিবর্তন হলে push trigger; manual `workflow_dispatch`-ও আছে।
+
+### Run status — প্রমাণের সীমা
+- আগের exact-project metadata workflow-এর run সবুজ হয়েছে বলে ব্যবহারকারী নিশ্চিত করেছেন; এই তথ্য user-reported, এখানে run/job log স্বাধীনভাবে read-back করা হয়নি।
+- নতুন Read Permission Check workflow commit হয়েছে এবং push trigger নির্ধারিত; কিন্তু এই নথি আপডেটের সময় এর নির্দিষ্ট run ID, job result ও step logs স্বাধীনভাবে যাচাই করা হয়নি। তাই Database Read ও Edge Functions Read-কে এখনো PASS বলা যাবে না।
+- পরবর্তী পদক্ষেপ: উপরের Actions link খুলে সর্বশেষ `Supabase Database and Edge Functions Permission Check` run-এর ফলাফল দেখা। উভয় endpoint 200/step PASS হলেই কেবল Read permission PASS নথিভুক্ত হবে।
+- Read PASS হলেও Database Write, Migration Write ও Edge Functions Deploy permission প্রমাণিত হয় না; সেগুলো পৃথকভাবে, non-mutating preflight দিয়ে যাচাই করতে হবে।
+
+### নিরাপত্তা ও Supabase token scope নোট
+- Supabase-এর ৬ অক্টোবর ২০২৬-এর Scoped PAT ঘোষণায় token-কে নির্দিষ্ট project/organization এবং capability-ভিত্তিক Read বা Read-Write scope-এ সীমাবদ্ধ করার কথা বলা হয়েছে। Token তৈরি হওয়ার পর scope বদলানো যায় না; scope বদলাতে হলে নতুন token তৈরি করতে হয়। Token-এর access ব্যবহারকারীর নিজস্ব Supabase role-এর চেয়ে বেশি হতে পারে না।
+- Reference: https://supabase.com/changelog/scoped-personal-access-tokens-ga
+- তাই শুধু এই permission check fail করলে token secret বদলানো বা broad account-wide Write permission যোগ করা যাবে না; প্রথমে response-এর exact missing permission এবং token-এর selected project scope মিলিয়ে দেখতে হবে।
+
+### অপরিবর্তিত release gate
+- Production Migration: HOLD.
+- Database writes / schema changes: NOT RUN.
+- Edge Function deployment: NOT RUN.
+- Auth provisioning ও live role test: NOT RUN.
+- কোনো production-impacting কাজের আগে encrypted recoverable backup, সফল restore test, dry-run এবং পৃথক explicit approval বাধ্যতামূলক।
