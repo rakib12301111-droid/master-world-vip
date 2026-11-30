@@ -2766,3 +2766,14 @@ Policy file: https://github.com/rakib12301111-droid/master-world-vip/blob/clean-
 2. একই সময়ে GitHub Actions read-only diagnostic run output সংগ্রহ করতে হবে।
 3. Existing Supabase target accessible হলে সেটিই বজায় রেখে implement; না হলে migration plan, backup/export and restore validation ছাড়া backend switch নয়।
 4. Backend implementation, Auth/JWT/role and plan acceptance tests pass না হওয়া পর্যন্ত login release disabled থাকবে।
+
+
+## 24. ১ ডিসেম্বর ২০২৬ — Readiness workflow diagnostic correction
+
+- Read-only workflow .github/workflows/new-supabase-production-readiness.yml-এ psql meta-command escape দ্বিগুণ ছিল; GitHub Actions shell-এ তা সঠিকভাবে কার্যকর না হওয়ার ঝুঁকি ছিল।
+- সংশোধন করা হয়েছে: psql-এর \\gset, \\if, \\else, \\endif এখন single-backslash meta-command।
+- Commit: de0a1aa1139f8c39ee7dc440d049c830c6e11a25
+- এই পরিবর্তন কেবল diagnostic workflow-এর syntax; কোনো database connection/write, migration apply/repair, Edge Function deploy, Auth provisioning বা login release করেনি।
+- পরবর্তী যাচাই: এই commit-এর পর workflow run-এর বাস্তব result/log পরীক্ষা করতে হবে। বর্তমান connector-এ workflow dispatch/list-run action পাওয়া যায়নি; তাই শুধু commit তৈরি হওয়াকে workflow pass বলা যাবে না।
+- Replit connector দিয়ে App search-এ MASTER WORLD VIP app পাওয়া যায়নি; Replit create attempt requires_active_subscription-এ ব্যর্থ হয়েছে। নতুন replacement app তৈরি করা হয়নি। বিদ্যমান GitHub repository-ই source of truth।
+- Production release blockers অপরিবর্তিত: Supabase target access denied/empty project listing, live OWNER/ADMIN/MEMBER acceptance tests NOT RUN, dashboard routing incomplete, anon key not configured, Auto Work plan/queue/worker backend not implemented on this clean-rebuild branch। Login ও Auto Work production activation বন্ধ থাকবে।
