@@ -1,6 +1,9 @@
 name: New Supabase Remote Schema Baseline
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/new-supabase-remote-schema-baseline.yml']
 permissions:
   contents: read
 concurrency:
@@ -54,6 +57,18 @@ jobs:
             echo "Migration history candidates:"
             cat remote-schema-baseline/migration-history-candidates.txt
           } > remote-schema-baseline/README.txt
+      - name: Capture platform migration versions (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "AUTH schema migration versions:"
+            psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT version FROM auth.schema_migrations ORDER BY version;"
+            echo "REALTIME schema migration versions:"
+            psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT version, inserted_at FROM realtime.schema_migrations ORDER BY version;"
+            echo "STORAGE schema migration versions:"
+            psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT id, name, executed_at FROM storage.migrations ORDER BY id;"
+          } > remote-schema-baseline/platform-migration-history.txt
       - name: Upload schema baseline report
         uses: actions/upload-artifact@v4
         with:
