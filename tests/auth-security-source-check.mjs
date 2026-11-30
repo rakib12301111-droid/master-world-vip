@@ -9,26 +9,44 @@ const auth = read("../app/shared/auth.js");
 const recovery = read("../app/shared/password-recovery.js");
 const update = read("../app/shared/password-update.js");
 
-assert.match(migration, /create table if not exists public\.user_roles/i);
+// Database role mapping must remain server-only. No client role read/write path.
+assert.match(migration, /create table if not exists public\\.user_roles/i);
+assert.match(migration, /role text not null check \\(role in \\('OWNER','ADMIN','MEMBER'\\)\\)/i);
 assert.match(migration, /enable row level security/i);
 assert.match(migration, /force row level security/i);
-assert.match(migration, /revoke all on public\.user_roles from public, anon, authenticated/i);
-assert.match(migration, /grant all on public\.user_roles to service_role/i);
+assert.match(migration, /revoke all on public\\.user_roles from public, anon, authenticated/i);
+assert.match(migration, /grant all on public\\.user_roles to service_role/i);
+assert.doesNotMatch(migration, /create policy[\\s\\S]{0,240}on public\\.user_roles/i);
+assert.match(migration, /using \\(user_id = \\(select auth\\.uid\\(\\)\\)\\)/i);
+assert.match(migration, /with check \\(user_id = \\(select auth\\.uid\\(\\)\\)\\)/i);
+assert.match(migration, /references auth\\.users\\(id\\) on delete cascade/i);
 
-assert.match(gate, /auth\.getUser\(token\)/);
+// Edge Function must authenticate caller first, then look up only that caller's role.
+assert.match(gate, /auth\\.getUser\\(token\\)/);
 assert.match(gate, /SUPABASE_SERVICE_ROLE_KEY/);
-assert.match(gate, /\.eq\("user_id", userData\.user\.id\)/);
-assert.match(gate, /\["OWNER", "ADMIN", "MEMBER"\]/);
-assert.match(gate, /allowedOrigin = "https:\/\/rakib12301111-droid\.github\.io"/);
+assert.match(gate, /\\.eq\\("user_id", userData\\.user\\.id\\)/);
+assert.match(gate, /\\["OWNER", "ADMIN", "MEMBER"\\]/);
+assert.match(gate, /allowedOrigin = "https:\\/\\/rakib12301111-droid\\.github\\.io"/);
+assert.match(gate, /origin && origin !== allowedOrigin/);
+assert.match(gate, /"Cache-Control": "no-store"/);
+assert.doesNotMatch(gate, /Access-Control-Allow-Origin["']?\\s*:\\s*["']\\*["']/i);
+assert.ok(gate.indexOf("auth.getUser(token)") < gate.indexOf('.from("user_roles")'), "role lookup must happen after JWT validation");
 
+// Browser bundle must never contain privileged credentials; release remains closed.
+assert.match(config, /url: "https:\\/\\/arjgfuerunsxkonfkord\\.supabase\\.co"/);
+assert.match(config, /anonKey: ""/);
 assert.match(config, /authReleaseEnabled: false/);
 assert.doesNotMatch(config, /(?:service_role|serviceRole)\\s*[:=]/i);
-assert.match(auth, /gate\?\.role !== role/);
-assert.match(auth, /await client\.auth\.signOut\(\)/);
+for (const source of [auth, recovery, update]) {
+  assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|service_role_secret/i);
+}
+assert.match(auth, /gate\\?\\.role !== role/);
+assert.match(auth, /gate\\?\\.user_id !== data\\.user\\.id/);
+assert.match(auth, /await client\\.auth\\.signOut\\(\\)/);
 assert.match(recovery, /resetPasswordForEmail/);
-assert.match(recovery, /password-update\.html/);
-assert.match(update, /auth\.updateUser\(\{ password \}\)/);
-assert.match(update, /password\.length < 12/);
+assert.match(recovery, /password-update\\.html/);
+assert.match(update, /auth\\.updateUser\\(\\{ password \\}\\)/);
+assert.match(update, /password\\.length < 12/);
 
 const rolePages = [
   ["../app/owner/index.html", "OWNER", "r94043908@gmail.com"],
@@ -47,4 +65,4 @@ assert.match(recoveryPage, /type="submit" disabled/);
 const updatePage = read("../app/auth/password-update.html");
 assert.match(updatePage, /type="submit" disabled/);
 
-console.log("PASS: Auth source safety checks. This is static source validation only; it does not connect to Supabase or prove live login.");
+console.log("PASS: Expanded Auth/RBAC source safety checks. Static validation only; no Supabase connection, migration, or live login is performed.");
