@@ -2747,3 +2747,22 @@ Policy file: https://github.com/rakib12301111-droid/master-world-vip/blob/clean-
 6. সব acceptance tests PASS হওয়ার পরেই login release flag চালু করতে হবে।
 
 **সুতরাং policy document update সম্পন্ন; কিন্তু পূর্ণ Auto Work implementation ও login activation এখনো অসম্পন্ন।**
+
+
+## ২৩. ১ ডিসেম্বর ২০২৬ — Supabase access পুনরায় যাচাই ও বিকল্প backend path
+
+- Supabase connector-এর Primary (`link_6b0aba2110148191b970ff0437b3cb0d`) এবং MASTER WORLD VIP (`link_6b0d43cd65cc8191af49b00f6728d748`) উভয় link-এ `list_organizations` চালিয়ে শুধু `MASTER-WORLD-VIP-STAGING` (`ptylctclxanruaabqahi`) পাওয়া গেছে।
+- উভয় link-এ `list_projects` ফলাফল খালি।
+- উভয় link দিয়ে target `arjgfuerunsxkonfkord`-এ `get_project` Permission Denied দিয়েছে।
+- সুতরাং এই connector links দিয়ে target database/auth migration বা Edge Function deploy করা যাবে না। Legacy project-এ কোনো পরিবর্তন করা হয়নি।
+- Read-only GitHub Actions workflow `.github/workflows/new-supabase-production-readiness.yml` আছে; এটি `NEW_SUPABASE_DB_URL` GitHub secret দিয়ে exact target ref, Session Pooler identity, database metadata ও migration history inspect করার জন্য। এতে production write নেই। Run output এখনো পাওয়া/যাচাই হয়নি।
+- বিকল্প full-stack development/deployment path হিসেবে Replit integration-এর সংযোগ প্রস্তাব করা হয়েছে; এটি এখনো connected/authorized নয়। Replit connection নিশ্চিত না হওয়া পর্যন্ত এর কোনো project access বা deploy হয়েছে বলে ধরা যাবে না।
+- Replit বা অন্য backend-এ স্থানান্তর করলে Supabase Auth identities, PostgreSQL schema/data, RLS, Storage, Edge Functions, secrets, scheduled jobs এবং domain/PWA configuration পরিকল্পিতভাবে migrate ও test করতে হবে। শুধু hosting বদলালে Login/Auto Work সমস্যার সমাধান হয় না।
+- ব্যবহারকারীর Auto Work Plan Policy অপরিবর্তিত: Automatic Work সব role-এর জন্য; একজন নির্দিষ্ট Admin Free entitlement পাবে এবং Paid Plan-ও কিনতে পারবে; Members কেবল active paid plan-এ কাজ করবে। Enforcement server-side।
+- এই audit/alternative discovery-তে কোনো production database write, Auth user provisioning, Edge Function deployment বা Login activation করা হয়নি।
+
+### Next action
+1. Replit connection confirm হলে existing GitHub repo `rakib12301111-droid/master-world-vip` import করা যায় কি না inspect; নতুন blank app বানিয়ে পুরোনো কাজ বাদ দেওয়া যাবে না।
+2. একই সময়ে GitHub Actions read-only diagnostic run output সংগ্রহ করতে হবে।
+3. Existing Supabase target accessible হলে সেটিই বজায় রেখে implement; না হলে migration plan, backup/export and restore validation ছাড়া backend switch নয়।
+4. Backend implementation, Auth/JWT/role and plan acceptance tests pass না হওয়া পর্যন্ত login release disabled থাকবে।
