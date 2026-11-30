@@ -2402,3 +2402,47 @@ ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection 
 
 ### সংশোধনী — Schema Artifact-এর Storage Migration Table
 পরবর্তী বিস্তারিত `columns.txt` ও `relations.txt` পরিদর্শনে দেখা গেছে, আগের অনুচ্ছেদের “Artifact-এ `storage.migrations` পাওয়া যায়নি” বক্তব্যটি ভুল/অসম্পূর্ণ ছিল। Artifact-এ `storage.migrations` table আছে; columns হলো `id`, `name`, `hash`, `executed_at`। `auth.schema_migrations`-এ `version` এবং `realtime.schema_migrations`-এ `version`, `inserted_at` আছে। তবে Run #46482895022-এর artifact-এ এদের actual row/version list নেই। অতএব table/column structure প্রমাণিত, কিন্তু migration version values এখনো সংগ্রহ করা বাকি।
+
+
+## ১৪. ১ ডিসেম্বর ২০২৬ — Updated Migration Inventory ও সর্বশেষ ২০টি Actions Run পর্যালোচনা
+
+### Updated Remote Schema Baseline — Run 46484094395
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46484094395
+- Conclusion: `success`; artifact ID `15408462924`, 13,273 bytes; retention through 14 Dec 2026.
+- Artifact download করে `platform-migration-history.txt` সরাসরি পরীক্ষা করা হয়েছে।
+- Supabase platform history row counts:
+  - Auth: **85** versions
+  - Realtime: **98** versions
+  - Storage: **82** versions
+- Storage history table `storage.migrations`; fields `id`, `name`, `executed_at` সংগ্রহ হয়েছে।
+- Remote DB version PostgreSQL 17.12; app-owned `public` schema-তে application relation/policy/function পাওয়া যায়নি।
+- এটি platform service history-এর read-only inventory; project-specific application migration history নয় এবং Production migration readiness approval নয়।
+
+### সর্বশেষ ২০টি Actions Run-এর তালিকা — read-only API audit
+- Repository Actions API থেকে সর্বশেষ ২০টি Run পাওয়া গেছে (প্রায় ৩০ নভেম্বর ২০২৬, ১৮:00–১৮:25 UTC window)।
+- ঐ snapshot-এ ২০টির মধ্যে: **৯টি failure, ৪টি cancelled, ৭টি success**।
+- একই commit push-এ একাধিক workflow একসঙ্গে ট্রিগার হয়েছে; Pages build/deploy ও dynamic Pages workflow-র কিছু run concurrency-তে cancelled হয়েছে। Cancelled মানেই code/test failure নয়।
+- Pages deploy run `46484094734`: build এবং deploy jobs success; post-deploy live verification ব্যর্থ। নির্দিষ্ট failure: live HTML-এ `id="adminAutoWorkPanel"` marker অনুপস্থিত। আগের Pages run `46482651730`-এও একই marker failure হয়েছে। এটি Supabase schema/backup failure নয়।
+- Backup run `46484077002`: checksum step পেরিয়েছে; isolated restore-এ Supabase-managed Auth table `auth.custom_oauth_providers`-এর dump column `client_auth_method` local Auth image schema-তে অনুপস্থিত থাকায় restore ব্যর্থ। এটি checksum bug-এর পরের, আলাদা platform-version mismatch।
+- Backup run `46483092048`: আগের checksum manifest absolute-path bug-এ ব্যর্থ হয়েছিল।
+- `verify-supabase-migrations.yml`-এর run `46484091609`, `46484073225`, `46482928380`, `46482648586`, `46482642077` failure হিসেবে তালিকায় ছিল; GitHub Jobs API এই Run-গুলোর জন্য কোনো job row ফেরত দেয়নি। তাই তাদের root cause এই audit থেকে নির্ণয় করা যায়নি; অনুমান করে কোনো কারণ লেখা হচ্ছে না।
+- অন্য ২০টির বাইরে থাকা Runs এখানে অন্তর্ভুক্ত নয়; এটি ঐ নির্দিষ্ট snapshot-এর audit, সম্পূর্ণ repository history নয়।
+
+### Backup workflow সংশোধন — application-owned schema scope
+- Root cause: default Supabase dump-এ managed Auth schema-র object/data এসেছে, কিন্তু disposable local Auth service-এর schema version remote service-এর সঙ্গে মেলেনি।
+- নতুন backup scope স্পষ্টভাবে `public` application schema ও তার data-তে সীমিত করা হয়েছে; `auth`, `realtime`, `storage` managed schemas বাদ। কারণ: managed service schemas-এর backup/restore Supabase platform version-specific; এই workflow-তে তাদের direct restore নিরাপদে প্রমাণিত নয়।
+- Encrypted archive-এ roles, public schema, public data এবং relative-path SHA256 manifest রাখা হয়।
+- Source/restore উভয় দিকে public table row-count inventory তৈরি করে restore শেষে `diff -u` দিয়ে তুলনা যোগ হয়েছে।
+- Backup artifact upload কেবল সব restore/assertion সফল হলে হয়।
+- **সীমাবদ্ধতা:** এটি app-owned PostgreSQL `public` schema backup; সম্পূর্ণ Supabase account/platform backup নয়। বর্তমানে baseline-এ public application table শূন্য, তাই বর্তমান app data backup scope ছোট/শূন্য হতে পারে। ভবিষ্যতে Auth users বা Storage files থাকলে সেগুলোর জন্য পৃথক supported export/restore strategy প্রয়োজন।
+- Main branch commits: `6be388838ac315523be7f5579e665effde6415d3`, `e6b5a057d805217cdb16b32147050f61e94fae1c`, `214ba81982eb23b72aafb9f3f2f79f6052612611`.
+- Clean branch commits: `332bd50391b8491b34c8cd3fbe20a0d29bd7c2d1`, `97405c675ae9b0a8127be4162c7afbc71b2681fe`, `52753d0d5fc629ed735294c8b4c6a742cdc36670`.
+- Source file: `.github/workflows/new-supabase-encrypted-backup-restore.yml`.
+- এই workflow edit-গুলোর পর push trigger-এ নতুন validation run queue হয়েছে; final restore success/artifact upload এখনো যাচাই হয়নি। Run status terminal success না হওয়া পর্যন্ত recoverable backup verified বলা যাবে না।
+
+### পরবর্তী নিরাপত্তা Gate
+1. Backup validation run-এর restore result ও encrypted artifact upload যাচাই।
+2. Pages post-deploy marker failure আলাদা করে live HTML/source comparison দিয়ে ঠিক করা; Supabase backup test-এর সঙ্গে মেশানো যাবে না।
+3. `verify-supabase-migrations.yml` failure run-এর job detail অনুপস্থিত; workflow file ও push context source-level review করতে হবে।
+4. Full Supabase platform backup (Auth users, Storage object bytes, config/secrets) এই public-schema artifact দ্বারা পূরণ হয় না; production account-level disaster recovery-এর জন্য Supabase-supported independent backup plan প্রয়োজন।
+5. Production migration, Auth provisioning, Edge Function deployment, real login test এবং Login enable এখনো BLOCKED; আলাদা অনুমোদন ও সফল safety evidence ছাড়া কোনো live change নয়।
