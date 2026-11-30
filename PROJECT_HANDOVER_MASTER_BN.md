@@ -2590,3 +2590,17 @@ A successful public-schema restore test does not authorize Production migration.
 5. Keep login disabled until all live acceptance tests pass.
 
 **As of this update, no Production database writes, Auth account creation, Edge Function deployment, or login enablement occurred.**
+
+## ১৮. ১ ডিসেম্বর ২০২৬ — Disposable PostgreSQL 17 SQL/RLS validation যোগ
+
+- Added test harness: `tests/disposable-role-auth-sql-test.sh`.
+- Updated workflow: `.github/workflows/new-supabase-migration-preview.yml`.
+- Commit: `a23a0c6109de0156e6f4e08b7137c1d35e0e456c` (test harness); workflow update commit: `e83efef634e96554ad629f5ce3f201301ed3f871`.
+- New Actions run: [#46487542408](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46487542408).
+- Run has two independent jobs. The existing target-guarded Supabase CLI dry-run completed **SUCCESS** again; no migration was applied. Disposable PostgreSQL job was still initializing its PostgreSQL 17 service at the time of this handover update; SQL/RLS test result is therefore **PENDING**, not PASS.
+- Disposable test harness creates only temporary local test roles and a minimal `auth.users`/`auth.uid()` compatibility surface, applies the pending migration only to the ephemeral PostgreSQL service, then asserts: authenticated cannot read `public.user_roles`; a user sees and updates only their own profile; cross-user profile update affects zero rows; changing profile ownership is rejected by RLS `WITH CHECK`.
+- This validates SQL execution and selected database authorization behavior on PostgreSQL 17 with a minimal Auth compatibility shim. It is **not** a full Supabase Auth stack test and cannot replace live Supabase integration/acceptance tests.
+- No Supabase Production database, Auth users, Edge Functions, or login settings were changed.
+- Supabase CLI v3 guidance checked against current official docs: hosted DB commands require explicit `--remote`; CLI v3 defaults database commands to local stack. See https://supabase.com/docs/guides/local-development/cli-workflows and https://supabase.com/docs/guides/local-development/cli/migrating-to-v3.
+- Next: inspect run #46487542408 until the disposable job reaches a terminal result; fix only a demonstrated test failure, then inspect migration-history state and write the migration impact/rollback note. Production approval remains a separate gate: `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
+
