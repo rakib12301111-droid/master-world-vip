@@ -62,3 +62,14 @@
 - OWNER/ADMIN/MEMBER-এর live login ও negative permission tests এখনো independently verified নয়.
 - Legacy business-module source inventory ও porting review শুরু করার জন্য এই policy স্থাপন করা হলো.
 - পরবর্তী কাজ: legacy branch/file inventory তৈরি করে প্রথমে Customer Order Portal ও Auto Work-এর auth-independent source আলাদা করে review; কোনো legacy role/auth source import নয়.
+
+
+## ৩০ নভেম্বর ২০২৬ — Fresh Auth source gate progress
+
+- Expanded Auth/RBAC source test completed successfully: run `46423797663`, commit `5f44c39a5e00b4e189ffdc4334bb1a90cf102c37`.
+- The test now statically checks role enum boundaries, private role-table grants/RLS, owner-only profile policies, JWT-before-role lookup, fixed CORS origin, no-store response, browser secret boundary, and disabled release controls.
+- Several intermediate test commits failed due to mistakes in the test assertions themselves; these are recorded in the Auth handover. The final corrected run passed.
+- **Not yet verified:** live Supabase migration, function deployment, Auth users/role assignments, 3-role sign-in, negative permission tests, and password recovery.
+- Therefore OWNER/ADMIN/MEMBER login remains disabled and no business module may assume those runtime roles are already operational.
+- Legacy branch inventory found candidate source branches `feature/customer-services-mvp` and `feature/customer-quote-workflow`; code-level porting has not started. Do not copy their role/auth assumptions. The next integration work must first inspect exact files and dependencies, then create a new auth-independent implementation in the clean branch.
+- No Supabase project, Production database, customer data, wallet records, payment rail, or live worker was modified by this source-test work.
