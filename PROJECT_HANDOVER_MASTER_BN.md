@@ -3001,3 +3001,13 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 1. CI Run-এর actual result ও disposable SQL test logs যাচাই।
 2. CI PASS হলে একই branch-এ worker/API entitlement enforcement ও atomic quota reservation tests যোগ করা; customer-funded order verification ছাড়া job execute নয়।
 3. Supabase project read permission নিশ্চিত হলে remote schema/migration inventory read-back; Production apply এখনো পৃথক approval ও backup/restore gates-এ বন্ধ।
+
+
+## ১ ডিসেম্বর ২০২৬ — CI Run status audit (result এখনও অনির্ধারিত)
+
+- Audit target: security test commit `934145ab063abc7257bc6f6fe70aa167893ec766` এবং handover commit `4afa16dd751ec7c28ec5a6c2536bd77f15ffb18a`।
+- GitHub combined commit-status lookup—দুই commit-এর ক্ষেত্রেই status list খালি ফেরত দিয়েছে।
+- Available workflow-run lookup wrapper কেবল pull-request-triggered runs ফেরত দেয়; দুই commit-এর জন্য সেখানেও কোনো run ফেরেনি। এটি push-triggered Actions run নেই—এমন প্রমাণ নয়।
+- GitHub Actions UI / workflow run ID / job logs এই audit-এ পাওয়া যায়নি। ফলে কোনো run FAILED, CANCELLED, SKIPPED বা SUCCESS হয়েছে—কোনোটিই নিশ্চিত করা যাচ্ছে না। CI result: NOT VERIFIED (PASS/FAIL নয়)।
+- পরবর্তী যাচাই: Actions → workflow `auth-security-source-check.yml` → branch `clean-rebuild-master-world-vip`-এর সাম্প্রতিক run খুলে প্রতিটি job/step ও disposable PostgreSQL 17 log পরীক্ষা। Run না থাকলে workflow file-এর push trigger এবং branch filter যাচাই করে নতুন commit push/Run workflow দিয়ে test চালাতে হবে; failed হলে আগে log দেখে নির্দিষ্ট root cause ঠিক করতে হবে।
+- CI PASS না হওয়া পর্যন্ত worker/queue বা wallet settlement implementation-কে tested/production-ready বলা যাবে না। Source-only design/test work করা যেতে পারে; real customer order/payment, worker activation, Supabase migration, Edge deploy ও payout HOLD থাকবে।
