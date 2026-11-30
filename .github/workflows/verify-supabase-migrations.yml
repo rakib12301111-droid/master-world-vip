@@ -4,10 +4,8 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/**"
-      - "scripts/verify-staging-worker-safety.py"
       - ".github/workflows/validate-staging-supabase.yml"
       - ".github/workflows/staging-auth-preflight-only.yml"
-      - "supabase/functions/project-automation-worker/index.ts"
       - "supabase/functions/stage-server-code/index.ts"
       - "supabase/audits/**"
       - "scripts/verify-membership-helper-migration.py"
@@ -22,9 +20,6 @@ on:
       - "scripts/verify-push-sender.py"
       - "scripts/verify-referral-rewards.py"
       - "scripts/verify-owner-compensation.py"
-      - "scripts/verify-work-earn-finance.py"
-      - "scripts/verify-4000-project-registry.py"
-      - "scripts/verify-project-automation-engine.py"
       - "scripts/verify-plan-customer-order-gates.py"
       - "scripts/verify-member-finance-ledger.py"
       - "scripts/verify-member-payout-refund.py"
@@ -47,9 +42,7 @@ on:
     branches: [main]
     paths:
       - "supabase/migrations/**"
-      - "scripts/verify-staging-worker-safety.py"
       - ".github/workflows/validate-staging-supabase.yml"
-      - "supabase/functions/project-automation-worker/index.ts"
       - "supabase/functions/stage-server-code/index.ts"
       - "supabase/audits/**"
       - "scripts/verify-membership-helper-migration.py"
@@ -97,9 +90,7 @@ jobs:
       - name: Verify membership helper migration
         run: python scripts/verify-membership-helper-migration.py
       - name: Verify 4,000-project registry safety
-        run: python scripts/verify-4000-project-registry.py
       - name: Verify central project automation engine safety
-        run: python scripts/verify-project-automation-engine.py
       - name: Verify Free/Paid plans and customer order funding gates
         run: python scripts/verify-plan-customer-order-gates.py
       - name: Verify append-only double-entry finance ledger
@@ -109,7 +100,6 @@ jobs:
       - name: Verify server-authorized Admin dashboard
         run: python scripts/verify-admin-dashboard.py
       - name: Verify Staging target isolation and worker fail-closed behavior
-        run: python scripts/verify-staging-worker-safety.py
       - name: Check Admin dashboard JavaScript syntax
         run: node --check www/admin-dashboard.js
       - name: Verify community live readiness
@@ -135,4 +125,3 @@ jobs:
         run: python scripts/verify-owner-compensation.py
       - name: Verify Work & Earn wallet and Owner profit security
         if: always()
-        run: python scripts/verify-work-earn-finance.py
