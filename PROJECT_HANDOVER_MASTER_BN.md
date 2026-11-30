@@ -2777,3 +2777,27 @@ Policy file: https://github.com/rakib12301111-droid/master-world-vip/blob/clean-
 - পরবর্তী যাচাই: এই commit-এর পর workflow run-এর বাস্তব result/log পরীক্ষা করতে হবে। বর্তমান connector-এ workflow dispatch/list-run action পাওয়া যায়নি; তাই শুধু commit তৈরি হওয়াকে workflow pass বলা যাবে না।
 - Replit connector দিয়ে App search-এ MASTER WORLD VIP app পাওয়া যায়নি; Replit create attempt requires_active_subscription-এ ব্যর্থ হয়েছে। নতুন replacement app তৈরি করা হয়নি। বিদ্যমান GitHub repository-ই source of truth।
 - Production release blockers অপরিবর্তিত: Supabase target access denied/empty project listing, live OWNER/ADMIN/MEMBER acceptance tests NOT RUN, dashboard routing incomplete, anon key not configured, Auto Work plan/queue/worker backend not implemented on this clean-rebuild branch। Login ও Auto Work production activation বন্ধ থাকবে।
+
+
+---
+
+## 24. ১ ডিসেম্বর ২০২৬ — Role Dashboard Routing ও Privacy Source Update
+
+### বাস্তব GitHub পরিবর্তন
+Branch: `clean-rebuild-master-world-vip`
+
+- `app/shared/auth.js`: role-gate সফল হলে একই role-এর `dashboard.html`-এ route করে; role mismatch হলে sign-out বাধ্যতামূলক।
+- `app/shared/dashboard.js`: Dashboard load-এ Supabase session পুনরায় যাচাই এবং server-side `role-gate` call; role/user mismatch হলে sign-out ও login-এ ফেরত।
+- `app/owner/dashboard.html`, `app/admin/dashboard.html`, `app/member/dashboard.html`: তিনটি পৃথক dashboard scaffold তৈরি; প্রতিটি panel-এ backend integration pending স্পষ্ট।
+- `app/shared.css`: responsive dashboard layout।
+- তিনটি login page থেকে prefilled ব্যক্তিগত email সরানো হয়েছে।
+- `tests/auth-security-source-check.mjs`: role dashboard route, session guard, sign-out এবং login email privacy assertion যোগ।
+- `tests/role-acceptance.md`: source-level status আপডেট।
+
+### নিরাপত্তা ও যাচাইয়ের সীমা
+- Login release flag এখনও `false`, anon/publishable key এখনও blank; তাই কোনো login চালু হয়নি।
+- Supabase target project `arjgfuerunsxkonfkord`-এ connector access এখনও প্রমাণিত নয়; কোনো Production migration, Edge Function deploy বা Auth provisioning করা হয়নি।
+- Dashboard page-গুলো UI scaffold মাত্র; order/task/plan/wallet/payment/worker data বা action live নয়।
+- Auth security source-check workflow `app/**` বা `tests/**` পরিবর্তনে push trigger হওয়ার কথা; Run result না দেখা পর্যন্ত PASS বলা যাবে না।
+- Replit search-এ `MASTER WORLD VIP` নামে কোনো editable existing App পাওয়া যায়নি; নতুন আলাদা Replit App তৈরি করা হয়নি।
+- পরবর্তী ধাপ: source-check Run result পরীক্ষা; তারপর target Supabase read-only diagnostic ও live Auth/role validation access সমাধান। এরপরেই plan entitlement ও work control-plane migration design finalize হবে।
