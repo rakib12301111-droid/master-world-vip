@@ -77,7 +77,7 @@ psql -v ON_ERROR_STOP=1 <<'SQL'
 do $
 declare free_count integer; paid_count integer; free_admin uuid;
 begin
-  select count(*), max(user_id) into free_count, free_admin
+  select count(*), (array_agg(user_id))[1] into free_count, free_admin
   from public.work_entitlements where plan_code='ADMIN_FREE' and status='active';
   if free_count <> 1 or free_admin <> '00000000-0000-4000-8000-000000000003' then
     raise exception 'Expected exactly the designated Admin to have Free Plan';
