@@ -25,3 +25,11 @@ Open `index.html` in a browser, or enable GitHub Pages for this folder only afte
 
 ## Not included yet
 Real authentication, database writes, customer orders, worker execution, payments, wallet balances, payouts, or earnings. These must never be represented as live until implemented and tested.
+
+
+## Built-in update system (v0.2.0)
+- The app checks the branch's `new-app/version.json` manifest without caching.
+- A newer semantic version is announced in the app; the user chooses when to reload.
+- Release notes are stored in `new-app/CHANGELOG_BN.md`.
+- Updates are not silently installed. Publish the new app build and manifest to the configured hosting target before users can receive it.
+- This is a release-notification/reload mechanism, not yet an automatic deployment pipeline. GitHub Pages deployment must be configured separately after the new app is approved.
