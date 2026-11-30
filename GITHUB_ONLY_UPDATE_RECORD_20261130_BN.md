@@ -38,5 +38,29 @@ This record covers source-level work only. Supabase Connector access is unavaila
 4. Provision the three Auth users, assign verified UUID-to-role rows, and deploy `role-gate`.
 5. Run positive and negative live login/RLS/role-isolation tests.
 
+## Next execution gate — 1 December 2026
+
+The user has confirmed that work must continue through GitHub while the Supabase Connector is unavailable. This does not authorize a live database change or bypass the release gates.
+
+### Current exact position
+- Auth Security Source Checks: PASS, run [46479499997](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46479499997).
+- Target ref configured in source: `arjgfuerunsxkonfkord`.
+- The read-only PostgreSQL preflight requires GitHub Actions secret `NEW_SUPABASE_DB_URL`. Its value cannot be read or verified through GitHub's normal secrets interface. The workflow has not been confirmed against the live target database.
+- No live migration, Auth user creation, Edge Function deployment, or runtime login/permission test is evidenced.
+- Do not copy credentials into source files, workflow logs, chat, or browser code.
+
+### Required order — do not skip
+1. Owner adds/validates a dedicated Session Pooler connection for project `arjgfuerunsxkonfkord` as GitHub Actions secret `NEW_SUPABASE_DB_URL`; run only the existing read-only preflight first.
+2. Confirm remote PostgreSQL version, target project identity, current migration history, and a recoverable backup/restore point.
+3. Review the exact migration diff and obtain explicit owner approval before any migration apply. The current migration remains NOT APPLIED.
+4. Deploy `role-gate` only after project identity and required deployment credentials are verified; keep privileged credentials in protected GitHub Environment secrets, never in client code or logs.
+5. Create OWNER, ADMIN, MEMBER Auth users through a controlled server-side process; assign roles only to verified Auth UUIDs.
+6. Test all three logins plus cross-role denial, RLS isolation, and privileged-action denial. Keep release/login controls disabled until every test passes.
+
+### Stop conditions
+If the dedicated database secret is missing/invalid, target identity mismatches, backup/restore evidence is absent, migration history is unclear, or any security test fails: STOP. Do not apply migrations, deploy, create production users, or enable login.
+
+**Status remains: SOURCE SECURITY CHECKS PASS; LIVE PRODUCTION SETUP INCOMPLETE; LOGIN DISABLED.**
+ 
 ## Release decision
 **CLOSED.** Do not enable login or password recovery/update controls. Do not apply migrations, deploy functions, alter secrets, or import legacy business modules until live target-project identity and state are verified and the required approval gates pass.
