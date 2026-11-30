@@ -2362,3 +2362,39 @@ ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection 
 - Next gate: capture actual platform migration version rows; complete the corrected encrypted backup + isolated restore workflow; review the resulting schema baseline and migration diff. Only after those pass may a separate explicit production-migration approval be requested.
 
 **Status:** REMOTE CATALOG SNAPSHOT PASS; PLATFORM MIGRATION VERSION LIST PENDING; BACKUP EXPORT/ENCRYPTION PASS; RESTORE TEST FAILED ON FIXED PATH BUG (FIX COMMITTED, RETEST NOT YET VERIFIED); RECOVERABLE BACKUP NOT VERIFIED; MIGRATION/AUTH/EDGE DEPLOY/LOGIN TESTS BLOCKED.
+
+
+## 13. ১ ডিসেম্বর ২০২৬ — নতুন Supabase Project ও Failed Run Audit (প্রমাণভিত্তিক)
+
+**সক্রিয় rebuild target (এই কাজের জন্য):** Supabase project ref `arjgfuerunsxkonfkord` (Project: `MASTER-WORLD-VIP-NEW`)। এই target-কে পুরোনো `lztbbrzeuyjkuiyzrsxp` project-এর সঙ্গে গুলিয়ে ফেলা যাবে না। উপরের পুরোনো sections ঐতিহাসিক legacy-project audit হিসেবে থাকবে।
+
+### Remote Schema Baseline — Run 46482895022
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46482895022
+- Job conclusion: `success`; artifact ID `15407274401` successfully uploaded.
+- Artifact: `new-supabase-remote-schema-baseline` (10,362 bytes; 14-day retention).
+- Artifact ZIP সরাসরি download ও contents inspect করা হয়েছে।
+- প্রমাণিত: PostgreSQL 17.12; database size 11 MB; report-এ `public` application relation/column/policy/function list খালি।
+- `pg_policies` snapshot-এ policy row পাওয়া যায়নি।
+- migration-history candidate query-তে `auth.schema_migrations` এবং `realtime.schema_migrations` পাওয়া গেছে। Artifact-এ migration version row capture ছিল না; অতএব প্রকৃত Auth/Realtime migration version inventory এখনো অজানা।
+- Artifact-এ `storage.migrations` বা `storage.schema_migrations` পাওয়া যায়নি; পরবর্তী workflow-এ table/column existence না যাচাই করে `storage.migrations` query করা যাবে না।
+- Run #46482895022-এ actual platform migration version step ছিল না (artifact-এ 9 files)। পরে workflow-তে version capture step যোগ হয়েছে, কিন্তু সেই updated step-এর successful run এখনো যাচাই করা হয়নি।
+- এই report read-only catalog snapshot; complete application schema baseline বা migration readiness approval নয়।
+
+### Encrypted Backup/Restore — Run 46483092048
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46483092048
+- Job conclusion: `failure`; কোনো artifact upload হয়নি।
+- Target input validation, Supabase CLI install, roles/schema/data SQL export এবং AES-256-CBC/PBKDF2 encryption সফল হয়েছিল।
+- Restore step checksum validation-এ ব্যর্থ হয়: manifest-এ absolute runner paths ছিল, কিন্তু extracted archive-এ সেই paths আর ছিল না। Log error: `sha256sum: .../mwvip-backup/data.sql: No such file or directory` (roles/schema-ও একইভাবে fail)।
+- ফলে local isolated database restore শুরুই হয়নি; recoverable encrypted backup artifact তৈরি/আপলোডের প্রমাণ নেই।
+- বর্তমান workflow source-এ checksum generation relative paths-এ সংশোধিত হয়েছে: backup directory-তে `cd` করে `sha256sum roles.sql schema.sql data.sql`। এই correction এখনো সফল run দিয়ে যাচাই করা হয়নি।
+- Workflow-তে `supabase db start`-এর আগে restore-check workdir তৈরি/initialization, role dump restore-এ built-in Supabase roles collision হতে পারে কি না, এবং SQL restore ordering/semantics পুনরায় code review করতে হবে। কোনো restore success claim করা যাবে না যতক্ষণ না actual local restore assertions ও artifact upload সফল হয়।
+- Run log-এ Supabase CLI remote target host `aws-1-ap-southeast-2.pooler.supabase.com` দেখা যায়। Secret value প্রকাশ করা হয়নি। Workflow বর্তমানে project ref/username এবং generic pooler suffix যাচাই করে; expected region/host exact-match করে না। Project dashboard-এর region-এর সঙ্গে host মিলিয়ে দেখা বাকি; শুধু log host দেখে ভুল target বলে সিদ্ধান্ত নেওয়া যাবে না।
+
+### নিরাপত্তা ও পরবর্তী করণীয়
+1. নতুন কোনো Run শুরু না করে backup workflow-এর restore design review ও schema history query-র robustness ঠিক করতে হবে।
+2. Updated schema workflow-তে `auth.schema_migrations` ও `realtime.schema_migrations` table/column presence যাচাই করে version rows সংগ্রহ করতে হবে; optional/nonexistent table-এর hard-coded query workflow fail করাবে না।
+3. Target project region dashboard metadata দিয়ে নিশ্চিত করে workflow-র connection identity guard-এ region/host assertion যোগ করতে হবে, যদি region নিশ্চিত হয়।
+4. এরপরই সীমিত, উদ্দেশ্য-নির্দিষ্ট validation Run চালিয়ে logs/artifact/restore assertions যাচাই করা যাবে।
+5. Production migration apply, Auth account creation, Edge Function deployment এবং Login enable — সবই বন্ধ থাকবে যতক্ষণ না schema baseline ও recoverable backup/restore evidence সম্পূর্ণ হয় এবং পৃথক approval gate পূরণ হয়।
+
+**Run coverage limitation:** এই audit-এ কেবল Run `46482895022` এবং `46483092048`-এর jobs/logs/artifacts সরাসরি যাচাই করা হয়েছে। Repository-র সর্বশেষ ২০টি Actions Run-এর সম্পূর্ণ তালিকা পাওয়া যায়নি; তাই অন্য failed runs-এর সংখ্যা বা কারণ সম্পর্কে কোনো দাবি করা হচ্ছে না।
