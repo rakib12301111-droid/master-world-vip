@@ -12,11 +12,12 @@ concurrency:
 
 jobs:
   postgres-preflight:
-    name: Read-only new-project PostgreSQL version check
+    name: Read-only new-project PostgreSQL preflight
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       NEW_SUPABASE_DB_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+      PGOPTIONS: "-c default_transaction_read_only=on"
     steps:
       - name: Checkout clean rebuild branch
         uses: actions/checkout@v4
@@ -58,7 +59,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export PGOPTIONS="-c default_transaction_read_only=on"
           VERSION="$(psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc "SHOW server_version;")"
           if [[ -z "$VERSION" ]]; then
             echo "::error::The database returned no server_version."
@@ -81,3 +81,15 @@ jobs:
             exit 1
           fi
           echo "PASS: remote PostgreSQL major version matches supabase/config.toml."
+
+      - name: Inspect Supabase migration history (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          HISTORY_TABLE="$(psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc "SELECT to_regclass('supabase_migrations.schema_migrations') IS NOT NULL;")"
+          if [[ "$HISTORY_TABLE" != "t" ]]; then
+            echo "::warning::supabase_migrations.schema_migrations is not present; migration history cannot be confirmed from this table."
+            exit 0
+          fi
+          echo "Remote migration history (version and name only):"
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version;"
