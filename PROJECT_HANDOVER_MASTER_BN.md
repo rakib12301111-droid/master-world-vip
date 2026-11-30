@@ -2029,3 +2029,14 @@ Secrets আপডেট ও Staging account/password নিশ্চিত হ�
 - Deletion commits: `a084a5c868d6e31ca390e3f0348567eb5e0b0482`, `51da77e8ad431d5aba85bb586205752c868354a3`, `f5f1c3670d105594664c5b2802b0414d758df8f0`.
 - Owner has cancelled further Auto Work system development. Do not resume Auto Work implementation unless the Owner explicitly requests it again.
 - Scope limitation: this action removed the three standalone documentation files only. Auto Work source code, SQL migrations, GitHub workflow references, and any Supabase database/Auth objects were not removed by this action. Supabase Staging access remains denied, so no database changes were made. Production was not touched.
+
+
+## 2026-11-30 — Owner নির্দেশ: পুরোনো Auto Work implementation সরিয়ে নতুন করে শুরু
+
+Owner-এর নির্দেশে পুরোনো Auto Work / Work & Earn automation implementation-এর স্বতন্ত্র source artifacts main branch থেকে সরানো হয়েছে। এই পরিবর্তনে ৩০টি স্বতন্ত্র file delete করা হয়েছে: Auto Work architecture/policy docs, verifier scripts, read-only audit/test SQL, `project-automation-worker` Edge Function source, Auto Work/earning registry/project automation/local work execution migrations, এবং সংশ্লিষ্ট static-safety ও Staging worker GitHub Actions workflows।
+
+এছাড়া `www/index.html` থেকে Admin Auto Work panel, Member Auto Work package/policy section, Owner Work Profit panel, legacy Work & Earn wallet RPC hooks এবং local-work UI script reference সরানো হয়েছে। `supabase/README.md` ও migration inventory/CI workflows থেকে ওই মুছে ফেলা migrations এবং Auto Work deployment/check references সরানো হয়েছে।
+
+**সীমা ও বর্তমান অবস্থা:** GitHub main branch-এ এই source/document/UI/workflow removals commit হয়েছে। Supabase connector এখনও Permission Denied হওয়ায় কোনো Staging বা Production database schema, applied migration history, Auth user, ledger row, wallet/order/profile বা storage object মুছে ফেলা হয়নি। GitHub migration file মুছে ফেলা database-এ আগে apply হওয়া schema-কে rollback করে না। নতুন Auto Work implementation শুরু করার আগে database-এ পুরোনো objects আছে কি না তা আলাদা করে পর্যালোচনা ও প্রয়োজনীয় rollback/reset migration করতে হবে। Production-এ কোনো পরিবর্তন করা হয়নি।
+
+**নতুন শুরু:** পুরোনো Auto Work source implementation পুনরায় সক্রিয় করা যাবে না; Owner-এর নতুন requirements নিয়ে আলাদা design ও implementation শুরু করতে হবে।
