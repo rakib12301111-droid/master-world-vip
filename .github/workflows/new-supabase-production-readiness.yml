@@ -2,49 +2,51 @@ name: MASTER WORLD VIP Production Readiness Diagnostic (Read Only)
 
 on:
   push:
-    branches: [clean-rebuild-master-world-vip]
+    branches:
+      - clean-rebuild-master-world-vip
     paths:
-      - ".github/workflows/new-supabase-production-readiness.yml"
-      - "supabase/migrations/**"
+      - .github/workflows/new-supabase-production-readiness.yml
+      - supabase/migrations/**
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: master-world-vip-production-readiness
+  group: mwvip-read-only-production-diagnostic
   cancel-in-progress: false
 
 jobs:
   inspect-only:
-    name: Verify target and inspect remote migration history (no writes)
+    name: Verify target and inspect migration history without writes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       NEW_SUPABASE_DB_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
     steps:
-      - name: Checkout clean rebuild branch
+      - name: Checkout target branch
         uses: actions/checkout@v4
         with:
           ref: clean-rebuild-master-world-vip
 
-      - name: Verify exact Supabase project identity
+      - name: Validate exact Supabase target before connecting
         shell: bash
         run: |
           set -euo pipefail
-          test -n "${NEW_SUPABASE_DB_URL:-}" || { echo "::error::Missing NEW_SUPABASE_DB_URL"; exit 1; }
+          test -n "${NEW_SUPABASE_DB_URL:-}" || { echo "::error::Missing NEW_SUPABASE_DB_URL secret"; exit 1; }
           python3 - <<'PY'
           import os, tomllib
           from urllib.parse import urlparse, unquote
           expected = "arjgfuerunsxkonfkord"
-          cfg = tomllib.load(open("supabase/config.toml", "rb"))
+          with open("supabase/config.toml", "rb") as f:
+              cfg = tomllib.load(f)
           u = urlparse(os.environ["NEW_SUPABASE_DB_URL"])
-          assert cfg["project_id"] == expected, "config project ref mismatch"
-          assert u.scheme in ("postgres", "postgresql"), "not a PostgreSQL URI"
+          assert cfg.get("project_id") == expected, "local Supabase project ref mismatch"
+          assert u.scheme in ("postgres", "postgresql"), "invalid PostgreSQL URI scheme"
           assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Supabase Session Pooler"
-          assert unquote(u.username or "") == "postgres." + expected, "wrong Supabase project username"
-          assert u.port == 5432 and u.path == "/postgres", "expected Session Pooler port 5432/database postgres"
-          print("PASS: connection target is MASTER-WORLD-VIP-NEW; secret value hidden.")
+          assert unquote(u.username or "") == "postgres." + expected, "connection username targets another project"
+          assert u.port == 5432 and u.path == "/postgres", "expected Session Pooler port 5432 and database postgres"
+          print("PASS: exact MASTER-WORLD-VIP-NEW target validated; secret value not displayed.")
           PY
 
       - name: Install PostgreSQL client
@@ -52,41 +54,24 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
-      - name: Read-only inspect migration history and project metadata
+      - name: Read-only inspect database and migration history
         shell: bash
         run: |
           set -euo pipefail
-          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
-          SELECT current_database() AS database_name,
-                 current_user AS connected_role,
-                 current_setting('server_version') AS postgres_version,
-                 current_setting('server_version_num') AS postgres_version_num,
-                 (to_regnamespace('supabase_migrations') IS NOT NULL) AS migration_schema_exists,
-                 (to_regclass('supabase_migrations.schema_migrations') IS NOT NULL) AS migration_history_table_exists;
-          SELECT to_regclass('supabase_migrations.schema_migrations') IS NOT NULL AS history_table_exists \gset
-          \if :history_table_exists
-            SELECT table_schema, table_name, column_name, data_type
-            FROM information_schema.columns
-            WHERE table_schema = 'supabase_migrations'
-            ORDER BY table_name, ordinal_position;
-            SELECT version, name
-            FROM supabase_migrations.schema_migrations
-            ORDER BY version;
-          \else
-            \echo 'Migration history table is absent; no repair or creation attempted.'
-          \endif
-          SQL
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -c "SELECT current_database() AS database_name, current_user AS connected_role, current_setting('server_version') AS postgres_version, to_regnamespace('supabase_migrations') IS NOT NULL AS migration_schema_exists, to_regclass('supabase_migrations.schema_migrations') IS NOT NULL AS migration_history_table_exists;"
+          HAS_HISTORY="$(psql "$NEW_SUPABASE_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "SELECT to_regclass('supabase_migrations.schema_migrations') IS NOT NULL")"
+          if [ "$HAS_HISTORY" = "t" ]; then
+            psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -c "SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version;"
+          else
+            echo "Migration history table is absent; no repair or creation attempted."
+          fi
 
       - name: Install Supabase CLI
         run: npx --yes supabase@latest --version
 
-      - name: Compare local and remote migration timestamps (read only)
+      - name: Compare local and remote migration history (read only)
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes supabase@latest migration list --help
           npx --yes supabase@latest migration list --remote="$NEW_SUPABASE_DB_URL"
-          echo "PASS: migration history inspection completed; no repair, apply, or schema write was run."
-
-      - name: Explicitly confirm no production mutation
-        run: echo "READ-ONLY ONLY: this workflow contains no db push, migration repair, function deploy, or Auth user creation."
+          echo "PASS: migration comparison finished; no migration repair, apply, schema write, Auth provisioning, or function deployment was run."
