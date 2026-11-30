@@ -73,16 +73,19 @@ jobs:
             FROM supabase_migrations.schema_migrations
             ORDER BY version;
           \else
-            \\echo 'Migration history table is absent; no repair or creation attempted.'
+            \echo 'Migration history table is absent; no repair or creation attempted.'
           \endif
           SQL
+
+      - name: Install Supabase CLI
+        run: npx --yes supabase@latest --version
 
       - name: Compare local and remote migration timestamps (read only)
         shell: bash
         run: |
           set -euo pipefail
-          supabase migration list --help
-          supabase migration list --remote="$NEW_SUPABASE_DB_URL"
+          npx --yes supabase@latest migration list --help
+          npx --yes supabase@latest migration list --remote="$NEW_SUPABASE_DB_URL"
           echo "PASS: migration history inspection completed; no repair, apply, or schema write was run."
 
       - name: Explicitly confirm no production mutation
