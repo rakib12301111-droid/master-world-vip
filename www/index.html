@@ -264,18 +264,7 @@
 <h2>💼 Work & Earn — কাজ ও আয়</h2>
 <p class="muted">সদস্যরা কাজের সুযোগ পোস্ট করতে, কাজ খুঁজতে এবং আবেদন করতে পারবেন। কাজের শর্ত ও পারিশ্রমিক সরাসরি কাজদাতা ও কর্মীর মধ্যে যাচাই করুন।</p>
 <div id="workEarnStatus" class="notice">কাজ দেখতে বা পোস্ট করতে আগে লগইন করুন। Supabase Work & Earn migration চালু থাকতে হবে।</div>
-<div class="item section" id="memberWorkWallet">
- <h3>💰 আমার Work & Earn Wallet</h3>
- <p class="muted small">শুধু যাচাইকৃত ও client-accepted কাজের সম্পূর্ণ প্রাপ্য এখানে দেখা যাবে। Wallet credit মানে নগদ bKash/Nagad payout সম্পন্ন হয়েছে—এমন নয়। এই পর্যায়ে withdrawal integration চালু নেই।</p>
- <div class="grid">
-  <div class="feature"><strong>মোট অর্জিত</strong><div class="stat" id="workWalletEarned">৳০</div></div>
-  <div class="feature"><strong>Available Ledger Balance</strong><div class="stat" id="workWalletAvailable">৳০</div></div>
-  <div class="feature"><strong>প্রকৃত উত্তোলন/ডেবিট</strong><div class="stat" id="workWalletWithdrawn">৳০</div></div>
- </div>
- <button class="btn secondary" id="refreshWorkEarnWallet" type="button">Wallet Refresh</button>
- <div class="notice" id="workWalletStatus">লগইন করলে নিজের Wallet দেখাবে।</div>
- <div id="workWalletHistory" class="feature-list">লেনদেনের ইতিহাস লোড হয়নি।</div>
-</div>
+
 <div class="grid">
 <div class="card"><div class="label">সক্রিয় কাজ</div><div class="stat" id="workOpenCount">—</div></div>
 <div class="card"><div class="label">আমার পোস্ট</div><div class="stat" id="workMyPostCount">—</div></div>
@@ -314,54 +303,7 @@
 <button class="btn" id="submitWorkApplication" type="button">আবেদন পাঠান</button><button class="btn secondary" id="cancelWorkApplication" type="button">বাতিল</button>
 <div id="workApplyStatus" class="notice">আবেদন পাঠানোর আগে কাজের শর্ত যাচাই করুন।</div>
 </div>
-<div class="section item" id="memberAutoWorkInfo">
-<h3>🤖 Member Auto Work — আপাতত বন্ধ</h3>
-<p class="muted">সাধারণ সদস্যদের জন্য স্বয়ংক্রিয় job execution এখন চালু করা হচ্ছে না। এতে Owner/Admin-এর server, queue, API quota বা নিজের কাজ ধীর হওয়ার ঝুঁকি থাকতে পারে। আপনার নিজের কাজের গতি ও নিরাপত্তাকে অগ্রাধিকার দেওয়া হয়েছে।</p>
-<div class="notice"><strong>বর্তমান সিদ্ধান্ত: Member Auto Work DISABLED.</strong> সাধারণ সদস্যরা স্বয়ংক্রিয় worker চালাতে, Admin-এর job queue ব্যবহার করতে বা Owner-এর reserved resources ব্যবহার করতে পারবেন না। ভবিষ্যতে আলাদা server/account, আলাদা budget cap, load test এবং isolation test সম্পন্ন হলে নতুন করে বিবেচনা করা যাবে।</div>
-<div class="item">
-<h3>📦 Member Auto Work — Protected Package (ভবিষ্যৎ পরিকল্পনা)</h3>
-<p>ভবিষ্যতে সদস্যরা নিজের খরচে আলাদা Member Auto Work প্যাকেজ কিনে কাজ চালানোর সুযোগ পেতে পারেন। প্যাকেজের মূল্য, মেয়াদ, job/credit limit, খরচের সীমা, কাজের শর্ত ও refund policy কেনার আগেই পরিষ্কার দেখানো হবে।</p>
-<div class="notice"><strong>এখনো চালু নয় — কোনো প্যাকেজ কিনবেন না / পেমেন্ট করবেন না।</strong> আলাদা server ও budget, payment/refund পরীক্ষা, নিরাপত্তা পরীক্ষা এবং ১০০% আলাদা refund reserve যাচাই না হওয়া পর্যন্ত package purchase ও Member Auto Work বন্ধ থাকবে।</div>
-<p>যে প্যাকেজে নির্দিষ্ট সময়ের মধ্যে যোগ্য কাজের settled আয় না হলে মূল্য ফেরতের প্রতিশ্রুতি থাকবে, তার প্রতিটি বিক্রির সমপরিমাণ refund reserve আগে থেকেই আলাদা রাখতে হবে। এই টাকা server খরচ, Owner profit বা commission-এ ব্যবহার করা যাবে না। Reserve না থাকলে নতুন বিক্রি বন্ধ থাকবে।</p>
-<p>কাজের আয় নিশ্চিত নয়। Client কাজ গ্রহণ করে payment settle করার পরই আয় গণনা হবে। সব member payment, refund, provider cost ও fee মেটানোর পর প্রকৃত platform net revenue থাকলেই Owner commission/profit হবে।</p>
-<p class="muted small">সদস্যদের package payment সরাসরি Owner-এর লাভ নয়। প্যাকেজের refund সময়/পদ্ধতি, মেয়াদ ও qualifying earning rule আগে প্রকাশ করতে হবে।</p>
-</div>
-<div class="item">
-<h3>🛡️ সদস্য সুরক্ষা — Protected Auto Work Package (ভবিষ্যৎ)</h3>
-<p><strong>আমাদের অঙ্গীকার:</strong> কোনো সাধারণ সদস্য যেন প্যাকেজ কিনে আর্থিক ক্ষতিতে না পড়েন। Member Auto Work বাতিল নয়—আপাতত নিরাপত্তার কারণে বন্ধ রাখা হয়েছে। ভবিষ্যতে আলাদা সার্ভার ও আলাদা বাজেট দিয়ে নিরাপদে চালু করার সুযোগ থাকবে।</p>
-<div class="notice"><strong>বর্তমানে প্যাকেজ বিক্রি / checkout / Auto Work বন্ধ। কোনো টাকা পাঠাবেন না।</strong> ১০০% Refund Reserve, আলাদা operating fund, payment/refund system, dedicated server, security ও load test সম্পূর্ণ যাচাই না হওয়া পর্যন্ত সদস্যদের কাছ থেকে কোনো package fee বা deposit নেওয়া হবে না।</div>
-<ul>
-<li>প্রতিটি package sale-এর সমপরিমাণ ১০০% টাকা আলাদা liquid Refund Reserve-এ রাখতে হবে। এই টাকা server/API খরচ, Owner profit, commission বা অন্য সদস্যের refund-এ ব্যবহার করা যাবে না।</li>
-<li>Auto Work-এর server/API/operations খরচ আলাদা platform-funded budget থেকে হবে; সদস্যদের package payment খরচ করে ফেলা যাবে না।</li>
-<li>নির্দিষ্ট evaluation period শেষে যোগ্য settled কাজের member earning package price-এর কম হলে প্রস্তাবিত নিয়মে পুরো package price original payment method-এ ফেরত; অর্জিত কাজের পারিশ্রমিক সদস্যেরই থাকবে। শর্ত ও refund সময় কেনার আগেই দেখানো হবে।</li>
-<li>Refund Reserve ১০০% না থাকলে, হিসাব mismatch/stale হলে, payment-provider hold থাকলে বা operating budget না থাকলে নতুন package sale ও job স্বয়ংক্রিয়ভাবে বন্ধ থাকবে।</li>
-<li>সদস্যের Auto Work-এর জন্য আলাদা server, queue, storage, API credentials ও খরচের সীমা থাকবে। Owner/Admin-এর Auto Work-এর গতি বা নিরাপত্তা ক্ষতিগ্রস্ত হতে পারবে না।</li>
-<li>Owner-এর লাভ/commission কেবল member payment, refund liability, provider cost ও অন্যান্য দায় সুরক্ষিত/মেটানোর পর প্রকৃত settled platform net revenue থেকে হবে।</li>
-</ul>
-<p class="muted small">কোনো নির্দিষ্ট আয় নিশ্চিত নয়। বাংলাদেশে প্রযোজ্য আইন ও payment provider-এর অনুমোদন, refund test, security audit এবং Owner-এর চূড়ান্ত যাচাই ছাড়া এই প্যাকেজ চালু হবে না।</p>
-</div>
-<div class="item">
-<h3>👥 সদস্যরা কীভাবে কাজ করবেন?</h3>
-<p>সাধারণ সদস্যরা Work & Earn-এর সাধারণ human-reviewed কাজ করতে পারবেন—যেমন বাংলা/ইংরেজি typing, data entry, translation, proofreading, PDF formatting, design ও image editing। প্রতিটি কাজের শর্ত, rate, deadline ও acceptance criteria আগে দেখাতে হবে। কাজের সুযোগ না থাকলে কোনো আয় নিশ্চিত নয়।</p>
-<p class="muted small">সদস্যদের ফোন, mobile data, battery বা bandwidth দিয়ে background automation/compute চালানো হবে না।</p>
-</div>
-<div class="item">
-<h3>💰 Owner Commission — নিরাপদ নিয়ম</h3>
-<p><strong>চূড়ান্ত হার: বণ্টনযোগ্য নিট Platform Revenue-এর ২০% আপনার Admin Profit।</strong> এটি gross client payment বা সদস্যের পারিশ্রমিকের ২০% নয়। Client কাজ গ্রহণ করে payment settle করার পর member payable, tax/fees, refund/chargeback, provider/operations cost এবং সব সুরক্ষিত দায়/রিজার্ভ পূরণ করে যে প্রকৃত নিট platform revenue অবশিষ্ট থাকবে, তার ২০% আপনার Admin Profit হবে।</p>
-<ul><li>৳৫০০ নিট বণ্টনযোগ্য আয় → ৳১০০ Admin Profit</li><li>৳১,০০০ → ৳২০০</li><li>৳৫,০০০ → ৳১,০০০</li><li>৳১০,০০০ → ৳২,০০০</li></ul>
-<p>যাচাইকৃত settlement-এর পর একই atomic ও duplicate-safe transaction-এ সদস্যের সম্পূর্ণ earned payable Member Wallet Ledger-এ এবং আপনার ২০% যোগ্য profit Admin Profit Ledger-এ নথিভুক্ত হবে। সদস্যের মজুরি, refund reserve বা অন্যের অর্থ থেকে কমিশন কাটা যাবে না। হিসাব/রিজার্ভে ঘাটতি বা reconciliation mismatch থাকলে Admin profit posting বন্ধ থাকবে; সদস্যের অর্জিত পাওনা অক্ষত থাকবে।</p>
-<p class="muted small">Admin Settings-এ শুধু verified Owner হার পরিবর্তন করতে পারবেন; ডিফল্ট ২০%, পরিবর্তন audit হবে এবং retroactive হবে না। বর্তমান Work & Earn peer-to-peer listing নিজে থেকে payment collection/payout পরিচালনা করে না। কমিশন ইঞ্জিন, ওয়ালেট ledger posting ও Admin payout integration এখনো live নয়; Member Auto Work package sale/checkout/execution-ও বন্ধ।</p>
-</div>
-<div class="item">
-<h3>🛡️ Owner-এর কাজের সুরক্ষা</h3>
-<ul>
-<li>Admin-এর পাঁচটি Auto Work module আলাদা থাকবে এবং কেবল Admin নিয়ন্ত্রণ করবেন।</li>
-<li>Member Auto Work বন্ধ থাকায় সাধারণ সদস্যদের job আপনার Admin queue বা server capacity ব্যবহার করবে না।</li>
-<li>Member human-task review ও submission workflow আলাদা থাকবে; private Admin files/credentials কখনো প্রকাশ হবে না।</li>
-<li>ভবিষ্যতে member automation চালুর আগে আলাদা infrastructure, hard resource limits, emergency stop, load/isolation tests এবং Owner-এর নির্দিষ্ট budget cap আবশ্যক।</li>
-</ul>
-</div>
-</div>
+
 </div>
 <div class="notice">⚠️ সতর্কতা: MASTER WORLD VIP কোনো চাকরি বা আয়ের নিশ্চয়তা দেয় না এবং সদস্যদের মধ্যে টাকা লেনদেন পরিচালনা করে না। চাকরি পেতে আগাম টাকা, OTP, পাসওয়ার্ড, NID-এর ছবি বা ব্যাংক তথ্য দেবেন না। সন্দেহজনক কাজ Admin Helpdesk-এ জানান।</div>
 </article>
@@ -652,20 +594,7 @@
 <div class="feature"><strong>Support & Notifications</strong><div class="status">পরবর্তী service integration প্রয়োজন</div></div>
 </div>
 </div>
-<section class="section item" id="adminAutoWorkPanel" hidden>
- <h3>🤖 Admin Auto Work — পাঁচটি মডিউল</h3>
- <p class="muted small">এটি Admin-only status panel। পাঁচটি module একসঙ্গে সর্বোচ্চ একটি করে job চালানোর জন্য নকশা করা। Provider connector ও server worker live না হওয়া পর্যন্ত এখানে কোনো job execute হবে না; সব module default-এ disabled থাকবে।</p>
- <div class="grid">
-  <div class="feature"><strong>Execution readiness</strong><div class="stat" id="autoWorkReady">যাচাই হয়নি</div><div class="status" id="autoWorkReadyNote">Database ও worker status যাচাই করুন।</div></div>
-  <div class="feature"><strong>সর্বোচ্চ parallel jobs</strong><div class="stat">৫</div><div class="status">প্রতি module-এ ১টি active job</div></div>
-  <div class="feature"><strong>Paid usage</strong><div class="stat">OFF</div><div class="status">Owner approval ছাড়া paid fallback নয়</div></div>
- </div>
- <div class="actions"><button class="btn secondary" id="refreshAdminAutoWork" type="button">Auto Work Status Refresh</button></div>
- <div class="notice" id="adminAutoWorkStatus" role="status">লগইন ও Admin permission যাচাইয়ের পর status দেখা যাবে।</div>
- <h4 class="section">মডিউল অবস্থা</h4><div id="adminAutoWorkModules" class="feature-list">অবস্থা লোড হয়নি।</div>
- <h4 class="section">সাম্প্রতিক Job Queue</h4><div id="adminAutoWorkJobs" class="feature-list">Queue status লোড হয়নি।</div>
- <p class="muted small">কাজের আয় শুধু বাস্তব client-এর accepted deliverable এবং payment settlement-এর পর গণনা হবে। শুধু job চলা বা free quota ব্যবহার আয় নয়।</p>
-</section>
+
 <section class="section item" id="ownerCompensationPanel" hidden>
  <h3>👑 Admin/Owner — ব্যক্তিগত মাসিক সম্মানী</h3>
  <p class="muted small">মাসিক ন্যূনতম ৳১,০০০। যোগ্য কমিশন বেশি হলে বেশি; কম হলে ঘাটতি বকেয়া। এই হিসাব কেবল Owner দেখতে পারবেন। বকেয়া নগদ টাকা নয়; তহবিল ছাড়া পেমেন্ট হয় না। সদস্যদের কোনো ফি নেই।</p>
@@ -691,21 +620,7 @@
  </div>
  <button class="btn secondary" id="recordOwnerCompPayment" type="button">প্রকৃত পরিশোধ নথিভুক্ত করুন</button>
  <h3 class="section">মাসভিত্তিক হিসাব</h3><div id="ownerCompHistory" class="feature-list">হিসাব লোড হচ্ছে…</div>
- <div class="section item" id="ownerWorkProfitSettings">
-  <h3>📊 Owner Work Profit — ২০% কমিশন</h3>
-  <p class="muted small">শুধু বণ্টনযোগ্য নিট platform revenue-এর ওপর হার প্রযোজ্য। সদস্যের মজুরি, refund reserve, package fee বা gross client payment-এর ওপর নয়। পরিবর্তন নতুন settlement-এ কার্যকর হবে; পুরোনো হিসাব বদলাবে না।</p>
-  <div class="grid">
-   <div class="feature"><strong>বর্তমান হার</strong><div class="stat" id="ownerWorkProfitRate">২০%</div></div>
-   <div class="feature"><strong>মোট Accrued Profit</strong><div class="stat" id="ownerWorkProfitTotal">৳০</div></div>
-   <div class="feature"><strong>এখনো পরিশোধ হয়নি</strong><div class="stat" id="ownerWorkProfitUnpaid">৳০</div></div>
-   <div class="feature"><strong>বাস্তবে পরিশোধ</strong><div class="stat" id="ownerWorkProfitPaid">৳০</div></div>
-  </div>
-  <div class="field"><label for="ownerWorkProfitNewRate">নতুন কমিশন হার (%)</label><input id="ownerWorkProfitNewRate" type="number" min="0" max="50" step="0.01" value="20"></div>
-  <div class="field"><label for="ownerWorkProfitReason">হার পরিবর্তনের কারণ</label><input id="ownerWorkProfitReason" maxlength="500" placeholder="পরিবর্তনের কারণ লিখুন"></div>
-  <div class="actions"><button class="btn" id="saveOwnerWorkProfitRate" type="button">হার সংরক্ষণ</button><button class="btn secondary" id="refreshOwnerWorkProfit" type="button">Profit Ledger Refresh</button></div>
-  <div class="notice" id="ownerWorkProfitStatus">Owner role ও finance migration যাচাই হলে হিসাব দেখাবে।</div>
-  <div id="ownerWorkProfitHistory" class="feature-list">Profit history লোড হয়নি।</div>
- </div>
+ 
 </section>
 <div class="section item"><h3>সদস্যের Admin অনুমতি পরিচালনা</h3>
 <p class="muted small">শুধু Owner role server-side যাচাই হওয়ার পরই এই অপারেশন অনুমোদিত হবে। সদস্যের Supabase User UUID দিন।</p>
@@ -1141,13 +1056,13 @@ async function connect(){
  try{
   client=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   localStorage.setItem('mwvip_supabase_config',JSON.stringify({url,key}));
-  client.auth.onAuthStateChange((_event,session)=>{if(_event==='PASSWORD_RECOVERY'){currentUser=session?.user||null;showPage('account');$('passwordRecoveryPanel').hidden=false;$('recoveryPasswordStatus').textContent='Recovery link গ্রহণ করা হয়েছে। নতুন পাসওয়ার্ড লিখুন।';return;}currentUser=session?.user||null;$('dashAuth').textContent=currentUser?'Logged in':'Connected';if(currentUser){showPage('overview');startMessagingSync();$('memberstatus').textContent='লগইন আছে: '+currentUser.email;setTimeout(()=>{loadProfile();loadPrivacyRequests();if(typeof loadVerificationRequests==='function')loadVerificationRequests();if(typeof refreshAdminAccess==='function')refreshAdminAccess();if(typeof loadMyWorkEarnWallet==='function')loadMyWorkEarnWallet();},0)}else{stopMessagingSync();$('memberstatus').textContent='লগইন করুন।';$('profileResult').textContent='লগইন করা নেই।';$('privacyRequestList').textContent='অনুরোধ দেখতে লগইন করুন।'}});
+  client.auth.onAuthStateChange((_event,session)=>{if(_event==='PASSWORD_RECOVERY'){currentUser=session?.user||null;showPage('account');$('passwordRecoveryPanel').hidden=false;$('recoveryPasswordStatus').textContent='Recovery link গ্রহণ করা হয়েছে। নতুন পাসওয়ার্ড লিখুন।';return;}currentUser=session?.user||null;$('dashAuth').textContent=currentUser?'Logged in':'Connected';if(currentUser){showPage('overview');startMessagingSync();$('memberstatus').textContent='লগইন আছে: '+currentUser.email;setTimeout(()=>{loadProfile();loadPrivacyRequests();if(typeof loadVerificationRequests==='function')loadVerificationRequests();if(typeof refreshAdminAccess==='function')refreshAdminAccess();},0)}else{stopMessagingSync();$('memberstatus').textContent='লগইন করুন।';$('profileResult').textContent='লগইন করা নেই।';$('privacyRequestList').textContent='অনুরোধ দেখতে লগইন করুন।'}});
   const {data,error}=await client.auth.getSession();if(error)throw error;
   currentUser=data.session?.user||null;
   setStatus(currentUser?'সংযুক্ত এবং লগইন আছে: '+currentUser.email:'Supabase সংযুক্ত হয়েছে। এখন Register অথবা Login করুন।');
   $('dashAuth').textContent=currentUser?'Logged in':'Connected';
   if(new URLSearchParams(location.search).has('member')){showPage('publicProfile');await loadPublicMemberProfile();}
-  else if(currentUser){await loadProfile();startMessagingSync();showPage('overview');if(typeof loadMyWorkEarnWallet==='function')await loadMyWorkEarnWallet();}
+  else if(currentUser){await loadProfile();startMessagingSync();showPage('overview');}
   else if(localStorage.getItem('mwvip_setup_completed')==='true'||localStorage.getItem('mwvip_setup_skipped')==='true'){showPage('account');}
 
  }catch(e){client=null;setStatus('সংযোগে সমস্যা: '+e.message)}
@@ -2156,79 +2071,8 @@ async function refreshAdminAccess(){
   roleEl.textContent=data||'Member';
   statusEl.textContent=data==='owner'?'আপনি Owner — সব role নিয়ন্ত্রণ করতে পারবেন।':(data==='super_admin'?'Super Admin access':(data==='admin'?'Admin access':(data==='moderator'?'Moderator access':'সাধারণ সদস্য; Admin নিয়ন্ত্রণ নেই।')));
   if(compPanel)compPanel.hidden=data!=='owner';
-  const autoPanel=$('adminAutoWorkPanel');
-  const canViewAutoWork=['owner','super_admin','admin'].includes(data);
-  if(autoPanel)autoPanel.hidden=!canViewAutoWork;
-  if(canViewAutoWork)await loadAdminAutoWorkOverview();
-  if(data==='owner'){await loadOwnerCompensation();await loadOwnerWorkProfit();}
+  if(data==='owner'){await loadOwnerCompensation();}
 }
-async function loadAdminAutoWorkOverview(){
- const status=$('adminAutoWorkStatus'),modules=$('adminAutoWorkModules'),jobs=$('adminAutoWorkJobs');
- if(!client||!currentUser){if(status)status.textContent='আগে লগইন করুন।';return;}
- if(status)status.textContent='Supabase Auto Work overview লোড হচ্ছে…';
- try{
-  const {data,error}=await client.rpc('admin_auto_work_overview');
-  if(error)throw error;
-  const ready=data?.execution_ready===true;
-  $('autoWorkReady').textContent=ready?'READY':'NOT READY';
-  $('autoWorkReadyNote').textContent=data?.note||'Worker readiness server থেকে যাচাই করা হয়েছে।';
-  modules.replaceChildren();
-  (data?.modules||[]).forEach(m=>{
-   const card=safeNode('div','feature');
-   card.append(safeNode('strong','',m.display_name||m.work_type));
-   card.append(safeNode('div','status',(m.enabled?'ENABLED':'DISABLED')+' · Provider: '+(m.provider_status||'unknown')));
-   card.append(safeNode('div','small muted','Daily cap '+moneyBDT(m.daily_budget_bdt)+' · Used '+moneyBDT(m.daily_cost_bdt)));
-   card.append(safeNode('div','small muted','Last run: '+(m.last_run_at?new Date(m.last_run_at).toLocaleString('bn-BD'):'এখনো হয়নি')));
-   modules.append(card);
-  });
-  if(!(data?.modules||[]).length)modules.append(safeNode('div','muted small','কোনো module record পাওয়া যায়নি। Migration status যাচাই করুন।'));
-  jobs.replaceChildren();
-  (data?.jobs_last_7_days||[]).forEach(j=>jobs.append(safeNode('div','feature',String(j.status)+': '+String(j.count))));
-  if(!(data?.jobs_last_7_days||[]).length)jobs.append(safeNode('div','muted small','গত ৭ দিনে কোনো job record নেই।'));
-  if(status)status.textContent=(ready?'Worker execution readiness সক্রিয়। ':'Control-plane only; worker/connector এখনো প্রস্তুত নয়। ')+(data?.note||'');
- }catch(e){
-  $('autoWorkReady').textContent='NOT CONNECTED';
-  $('autoWorkReadyNote').textContent='Migration apply / RPC availability যাচাই প্রয়োজন।';
-  if(status)status.textContent='Auto Work status লোড হয়নি: '+(e.message||String(e))+'। Auto Work migration এখনো apply না হলে এটি স্বাভাবিক।';
-  modules.replaceChildren(safeNode('div','muted small','Database migration না থাকলে module status পাওয়া যাবে না।'));
-  jobs.replaceChildren(safeNode('div','muted small','Queue status unavailable.'));
- }
-}
-$('refreshAdminAutoWork')?.addEventListener('click',loadAdminAutoWorkOverview);
-async function loadOwnerWorkProfit(){
- if(!client||!currentUser)return;
- const status=$('ownerWorkProfitStatus'),host=$('ownerWorkProfitHistory');
- try{
-  const {data,error}=await client.rpc('get_my_work_earn_profit_ledger');if(error)throw error;
-  $('ownerWorkProfitRate').textContent=String(data.rate??20)+'%';
-  $('ownerWorkProfitNewRate').value=String(data.rate??20);
-  $('ownerWorkProfitTotal').textContent=moneyBDT(data.profit_total||0);
-  $('ownerWorkProfitUnpaid').textContent=moneyBDT(data.unpaid_accrued||0);
-  $('ownerWorkProfitPaid').textContent=moneyBDT(data.paid_total||0);
-  host.replaceChildren();
-  const rows=data.entries||[];
-  if(!rows.length)host.append(safeNode('div','muted small','এখনো কোনো verified settlement থেকে Owner profit accrual হয়নি।'));
-  rows.forEach(x=>{
-   const row=safeNode('div','feature');
-   row.append(safeNode('strong','',moneyBDT(x.profit)+' · '+String(x.rate)+'%'));
-   row.append(safeNode('div','small muted','নিট বণ্টনযোগ্য আয় '+moneyBDT(x.net_revenue)+' · '+String(x.status||'accrued')));
-   row.append(safeNode('div','small muted',x.created_at?new Date(x.created_at).toLocaleString('bn-BD'):''));
-   host.append(row);
-  });
-  if(status)status.textContent='Owner-only profit ledger লোড হয়েছে। Accrued মানে ledger-এ হিসাব; ব্যাংক/bKash/Nagad-এ টাকা পাঠানো সম্পন্ন নয়।';
- }catch(e){if(status)status.textContent='Owner Profit Ledger এখনো প্রস্তুত নয়: '+(e.message||String(e))+'। Finance migration apply না হওয়া পর্যন্ত এটি স্বাভাবিক।';}
-}
-$('refreshOwnerWorkProfit')?.addEventListener('click',loadOwnerWorkProfit);
-$('saveOwnerWorkProfitRate')?.addEventListener('click',async()=>{
- const rate=Number($('ownerWorkProfitNewRate').value),reason=$('ownerWorkProfitReason').value.trim(),btn=$('saveOwnerWorkProfitRate');
- if(!Number.isFinite(rate)||rate<0||rate>50||!reason||reason.length<4){$('ownerWorkProfitStatus').textContent='০–৫০% এর মধ্যে হার এবং কমপক্ষে ৪ অক্ষরের কারণ দিন।';return;}
- btn.disabled=true;
- try{const {error}=await client.rpc('owner_set_work_earn_profit_rate',{p_rate:rate,p_reason:reason});if(error)throw error;
-  $('ownerWorkProfitReason').value='';await loadOwnerWorkProfit();
-  $('ownerWorkProfitStatus').textContent='নতুন হার সংরক্ষিত হয়েছে। এটি শুধু পরবর্তী settlement-এ প্রযোজ্য হবে।';
- }catch(e){$('ownerWorkProfitStatus').textContent='হার পরিবর্তন হয়নি: '+(e.message||String(e));}
- finally{btn.disabled=false;}
-});
 async function loadOwnerCompensation(){
  if(!client||!currentUser)return;
  const status=$('ownerCompStatus');
@@ -2858,22 +2702,6 @@ $('lookupMemberLocation')?.addEventListener('click',async()=>{
 
 
 /* Work & Earn — member job board. All writes are authenticated and RLS-protected. */
-async function loadMyWorkEarnWallet(){
- const status=$('workWalletStatus'),host=$('workWalletHistory');
- if(!client||!currentUser){if(status)status.textContent='আগে লগইন করুন।';return;}
- try{
-  const {data,error}=await client.rpc('get_my_work_earn_wallet');if(error)throw error;
-  $('workWalletEarned').textContent=moneyBDT(data.earned_total||0);
-  $('workWalletAvailable').textContent=moneyBDT(data.available_balance||0);
-  $('workWalletWithdrawn').textContent=moneyBDT(data.withdrawn_total||0);
-  host.replaceChildren();
-  const rows=data.transactions||[];
-  if(!rows.length)host.append(safeNode('div','muted small','এখনো কোনো Work & Earn payment ledger entry নেই।'));
-  rows.forEach(x=>host.append(safeNode('div','feature',(x.entry_type==='credit'?'+ ':'− ')+moneyBDT(x.amount)+' · '+String(x.description||'')+' · '+(x.created_at?new Date(x.created_at).toLocaleString('bn-BD'):''))));
-  if(status)status.textContent='আপনার ব্যক্তিগত Work & Earn Wallet ledger লোড হয়েছে। এটি cash payout confirmation নয়।';
- }catch(e){if(status)status.textContent='Wallet এখনো প্রস্তুত নয়: '+(e.message||String(e))+'। Finance migration apply না হওয়া পর্যন্ত এটি স্বাভাবিক।';}
-}
-$('refreshWorkEarnWallet')?.addEventListener('click',loadMyWorkEarnWallet);
 const WORK_CATEGORIES=['Typing & Data Entry','Design & Creative','Writing & Translation','Marketing & Sales','Development & IT','Education & Tutoring','Other'];
 function workStatus(message,ok=false){const el=$('workEarnStatus');if(el){el.className='notice'+(ok?' success':'');el.textContent=message;}}
 function workText(value){return String(value??'');}
@@ -2985,7 +2813,7 @@ window.mwvipGetUser=()=>currentUser;
 <script src="./vip-security-center.js" defer></script>
 <script src="./admin-dashboard.js?v=20261127-1" defer></script>
 <script src="./member-dashboard.js?v=20261128-1" defer></script>
-<script src="./local-work-ui.js?v=20261128-1" defer></script>\n<script>
+\n<script>
 // MW VIP Global Internet: honest connectivity diagnostics; no simulated satellite access.
 $('mwProviderConnect')?.addEventListener('click',()=>{const n=$('mwInternetNotice');if(n)n.textContent='সংযোগ স্থাপন করা যায়নি: কোনো অনুমোদিত স্যাটেলাইট/নেটওয়ার্ক প্রোভাইডার API বা হার্ডওয়্যার এখনো কনফিগার করা হয়নি।';});
 $('mwCheckInternet')?.addEventListener('click',async()=>{const state=$('mwNetState'),detail=$('mwNetDetail'),notice=$('mwInternetNotice'),btn=$('mwCheckInternet');btn.disabled=true;if(state)state.textContent='পরীক্ষা চলছে…';try{if(!navigator.onLine)throw new Error('এই ডিভাইসে নেটওয়ার্ক সংযোগ নেই।');const response=await fetch('./manifest.webmanifest?mwvip_health='+Date.now(),{cache:'no-store'});if(!response.ok)throw new Error('অ্যাপ সার্ভার পরীক্ষা ব্যর্থ হয়েছে।');if(state)state.textContent='APP ONLINE';if(detail)detail.textContent='অ্যাপ সার্ভারের সঙ্গে সংযোগ পাওয়া গেছে; এটি স্যাটেলাইট সংযোগের প্রমাণ নয়।';if(notice)notice.textContent='বর্তমান ডিভাইসে ইন্টারনেট পাওয়া যাচ্ছে। এটি বিদ্যমান Wi-Fi/মোবাইল নেটওয়ার্ক হতে পারে; MW VIP স্যাটেলাইট সেবা এখনো সক্রিয় নয়।';}catch(e){if(state)state.textContent='OFFLINE';if(detail)detail.textContent=e.message;if(notice)notice.textContent='লাইভ সংযোগ পাওয়া যায়নি: '+e.message;}finally{btn.disabled=false;}});
