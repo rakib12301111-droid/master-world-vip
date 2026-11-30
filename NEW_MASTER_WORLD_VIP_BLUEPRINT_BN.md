@@ -200,3 +200,15 @@ Owner-এর নতুন scope confirmation পাওয়ার পর পরব
 ---
 
 **এই নথি নতুন অ্যাপের একক implementation specification। পুরোনো handover ইতিহাস সংরক্ষণ করবে; এই নথি নতুন কাজের নিয়ম নির্ধারণ করবে।**
+
+
+## 11. ভবিষ্যৎ App Update ব্যবস্থা
+
+- App version semantic format `MAJOR.MINOR.PATCH` হবে; বর্তমানে `0.2.0`।
+- `new-app/version.json` হবে update manifest; version, release date, release notes এবং minimum supported version রাখবে।
+- App start-এ manifest no-cache fetch হবে; network error হলে login/app ব্যবহার বন্ধ না করে update status দেখাবে।
+- নতুন version পাওয়া গেলে user-কে release note ও “নতুন সংস্করণ চালু করুন” control দেখাবে; user-এর click ছাড়া reload/install হবে না।
+- `new-app/CHANGELOG_BN.md`-এ প্রতিটি release-এর পরিবর্তন নথিভুক্ত হবে।
+- GitHub Actions validation workflow app.js syntax ও version manifest JSON যাচাই করবে।
+- এই mechanism update notification ও reload প্রস্তুত করে; এটি নিজে GitHub Pages deploy করে না। Deployment workflow/hosting switch কেবল নতুন backend ও role security acceptance-এর পরে আলাদাভাবে configure করতে হবে।
+- কোনো update-এ database migration থাকলে আগে backup, staging migration, smoke test, rollback plan এবং তারপর production release বাধ্যতামূলক।
