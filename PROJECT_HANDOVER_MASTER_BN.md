@@ -2840,3 +2840,32 @@ Branch: `clean-rebuild-master-world-vip`
 - Production login remains disabled; no user should be told that real earning or 24/7 execution is active.
 - Supabase connector UI access may still show Permission Denied; GitHub Actions DB secret connectivity is now independently verified for the exact project.
 - Next safe work: retrieve/record diagnostic run output and migration list, revalidate/restore-test encrypted backup in an isolated environment, then build and test the next migration set in disposable PostgreSQL before any Production approval gate.
+
+
+## 26. ১ ডিসেম্বর ২০২৬ — Backup Restore ও Remote Migration Log-এর গভীর যাচাই
+
+### Backup Run #46485769904 — artifact ও restore ফল
+- Workflow run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46485769904
+- Artifact ID: `15407799243`, নাম `master-world-vip-new-encrypted-db-backup`, আকার 2,091 bytes; ১ ডিসেম্বর যাচাইয়ে expired=false, মেয়াদ ৭ ডিসেম্বর ২০২৬।
+- SHA-256: `97f5f06dcefdc4404fee020b32eb48264ce5823193fbb946f5218c55160e637d`.
+- Job-এর backup/export, encryption, isolated local Supabase restore, checksum এবং artifact upload step SUCCESS।
+- Restore log-এ decrypted bundle checksum verified এবং restore command সফল; কিন্তু শেষে **Restored public table count: 0**।
+- বর্তমান workflow-এর assertion ছিল `test "$RESTORED_TABLES" -ge 0`, ফলে শূন্য table-ও PASS হয়েছে। তাই এই run-কে কার্যকর application-data restore acceptance বলা যাবে না। Restore gate এখনো **NOT ACCEPTED / INCONCLUSIVE**।
+- পরবর্তী backup workflow-তে non-empty public table/schema assertion এবং প্রত্যাশিত row-count যাচাই বাধ্যতামূলক করতে হবে; source DB-তে সত্যিই কোনো public app table না থাকলে আগে তা স্পষ্টভাবে নির্ণয় করতে হবে।
+- Backup scope Supabase-managed Auth/Realtime/Storage platform data অন্তর্ভুক্ত করে না; এই সীমা বজায় থাকবে।
+
+### Run #46494970042 — exact remote migration inspection
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46494970042
+- Job SUCCESS; target guard-এ project ref `arjgfuerunsxkonfkord` যাচাই হয়েছে।
+- Live DB read-only query: database `postgres`, connected role `postgres`, PostgreSQL `17.12`; `supabase_migrations` schema ও `schema_migrations` table অনুপস্থিত।
+- CLI migration comparison-এ local `20261130120000` migration pending এবং remote version ফাঁকা দেখিয়েছে। কোনো migration history repair বা apply করা হয়নি।
+- Remote connection output-এ pooler endpoint `aws-1-ap-southeast-2.pooler.supabase.com:5432` দেখিয়েছে। Secret প্রকাশ করা হয়নি।
+- অর্থাৎ target database এখনো migration-history initialized নয়; Production migration apply/repair করা যাবে না যতক্ষণ না restore/data state ও migration baseline আলাদা করে যাচাই করা হয়।
+
+### Release gate সিদ্ধান্ত
+- Backup artifact পাওয়া গেছে; কিন্তু 0 public table restore হওয়ায় restore acceptance **BLOCKED**।
+- Remote migration history অনুপস্থিত; local secure-role migration pending।
+- Live OWNER/ADMIN/MEMBER Auth ও role permission test এখনো NOT RUN।
+- Production migration, Auth provisioning, Edge Function deployment এবং Login activation করা হয়নি।
+- পরবর্তী নিরাপদ কাজ: backup workflow-তে zero-table false-pass বন্ধ করা; target-এর public schema/table inventory এবং backup contents non-secret summary-তে বের করা; তারপর isolated restore test-এ table + row-count match প্রমাণ করা।
+- Entitlement/Auto Work backend-এর migration source ও disposable tests তৈরি করা যেতে পারে, কিন্তু Production apply/launch নয়। Free entitlement এক নির্দিষ্ট owner-allowlisted Admin UUID-তে সীমাবদ্ধ; অন্য Admin নয়; Member কেবল verified active Paid Plan-এ কাজ পাবে।
