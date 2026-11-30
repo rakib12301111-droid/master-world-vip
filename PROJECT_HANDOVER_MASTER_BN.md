@@ -2189,3 +2189,34 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 3. Supabase owning account reconnect করে target project read-only list/get permission নিশ্চিত করুন।
 4. R2 secrets user-side-এ configure হলে upload এবং object read-back test করুন।
 5. Railway project/service তৈরি নয় যতক্ষণ না existing project/hosting প্রয়োজন ও billing scope স্পষ্ট হয়।
+
+
+## ১ ডিসেম্বর ২০২৬ — Supabase Management API Access Diagnostic: HTTP 403
+
+### প্রাপ্ত বাস্তব প্রমাণ
+- GitHub Actions diagnostic request: `GET https://api.supabase.com/v1/projects`
+- Response: HTTP `403 Forbidden`
+- Workflow step message: `Supabase Management API returned HTTP 403`; response body নিরাপত্তার জন্য log-এ প্রকাশ করা হয়নি।
+- ফলে target project `arjgfuerunsxkonfkord`-এর visibility check পর্যন্ত পৌঁছায়নি। এই run থেকে project অনুপস্থিত, Database permission ব্যর্থ, বা Edge Functions permission ব্যর্থ—কোনোটিই সিদ্ধান্ত করা যাবে না।
+- HTTP 403 হলো authorization/scope/role বাধা; token secret GitHub-এ আছে বা Last updated `now`—এটি শুধু secret update-এর প্রমাণ, Supabase API access সফল হওয়ার প্রমাণ নয়।
+
+### সম্ভাব্য কারণ ও সীমা
+- বর্তমান diagnostic পুরো organization/project তালিকা পড়তে `GET /v1/projects` ব্যবহার করছে।
+- Project-scoped token-এ কেবল একটি নির্বাচিত project-এর permission থাকলে account-wide project-list endpoint-এ প্রয়োজনীয় scope নাও থাকতে পারে।
+- তাই `Account and organization → Projects (account-wide) → Read only` অনুমতি এই নির্দিষ্ট list endpoint-এর জন্য প্রয়োজন হতে পারে। এটি এখনো পরীক্ষিত নয়; HTTP 403 response body ইচ্ছাকৃতভাবে suppress করা হয়েছে।
+- এই অনুমতি দিলেই যে project-scoped token-এর অন্য API permission বা target project access নিশ্চিত হবে, তা ধরে নেওয়া যাবে না।
+
+### পরবর্তী নিরাপদ পদক্ষেপ
+1. Supabase Access Tokens-এ `MASTER_WORLD_VIP_GITHUB_NEW_2` (অথবা বর্তমানে ব্যবহৃত নতুন token)-এর scope পর্যালোচনা করতে হবে।
+2. প্রথম পছন্দ: diagnostic workflow-কে account-wide list endpoint-এর বদলে নির্দিষ্ট project endpoint `GET /v1/projects/arjgfuerunsxkonfkord` ব্যবহার করানো, যদি Supabase token scope-এ ওই project endpoint সমর্থিত হয়। এতে account-wide Projects permission এড়ানো যেতে পারে। তবে workflow source path ও endpoint-এর live response যাচাই না করে পরিবর্তন করা যাবে না।
+3. যদি workflow আপাতত `GET /v1/projects`-ই ব্যবহার করে, তাহলে সীমিত অতিরিক্ত permission হিসেবে কেবল `Projects (account-wide) → Read only` দেওয়া যেতে পারে; `SQL snippets` এবং `Organization settings` No Access থাকবে। কোনো Account-wide Write permission নয়।
+4. Permission পরিবর্তন/নতুন token হলে GitHub repository secret `SUPABASE_ACCESS_TOKEN`-এ value আপডেট করে diagnostic পুনরায় চালাতে হবে। Secret value কখনো log বা chat-এ প্রকাশ নয়।
+5. Diagnostic-এ exact target ref দৃশ্যমান এবং project metadata ফেরত এলেই কেবল Project visibility PASS লেখা যাবে। Database, Migration ও Edge Function permission পৃথকভাবে যাচাই করতে হবে।
+6. Production migration, migration-history repair, Auth provisioning, Edge Function deployment—সবই আপাতত HOLD। আলাদা স্পষ্ট Production approval ও বিদ্যমান backup/restore safety gate ছাড়া কোনো live write নয়।
+
+### বর্তমান অবস্থা
+- `SUPABASE_ACCESS_TOKEN` GitHub Repository Secret-এর Last updated `now`—ব্যবহারকারীর UI screenshot অনুযায়ী; secret value স্বাধীনভাবে দেখা/যাচাই করা হয়নি।
+- Management API access: **BLOCKED — HTTP 403**।
+- Exact project visibility: **NOT VERIFIED**।
+- Database/Migrations/Edge Functions access: **NOT VERIFIED**।
+- পরবর্তী একমাত্র প্রয়োজনীয় পদক্ষেপ: token scope-এ account-wide Projects Read-only যোগ করে পুনরায় diagnostic চালানো, অথবা workflow-কে exact project endpoint-এ নিরাপদে পরিবর্তন করে পরীক্ষা করা।
