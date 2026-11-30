@@ -41,26 +41,28 @@ jobs:
           test -n "$DATABASE_URL" || { echo "::error::NEW_SUPABASE_DB_URL secret is missing"; exit 1; }
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+          roles_table_exists="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atqc "select to_regclass('public.user_roles') is not null")"
+          if [[ "$roles_table_exists" != "t" ]]; then
+            echo "::error::public.user_roles does not exist in NEW_SUPABASE_DB_URL. The target database has not had the role foundation migration applied. No database changes were made."
+            exit 1
+          fi
           result="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -At \
             -v owner_email="$OWNER_GMAIL" \
             -v admin_email="$ADMIN_GMAIL" \
             -v member_email="$MEMBER_GMAIL" <<'SQL'
-          select case
-            when to_regclass('public.user_roles') is null then 'ROLE_TABLE_MISSING'
-            else coalesce((
-              select string_agg(
-                case
-                  when lower(u.email) = lower(:'owner_email') and r.role = 'OWNER' then 'OWNER_OK'
-                  when lower(u.email) = lower(:'admin_email') and r.role = 'ADMIN' then 'ADMIN_OK'
-                  when lower(u.email) = lower(:'member_email') and r.role = 'MEMBER' then 'MEMBER_OK'
-                  else 'ROLE_MISMATCH'
-                end, ',' order by u.email
-              )
-              from auth.users u
-              left join public.user_roles r on r.user_id = u.id
-              where lower(u.email) in (lower(:'owner_email'), lower(:'admin_email'), lower(:'member_email'))
-            ), 'NO_AUTH_USERS')
-          end;
+          select coalesce((
+            select string_agg(
+              case
+                when lower(u.email) = lower(:'owner_email') and r.role = 'OWNER' then 'OWNER_OK'
+                when lower(u.email) = lower(:'admin_email') and r.role = 'ADMIN' then 'ADMIN_OK'
+                when lower(u.email) = lower(:'member_email') and r.role = 'MEMBER' then 'MEMBER_OK'
+                else 'ROLE_MISMATCH'
+              end, ',' order by u.email
+            )
+            from auth.users u
+            left join public.user_roles r on r.user_id = u.id
+            where lower(u.email) in (lower(:'owner_email'), lower(:'admin_email'), lower(:'member_email'))
+          ), 'NO_AUTH_USERS');
           SQL
           )"
           case "$result" in
