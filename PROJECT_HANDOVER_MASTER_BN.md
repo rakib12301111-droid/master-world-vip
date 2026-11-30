@@ -2651,3 +2651,31 @@ A successful public-schema restore test does not authorize Production migration.
 6. Enable login only after all acceptance tests pass.
 
 **No Production database write, Auth-user creation, Edge Function deployment, or login enablement occurred in this update.**
+
+
+## ২০. ১ ডিসেম্বর ২০২৬ — ব্র্যান্ড/Free Plan নীতি ও Connector-বিকল্প Read-only Diagnostic
+
+### স্থায়ী Product Direction — মালিকের স্পষ্ট নির্দেশ
+- MASTER WORLD VIP-কে আগের অ্যাপের চেয়ে আরও শক্তিশালী, স্বতন্ত্র ও premium global brand হিসেবে তৈরি করতে হবে।
+- 24/7 Automatic Work-এর **Free Plan কেবল Admin-এর নিজস্ব কাজের জন্য** থাকবে।
+- সাধারণ Member-এর Auto Work চালাতে Paid Plan বাধ্যতামূলক; Free Admin entitlement কোনো Member account-এ প্রয়োগ করা যাবে না।
+- Admin Free entitlement ও Member Paid-only enforcement প্রতিটি server-side work entry point, scheduler/queue/worker, order assignment এবং API-তে যাচাই করতে হবে; শুধু UI-তে লুকিয়ে রাখলে হবে না।
+- Admin প্রয়োজনে Paid Plan-ও নিতে পারবেন; Free entitlement-কে Member-এর জন্য public/free earning promise হিসেবে দেখানো যাবে না।
+- এই product rule পরবর্তী architecture, database policy, billing, automation এবং acceptance tests-এ বাধ্যতামূলক।
+
+### Supabase Connector-এর বিকল্প — GitHub Actions diagnostic প্রস্তুত
+- Added workflow: `.github/workflows/new-supabase-production-readiness.yml`.
+- Commits: initial `d36d2a6a82a5d00893cf55a5e87e079836b576e5`; safe absent-history handling `dc761651772513bbdbc49e284c2e935bf62665cd`.
+- Workflow uses only the existing GitHub secret `NEW_SUPABASE_DB_URL`; validates Session Pooler identity against project ref `arjgfuerunsxkonfkord`.
+- It performs read-only PostgreSQL metadata/history inspection and `supabase migration list --remote=<database-url>`.
+- It contains **no** `db push`, `migration repair`, SQL DDL/DML, Edge Function deploy, Auth user creation, or login enablement.
+- This provides an alternate diagnostic path through GitHub Actions without Supabase project-list access. It does not itself fix migration history or perform production changes.
+- Current GitHub connector does not expose a workflow-dispatch action. The workflow is configured to run on a commit touching its path; if GitHub does not automatically start it, owner may need to press **Run workflow** in Actions.
+- Supabase CLI v3 documentation confirms remote database targeting with `--remote=<URL>`, migration history in `supabase_migrations.schema_migrations`, and hosted mutation confirmation requirements. References: https://supabase.com/docs/reference/cli/global-flags and https://supabase.com/docs/guides/local-development/cli/migrating-to-v3.
+
+### Current state after this update
+- New read-only diagnostic workflow source: committed; execution result not yet independently read back.
+- Supabase Connector: still no project-list access; do not use the legacy project.
+- Production migration history: unresolved until diagnostic run output is inspected.
+- Production migration, Auth provisioning, Edge Function deployment, live role tests, and login activation: not performed by this update.
+- Next safe step: inspect the diagnostic workflow run and use its output to decide the documented migration-history path; only then prepare separately gated production apply/deploy and real Auth acceptance tests.
