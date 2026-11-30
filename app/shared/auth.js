@@ -24,12 +24,12 @@ if (form) {
       show("Authentication is not released yet.");
       return;
     }
-    if (!["OWNER", "ADMIN", "MEMBER"].includes(role)) {
+    if (![ "OWNER", "ADMIN", "MEMBER" ].includes(role)) {
       show("Invalid role configuration.");
       return;
     }
 
-    submit.disabled = true;
+    if (submit) submit.disabled = true;
     show("Signing in and verifying account permissions…");
     const client = createClient(config.url, config.anonKey);
     const email = form.elements.email.value.trim();
@@ -38,7 +38,7 @@ if (form) {
 
     if (error || !data.session) {
       show("Login failed. Check your credentials or account status.");
-      submit.disabled = false;
+      if (submit) submit.disabled = false;
       return;
     }
 
@@ -49,11 +49,10 @@ if (form) {
     if (gateError || gate?.role !== role || gate?.user_id !== data.user.id) {
       await client.auth.signOut();
       show("Access denied. This account does not have the required role.");
-      submit.disabled = false;
+      if (submit) submit.disabled = false;
       return;
     }
 
-    show("Role verified. Dashboard routing is not yet configured.");
-    submit.disabled = false;
+    window.location.assign("./dashboard.html");
   });
 }
