@@ -1,4 +1,28 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MASTER WORLD VIP — ADMIN</title><link rel="stylesheet" href="../shared.css">
-<main><p class="eyebrow">MASTER WORLD VIP</p><h1>ADMIN Portal</h1><p>Admin workspace scaffold. OWNER-only actions must remain inaccessible to ADMIN.</p><form><label>Email <input type="email" autocomplete="username" required></label><label>Password <input type="password" autocomplete="current-password" required></label><button type="button" disabled>Authentication integration pending</button></form><p class="note">No login is active until Supabase Auth and server-side ADMIN authorization are integrated and tested.</p></main></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d19">
+  <title>MASTER WORLD VIP — ADMIN Login</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+  <main>
+    <p class="eyebrow">MASTER WORLD VIP · SECURE ACCESS</p>
+    <h1>ADMIN Login</h1>
+    <p>Sign in with the registered ADMIN account.</p>
+    <form>
+      <label for="admin-email">ADMIN Gmail
+        <input id="admin-email" name="email" type="email" value="rakib12301111@gmail.com" autocomplete="username" required>
+      </label>
+      <label for="admin-password">Password
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Enter ADMIN password" required>
+      </label>
+      <button type="button" disabled aria-disabled="true">Login integration pending</button>
+    </form>
+    <p><a href="../auth/password-recovery.html">Forgot password?</a></p>
+    <p class="note">This page currently displays the ADMIN login form only. Supabase Auth and trusted backend ADMIN-role verification must be connected and tested before login is enabled. ADMIN access must never include OWNER-only actions. Do not enter a password until that integration is complete.</p>
+  </main>
+</body>
+</html>
