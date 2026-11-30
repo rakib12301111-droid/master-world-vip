@@ -15,7 +15,7 @@
       <span class="brand-mark">MW</span>
       <span><strong>MASTER WORLD</strong><small>VIP PLATFORM</small></span>
     </a>
-    <span class="version">FRESH START · v0.1</span>
+    <span class="version" id="app-version">FRESH START · v0.2.0</span>
   </header>
 
   <main id="home">
@@ -48,8 +48,13 @@
       <div><strong>নতুন অ্যাপের ভিত্তি তৈরি হচ্ছে</strong><p id="status-text">এটি প্রাথমিক UI। নিরাপদ Auth ও Backend সংযোগ এখনো যুক্ত হয়নি।</p></div>
     </section>
 
+    <section class="update-panel" aria-live="polite">
+      <div><strong>অ্যাপ আপডেট</strong><p id="update-status">বর্তমান সংস্করণ যাচাই করা হচ্ছে…</p></div>
+      <button type="button" id="check-update">আপডেট পরীক্ষা</button>
+      <button type="button" id="apply-update" hidden>নতুন সংস্করণ চালু করুন</button>
+    </section>
     <footer><span>MASTER WORLD VIP</span><span>SECURE BY DESIGN · BUILT STEP BY STEP</span></footer>
   </main>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=0.2.0"></script>
 </body>
 </html>
