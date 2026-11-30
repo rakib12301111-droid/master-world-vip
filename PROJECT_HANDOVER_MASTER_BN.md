@@ -2604,3 +2604,50 @@ A successful public-schema restore test does not authorize Production migration.
 - Supabase CLI v3 guidance checked against current official docs: hosted DB commands require explicit `--remote`; CLI v3 defaults database commands to local stack. See https://supabase.com/docs/guides/local-development/cli-workflows and https://supabase.com/docs/guides/local-development/cli/migrating-to-v3.
 - Next: inspect run #46487542408 until the disposable job reaches a terminal result; fix only a demonstrated test failure, then inspect migration-history state and write the migration impact/rollback note. Production approval remains a separate gate: `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
 
+## ১৯. ১ ডিসেম্বর ২০২৬ — Disposable SQL/RLS পরীক্ষা PASS; impact/rollback নোট প্রস্তুত
+
+### Disposable PostgreSQL 17 test — PASS
+- Run: [#46487542408](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46487542408)
+- Job `142091048478`: **success** — pending migration executed only in temporary PostgreSQL 17 service.
+- Job `142091048985`: **success** — target-guarded remote dry-run still reports preview-only; no production migration applied.
+- SQL log confirms:
+  - Migration DDL completed.
+  - Authenticated role was denied access to `public.user_roles`.
+  - Owner-scoped profile SELECT and self-update assertions passed.
+  - Cross-user profile update affected zero rows.
+  - Attempt to reassign a profile's `user_id` was rejected by RLS `WITH CHECK`.
+  - Final: `PASS: migration executes on disposable PostgreSQL 17; role-map and profile RLS assertions passed.`
+- Scope limitation: test uses a minimal `auth.users`/`auth.uid()` compatibility shim, not the hosted Supabase Auth stack. It does not prove hosted JWT sessions, Edge Function deployment, or OWNER/ADMIN/MEMBER end-to-end login.
+
+### Migration impact/rollback note
+- Added `docs/AUTH_FOUNDATION_MIGRATION_IMPACT_ROLLBACK_BN.md`.
+- It documents created tables/constraints/grants/policies, Auth-user cascade implications, pre-apply checks, and a guarded manual rollback outline.
+- Rollback explicitly forbids `CASCADE` and dropping tables if they pre-existed or contain data.
+- No rollback SQL has been executed.
+
+### Current connector access observation
+- Read-only `list_projects` was checked using both available Supabase connected-account link IDs; both returned an empty project list. This connector session therefore cannot currently verify or operate on `arjgfuerunsxkonfkord` through project-scoped tools.
+- No Auth-user creation tool is exposed in the connected Supabase tool set. Do not claim OWNER/ADMIN/MEMBER Auth users have been provisioned.
+- GitHub source confirms role-gate code exists, but the live Edge Function list/deployment state has not been verified in the correct Supabase project context.
+
+### Current status
+- Disposable PostgreSQL 17 migration execution: **PASS** (limited compatibility shim).
+- Selected database RLS assertions: **PASS**.
+- Remote dry-run: **PASS**, still one pending migration until production apply.
+- Migration impact/rollback note: **PREPARED**.
+- Migration-history table warning: **UNRESOLVED**; do not manually create/edit migration history.
+- Production migration: **BLOCKED** pending documented migration-history inspection, live schema/backup preflight, and exact approval `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
+- OWNER/ADMIN/MEMBER Auth provisioning: **NOT DONE**.
+- Edge Function deployment: **NOT VERIFIED / NOT DEPLOYED by this workflow**.
+- Live Auth/JWT/role-permission/login acceptance tests: **NOT RUN**.
+- Login: **DISABLED**.
+
+### Next actions
+1. Reconnect/authorize the Supabase connector account that actually owns `MASTER-WORLD-VIP-NEW` so project-scoped read-only checks can resolve `arjgfuerunsxkonfkord`.
+2. Inspect remote migration history and live public schema/policies/grants without writes.
+3. Confirm the backup artifact remains available and create a fresh backup before any future production write if needed.
+4. Present the exact migration impact/rollback note and request the separate approval phrase.
+5. Only after approval and successful apply/read-back, provision the three Auth identities, assign verified role rows, deploy role-gate with JWT verification on, and execute real positive/negative role tests.
+6. Enable login only after all acceptance tests pass.
+
+**No Production database write, Auth-user creation, Edge Function deployment, or login enablement occurred in this update.**
