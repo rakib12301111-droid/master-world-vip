@@ -176,7 +176,8 @@ jobs:
           echo "PostgreSQL server major: $SERVER_MAJOR; pg_dump client major: $CLIENT_VERSION."
           SOURCE_PUBLIC_TABLES="$(psql --no-psqlrc --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')")"
           printf '%s\n' "$SOURCE_PUBLIC_TABLES" > backup/source_public_table_count.txt
-          echo "Source public table count recorded (count only; no table names or data printed)."
+          psql --no-psqlrc --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 -Atc "SELECT format('SELECT %L || chr(9) || count(*)::text FROM %I.%I;', tablename, schemaname, tablename) FROM pg_tables WHERE schemaname='public' ORDER BY tablename" | while IFS= read -r sql; do psql --no-psqlrc --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" -v ON_ERROR_STOP=1 -Atc "$sql"; done > backup/source_public_row_counts.txt
+          echo "Source public table and row counts recorded."
           pg_dump --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" --dbname="$PGDATABASE" --format=custom --no-owner --no-acl --file=backup/master-world-vip.dump
           openssl enc -aes-256-cbc -pbkdf2 -salt \
             -in backup/master-world-vip.dump \
@@ -217,7 +218,10 @@ jobs:
             echo "::error::Restore verification failed: restored public table count does not match source."
             exit 1
           }
+          PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty -X -v ON_ERROR_STOP=1 -Atc "SELECT format('SELECT %L || chr(9) || count(*)::text FROM %I.%I;', tablename, schemaname, tablename) FROM pg_tables WHERE schemaname='public' ORDER BY tablename" | while IFS= read -r sql; do PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty -X -v ON_ERROR_STOP=1 -Atc "$sql"; done > backup/restored_public_row_counts.txt
+          diff -u backup/source_public_row_counts.txt backup/restored_public_row_counts.txt
           echo "RESTORE_TABLE_COUNT_MATCH=PASS" | tee backup/restore_verification.txt
+          echo "RESTORE_PUBLIC_ROW_COUNTS_MATCH=PASS" | tee -a backup/restore_verification.txt
           rm -f backup/restore-test.dump
           echo "Restore schema-count verification passed in the disposable PostgreSQL service; production was not modified."
 
@@ -266,8 +270,10 @@ jobs:
             backup/master-world-vip.dump.enc
             backup/source_public_table_count.txt
             backup/restored_public_table_count.txt
+            backup/source_public_row_counts.txt
+            backup/restored_public_row_counts.txt
             backup/restore_verification.txt
-          retention-days: 7
+          retention-days: 90
           if-no-files-found: warn
 
       - name: Print non-secret references for the migration approval record
