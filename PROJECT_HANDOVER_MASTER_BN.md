@@ -2309,7 +2309,7 @@ ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection 
 - Connection যাচাইয়ে Session Pooler host, port 5432, database `postgres`, এবং username `postgres.arjgfuerunsxkonfkord` মিলিয়ে দেখে; connection string/secret log করে না।
 - `PGOPTIONS=-c default_transaction_read_only=on` দিয়ে শুধু `SHOW server_version;` পড়ে এবং remote major version-কে `supabase/config.toml`-এর `db.major_version`-এর সঙ্গে তুলনা করে। কোনো schema/data/Auth/migration write command নেই।
 - **গুরুত্বপূর্ণ:** workflow তৈরি ও GitHub-এ commit হয়েছে; এখনো run করা হয়নি। `NEW_SUPABASE_DB_URL` secret configure না করা পর্যন্ত remote version result পাওয়া যাবে না। তাই Remote PostgreSQL version এখনো **UNVERIFIED**।
-- Workflow source read-back ও YAML/Actions run result আলাদাভাবে যাচাই করা বাকি; workflow run PASS না হওয়া পর্যন্ত এটিকে verified বলা যাবে না।
+- Workflow source GitHub থেকে read-back করে মিলিয়ে দেখা হয়েছে; তবে GitHub Actions YAML parser/বাস্তব run এখনো যাচাই হয়নি। Workflow run PASS না হওয়া পর্যন্ত remote version check verified বলা যাবে না।
 
 ### SQL/Auth অবস্থা — নতুন Project
 
