@@ -2040,3 +2040,45 @@ Owner-এর নির্দেশে পুরোনো Auto Work / Work & Earn
 **সীমা ও বর্তমান অবস্থা:** GitHub main branch-এ এই source/document/UI/workflow removals commit হয়েছে। Supabase connector এখনও Permission Denied হওয়ায় কোনো Staging বা Production database schema, applied migration history, Auth user, ledger row, wallet/order/profile বা storage object মুছে ফেলা হয়নি। GitHub migration file মুছে ফেলা database-এ আগে apply হওয়া schema-কে rollback করে না। নতুন Auto Work implementation শুরু করার আগে database-এ পুরোনো objects আছে কি না তা আলাদা করে পর্যালোচনা ও প্রয়োজনীয় rollback/reset migration করতে হবে। Production-এ কোনো পরিবর্তন করা হয়নি।
 
 **নতুন শুরু:** পুরোনো Auto Work source implementation পুনরায় সক্রিয় করা যাবে না; Owner-এর নতুন requirements নিয়ে আলাদা design ও implementation শুরু করতে হবে।
+
+## ৩০ নভেম্বর ২০২৬ — Owner-এর নতুন করে শুরু করার নির্দেশ ও সম্পদ সংরক্ষণ পরিকল্পনা
+
+Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্বর ২০২৬): MASTER WORLD VIP অ্যাপ এবং পুরোনো Auto Work / Automatic Work & Earning implementation আর প্রয়োজন নেই; সবকিছু নতুন করে তৈরি করতে চান। পুরোনো সমস্ত project details সংরক্ষণ করতে হবে, যাতে নতুন নির্মাণের সময় প্রয়োজনীয় সিদ্ধান্ত, নকশা, account/role requirements, নিরাপত্তা-শর্ত, পূর্বের ব্যর্থতা ও প্রমাণ হারিয়ে না যায়।
+
+### সংরক্ষিত মূল রেফারেন্স
+- GitHub repository: `rakib12301111-droid/master-world-vip`
+- মূল ওয়েবসাইট: https://rakib12301111-droid.github.io/master-world-vip/
+- Handover source: এই `PROJECT_HANDOVER_MASTER_BN.md` ফাইল; পূর্ববর্তী ২,০৪২ লাইনের project history, implementation notes, commit/run references, blockers ও user decisions অক্ষত রেখে এই নির্দেশ append করা হয়েছে।
+- Staging Supabase project: `MASTER-WORLD-VIP-STAGING`, ref `awatzrapqrteybgspqlq`, region `ap-northeast-1`।
+- Production Supabase project: `MASTER-WORLD-VIP`, ref `lztbbrzeuyjkuiyzrsxp`, region `ap-south-1`।
+- Supabase credentials, passwords, access tokens, API secrets বা recovery codes এই নথিতে সংরক্ষণ করা যাবে না।
+
+### নতুন নির্মাণের জন্য সংরক্ষিত প্রয়োজনীয়তা
+- প্রথম অগ্রাধিকার: OWNER, ADMIN, MEMBER — তিনটি পৃথক account/login এবং সঠিক role-based permission।
+- পরবর্তী অগ্রাধিকার: Owner-এর নতুন requirements অনুযায়ী সম্পূর্ণ নতুন Automatic Work & Earning system; পুরোনো Auto Work implementation-এ patch/continuation নয়।
+- পূর্বে আলোচিত ব্যবসায়িক লক্ষ্য/নীতির রেফারেন্স: প্রকৃত customer ও order flow; 24/7 automated work engine; AI/data/document/PDF/image/website-monitoring ধরনের কাজ; verified work completion-এর পরই earning credit; USD ও BDT পৃথক ledger/display; dollar work volume high হলে Admin commission 35%, ordinary BDT work হলে 20%; member refund reserve, payment verification, anti-fraud এবং duplicate-payment prevention।
+- উপরোক্ত পুরোনো requirements-গুলো archive/reference মাত্র; নতুন implementation-এর আগে Owner-এর সঙ্গে পুনরায় scope confirm করতে হবে।
+
+### সর্বশেষ পরীক্ষার অবস্থা — পুরোনো সিস্টেম
+- ৩০ নভেম্বর ২০২৬-এর স্বাধীন Staging login workflow Run `46372192725`: OWNER, ADMIN, MEMBER তিনটি job-ই HTTP 400; সফল login 0/3। এটি পুরোনো credentials/configuration-এর পরীক্ষার ফল, নতুন সিস্টেমের ফল নয়।
+- Staging password recovery endpoint পূর্বে HTTP 500 দিয়েছে; Gmail custom SMTP configured ছিল, কিন্তু root cause নির্ধারিত হয়নি।
+- Supabase connector দিয়ে Staging project `awatzrapqrteybgspqlq`-এর metadata read করতে গিয়ে Permission Denied পাওয়া গেছে; দুইটি connected Supabase link-এই একই সমস্যা। তাই এই session-এ Staging DB/Auth inspection বা reset করা যায়নি।
+- পুরোনো handover-এর পূর্ববর্তী অংশে migration, worker, wallet, payment, backup ও health-monitoring-এর commit/run evidence সংরক্ষিত আছে। সেগুলোকে বর্তমান নতুন নির্মাণের verified functionality ধরে নেওয়া যাবে না।
+
+### Reset / deletion scope ও safety record
+- Owner বলেছেন অ্যাপসহ সবকিছু নতুন করে তৈরি করতে চান; পূর্বের সমস্ত details archive করতে বলেছেন।
+- এই নথি update করে পুরোনো ইতিহাস সংরক্ষণ করা হয়েছে। **এই commit কেবল handover archive update; এটি কোনো application, repository, website, Supabase project/database, Auth account, GitHub Actions secret, DNS, storage বা payment resource delete/reset করেনি।**
+- Supabase project access Permission Denied থাকায় Staging/Production database বা Auth reset/deletion এই session-এ সম্পাদন করা সম্ভব হয়নি।
+- GitHub-এর উপলভ্য সংযুক্ত action-এ repository-wide delete/archive বা Supabase project delete action পাওয়া যায়নি; file-level changes সম্ভব হলেও সম্পূর্ণ app/repo deletion এই action দিয়ে করা যায় না।
+- Owner-এর বর্তমান নতুন নির্দেশকে আগের “Production অক্ষত রাখুন” সীমার পরিবর্তে পূর্ণ নতুন নির্মাণের ইচ্ছা হিসেবে নথিভুক্ত করা হলো; তবু কোনো irreversible Production deletion, Supabase project deletion বা repo-wide deletion করার আগে export/backup তৈরি, সেটি খোলা যায় কি না যাচাই, এবং ঠিক কোন resource delete হবে তার final inventory প্রয়োজন।
+- **কোনো deletion এখনো করা হয়নি।** Archive ও recoverable backup যাচাই না হওয়া পর্যন্ত source/data delete করা যাবে না। Git history-তে secrets থাকলে সেগুলো archive/export-এ plain text-এ কপি করা যাবে না।
+
+### নতুন কাজ শুরুর ক্রম
+1. এই handover ও বর্তমান repository snapshot সংরক্ষণ; backup/archive file integrity যাচাই।
+2. Supabase project access পুনরুদ্ধার করে Staging ও Production-এর পৃথক inventory এবং database/Auth backup নেওয়া; backup recoverable কি না যাচাই।
+3. নতুন app-এর জন্য আলাদা clean implementation/environment তৈরি; পুরোনো Production-কে backup/rollback reference হিসেবে অক্ষত রাখা যতক্ষণ না Owner-এর নতুন app acceptance test সম্পন্ন।
+4. OWNER, ADMIN, MEMBER login ও permission tests 3/3 PASS।
+5. তারপর নতুন Auto Work requirements final করে implementation ও end-to-end customer/order/payment/earning tests।
+6. Owner-এর স্পষ্ট final deletion approval ও verified backups ছাড়া পুরোনো Production/database/repository স্থায়ীভাবে delete নয়।
+
+**Current status:** Handover archive updated; deletion/reset not performed; Supabase Staging access remains blocked; new build not started.
