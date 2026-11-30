@@ -1,0 +1,74 @@
+name: Verify OWNER ADMIN MEMBER Gmail Role Mapping
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-role-gmail:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate required Gmail secrets without printing values
+        env:
+          OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
+          ADMIN_GMAIL: ${{ secrets.ADMIN_GMAIL }}
+          MEMBER_GMAIL: ${{ secrets.MEMBER_GMAIL }}
+        run: |
+          set -euo pipefail
+          test -n "$OWNER_GMAIL" || { echo "::error::OWNER_GMAIL secret is missing"; exit 1; }
+          test -n "$ADMIN_GMAIL" || { echo "::error::ADMIN_GMAIL secret is missing"; exit 1; }
+          test -n "$MEMBER_GMAIL" || { echo "::error::MEMBER_GMAIL secret is missing"; exit 1; }
+          [[ "$OWNER_GMAIL" == "r94043908@gmail.com" ]] || { echo "::error::OWNER_GMAIL does not match the confirmed OWNER address"; exit 1; }
+          [[ "$ADMIN_GMAIL" == "rakib12301111@gmail.com" ]] || { echo "::error::ADMIN_GMAIL does not match the confirmed ADMIN address"; exit 1; }
+          [[ "$MEMBER_GMAIL" == "r01609066610@gmail.com" ]] || { echo "::error::MEMBER_GMAIL does not match the confirmed MEMBER address"; exit 1; }
+          [[ "$OWNER_GMAIL" != "$ADMIN_GMAIL" && "$OWNER_GMAIL" != "$MEMBER_GMAIL" && "$ADMIN_GMAIL" != "$MEMBER_GMAIL" ]] || { echo "::error::Role Gmail addresses must be unique"; exit 1; }
+          echo "PASS: all three Gmail secrets exist, match the confirmed role assignments, and are unique. Values were not printed."
+
+      - name: Check live Auth users and role rows (read-only)
+        env:
+          DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+          OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
+          ADMIN_GMAIL: ${{ secrets.ADMIN_GMAIL }}
+          MEMBER_GMAIL: ${{ secrets.MEMBER_GMAIL }}
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::NEW_SUPABASE_DB_URL secret is missing"; exit 1; }
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          result="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -At \
+            -v owner_email="$OWNER_GMAIL" \
+            -v admin_email="$ADMIN_GMAIL" \
+            -v member_email="$MEMBER_GMAIL" <<'SQL'
+          select case
+            when to_regclass('public.user_roles') is null then 'ROLE_TABLE_MISSING'
+            else coalesce((
+              select string_agg(
+                case
+                  when lower(u.email) = lower(:'owner_email') and r.role = 'OWNER' then 'OWNER_OK'
+                  when lower(u.email) = lower(:'admin_email') and r.role = 'ADMIN' then 'ADMIN_OK'
+                  when lower(u.email) = lower(:'member_email') and r.role = 'MEMBER' then 'MEMBER_OK'
+                  else 'ROLE_MISMATCH'
+                end, ',' order by u.email
+              )
+              from auth.users u
+              left join public.user_roles r on r.user_id = u.id
+              where lower(u.email) in (lower(:'owner_email'), lower(:'admin_email'), lower(:'member_email'))
+            ), 'NO_AUTH_USERS')
+          end;
+          SQL
+          )"
+          case "$result" in
+            OWNER_OK,ADMIN_OK,MEMBER_OK|OWNER_OK,MEMBER_OK,ADMIN_OK|ADMIN_OK,OWNER_OK,MEMBER_OK|ADMIN_OK,MEMBER_OK,OWNER_OK|MEMBER_OK,OWNER_OK,ADMIN_OK|MEMBER_OK,ADMIN_OK,OWNER_OK)
+              echo "PASS: all three Auth accounts have the expected OWNER/ADMIN/MEMBER role rows. Read-only check only."
+              ;;
+            ROLE_TABLE_MISSING)
+              echo "::error::public.user_roles is not present in the target database. Auth/RBAC migration is not applied; no changes were made."
+              exit 1
+              ;;
+            *)
+              echo "::error::Auth account / role mapping is incomplete or mismatched. Result code: $result. No changes were made."
+              exit 1
+              ;;
+          esac
