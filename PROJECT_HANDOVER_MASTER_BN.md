@@ -2810,3 +2810,33 @@ Branch: `clean-rebuild-master-world-vip`
 - Diagnostic workflow updated at commit `d383b68a498d00fc45955f47f8ce815e5b2e0af0` to correct psql meta-command escaping and invoke Supabase CLI through `npx`; nevertheless its run failed and needs diagnosis before relying on it.
 - Supabase connector recheck against target `arjgfuerunsxkonfkord` still returned Permission Denied. No migration, Auth provisioning, Edge Function deploy, or Production database write was performed.
 - Replit search returned no existing editable App named MASTER WORLD VIP; no separate Replit App was created.
+
+
+## 25. ১ ডিসেম্বর ২০২৬ — Failed Run Triage ও Production Readiness Diagnostic PASS
+
+### Latest successful read-only diagnostic
+- Run #24 / ID `46494970042`: **SUCCESS**.
+- Link: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46494970042
+- Commit: `55661963e76720f37d3c224224da0fd26809276e`.
+- Exact project guard passed for `arjgfuerunsxkonfkord`; secret connection host, username, port 5432 and database `postgres` were validated without printing secret contents.
+- PostgreSQL client install passed.
+- Read-only database metadata and migration-history inspection passed.
+- Supabase CLI install passed.
+- `supabase migration list --remote` passed.
+- Workflow performed no DDL/DML, migration repair/apply, Auth provisioning, or Edge Function deployment.
+- This confirms the GitHub Actions secret can reach the expected target and that the diagnostic/CLI migration-history comparison completed. It does NOT mean migrations have been applied, Auth works, or the live role tests passed. Full output rows are available in the GitHub Actions run log.
+
+### Failed-run cleanup classification
+- Earlier Production Readiness runs #1–23 included repeated failures while the diagnostic workflow was being edited; the most recent old runs returned zero jobs, consistent with workflow-level failure before a job ran. They are superseded by successful Run #24, not individually retried against obsolete workflow snapshots.
+- Earlier Auth Security source-check failures #16–19 were from intermediate commits during test updates. Current source validation subsequently passed at Run ID `46494068654`: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46494068654
+- Do not rerun obsolete commits just to change their historical status. The relevant current-source replacement checks are successful.
+- No failed Production run was allowed to mutate the database.
+
+### Remaining release blockers
+- Live Supabase Auth OWNER/ADMIN/MEMBER sign-in, deployed role-gate verification and permission acceptance tests remain NOT RUN.
+- Current target database migration history has now been inspected, but no migration has been applied.
+- Backup artifact from prior run #46485769904 is encrypted and exists in history, but an actual restore test against an isolated target and current backup-artifact availability must be rechecked before any production migration.
+- Plan entitlement, order/task control-plane, queue/worker, wallet, payment verification and settlement backend remain to be implemented and tested; dashboard cards are UI scaffolding only.
+- Production login remains disabled; no user should be told that real earning or 24/7 execution is active.
+- Supabase connector UI access may still show Permission Denied; GitHub Actions DB secret connectivity is now independently verified for the exact project.
+- Next safe work: retrieve/record diagnostic run output and migration list, revalidate/restore-test encrypted backup in an isolated environment, then build and test the next migration set in disposable PostgreSQL before any Production approval gate.
