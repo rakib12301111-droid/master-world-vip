@@ -2198,3 +2198,34 @@ Owner-এর নির্দেশ অনুযায়ী পুরোনো appl
 - এই branch তৈরি/ফাইল commit করা GitHub কাজ; এটি Supabase integration বা live deployment-এর প্রমাণ নয়।
 
 **পরবর্তী blocker:** Supabase connector-এর permission পুনরুদ্ধার/নতুন Project access; তারপর SQL source review, disposable validation, Auth integration ও 3-role acceptance tests. Production project `lztbbrzeuyjkuiyzrsxp` অপরিবর্তিত রাখতে হবে।
+
+
+## ৩০ নভেম্বর ২০২৬ — Supabase integration ও role-gate কাজের অগ্রগতি
+
+### বর্তমান যাচাই
+- নতুন Supabase Project ref: `arjgfuerunsxkonfkord`; URL: `https://arjgfuerunsxkonfkord.supabase.co` (Owner-provided dashboard evidence অনুযায়ী পূর্বে Healthy ছিল)।
+- Supabase connector-এর দুই সংযুক্ত account-এ `list_projects` খালি ফল দিয়েছে এবং `get_project` Permission Denied দিয়েছে। তাই এই session-এ নতুন Project read-back, SQL apply, Auth user invite/create, Auth settings বা permission verification করা সম্ভব হয়নি।
+- GitHub-এর clean rebuild branch: `clean-rebuild-master-world-vip`। GitHub source files read-back verified।
+- Supabase GitHub integration এখনো connected বলে কোনো evidence নেই। Repository connect অবশ্যই Supabase Dashboard-এর Project Settings → Integrations → GitHub Integration থেকে Authorize GitHub → repository select → Working directory `.` → Enable integration করতে হবে। Supabase-এর current docs অনুযায়ী GitHub integration সব plan-এ available; production deployment enable করা হলে production branch-এ push/merge migration auto-apply করতে পারে। তাই role-gate verification শেষ না হওয়া পর্যন্ত Deploy to production/automatic production deployment OFF রাখতে হবে।
+- Supabase CLI এই execution environment-এ installed নেই; তাই CLI-generated migration file/config এখনো তৈরি হয়নি। SQL draft-কে migration apply হয়েছে বলে গণ্য করা যাবে না।
+
+### নতুন database / Auth / role gate
+- `database/001_core_schema.sql`: নতুন schema/RLS draft আছে, কিন্তু migration হিসেবে Supabase project-এ প্রয়োগ হয়নি; security advisor ও disposable database test বাকি।
+- OWNER/ADMIN/MEMBER পৃথক UI scaffold আছে; Supabase Auth client integration নেই।
+- Password recovery UI scaffold আছে; email delivery, recovery token flow ও password reset test হয়নি।
+- তিনটি নির্ধারিত email account-এ Auth identity creation এখনো 0/3 verified।
+- Login/authorization positive ও negative tests এখনো 0/3; PASS দাবি করা যাবে না।
+- OWNER bootstrap trusted operator-side verified Auth UUID দিয়ে করতে হবে; browser signup দিয়ে OWNER assign করা যাবে না; client-editable user metadata role source নয়।
+
+### ২৪/৭ Worker ও Customer Order
+- Role gate 3/3 PASS হওয়ার আগে worker/order/payment/wallet/earning implementation শুরু হবে না।
+- Worker/queue/order implementation এবং বাস্তব end-to-end tests pending।
+
+### পরবর্তী বাধ্যতামূলক blocker
+1. Owner Supabase Dashboard-এ Project Settings → Integrations → GitHub Integration থেকে GitHub authorize করে repository connect করবেন; working directory `.` রাখবেন; automatic production deploy OFF রাখবেন।
+2. ChatGPT Supabase connector re-authorize/reconnect করতে হবে, যাতে project `arjgfuerunsxkonfkord` read access পাওয়া যায়। বর্তমান connector account project list-এ এই project দেখা যাচ্ছে না।
+3. এরপর migration CLI-generated করে disposable validation, security review/advisors, এবং কেবল নতুন project-এ explicit safe apply; production project `lztbbrzeuyjkuiyzrsxp` untouched।
+4. তারপর trusted server-side role assignment, secure Auth invites/password recovery, 3 distinct accounts-এর real login ও negative permission tests।
+5. 3/3 role gate PASS হলে worker/order system শুরু।
+
+**Status:** GitHub clean-rebuild files committed/read-back verified; Supabase integration pending; database schema draft only; Auth 0/3; login/permission tests 0/3; 24/7 worker/order not started. No live Supabase resource was modified.
