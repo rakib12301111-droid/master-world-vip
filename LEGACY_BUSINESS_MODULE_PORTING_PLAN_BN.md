@@ -1,0 +1,64 @@
+# MASTER WORLD VIP — পুরনো Business Module নতুন Project-এ নিরাপদে যুক্ত করার পরিকল্পনা
+
+**Target repository:** `rakib12301111-droid/master-world-vip`  
+**Target branch:** `clean-rebuild-master-world-vip`  
+**Target Supabase project ref:** `arjgfuerunsxkonfkord`
+
+## Owner-এর বাধ্যতামূলক সিদ্ধান্ত
+
+নতুন Project-এর OWNER, ADMIN ও MEMBER identity, authentication, password recovery, role assignment এবং permission architecture সম্পূর্ণ নতুনভাবে তৈরি হবে। পুরনো Project থেকে এ-সংক্রান্ত কোনো implementation বা data import করা হবে না।
+
+### সম্পূর্ণ নিষিদ্ধ Legacy Import
+নিচের কোনো কিছু পুরনো Project থেকে কপি/মাইগ্রেট করা যাবে না:
+- OWNER/ADMIN/MEMBER account, Auth user ID, profile বা role assignment;
+- login/signup/password recovery/session/JWT implementation;
+- role tables, RBAC policies, RLS policies, permission RPC বা role-gate logic;
+- পুরনো auth-নির্ভর frontend pages/scripts/config;
+- পুরনো credentials, API keys, database URLs, tokens, secrets বা provider credentials;
+- পুরনো member wallet balance, payout beneficiary বা unverified financial records.
+
+নতুন Project-এর Auth/RBAC হবে একমাত্র identity and authorization source of truth. Business modules-এ role checks নতুন RBAC contract-এর মাধ্যমে নতুন করে লিখতে হবে; legacy role checks সরাসরি বহন করা যাবে না।
+
+## যে Business Modules আলাদাভাবে মূল্যায়ন করে যুক্ত করা যেতে পারে
+
+1. **Customer Order Portal** — customer enquiry/order, service catalogue, quote, order status, file delivery, acceptance/revision/dispute.
+2. **24/7 Auto Work** — server-side queue, scheduler, workers, retry/lease/heartbeat, quality review, kill switch এবং resource limits.
+3. **Wallet & Payment** — নতুন ledger schema; signed provider event verification, idempotency, refund/chargeback holds, reconciliation. পুরনো balance/transaction import নয়.
+4. **Backup & Security** — encrypted backup, isolated restore validation, audit logs, rate limits, abuse/fraud checks এবং incident controls.
+5. **Service Catalogue & Reporting** — বাস্তব কাজের scope, price/cost, provider permissions, acceptance criteria ও capacity যাচাই করে catalogue.
+
+## Porting gate — প্রতিটি module-এর জন্য বাধ্যতামূলক
+
+কোনো legacy source নতুন branch-এ আনার আগে:
+1. নির্দিষ্ট source branch/commit ও file inventory নথিভুক্ত করতে হবে;
+2. SQL, Edge Function, frontend ও workflow dependencies আলাদা করে পরীক্ষা করতে হবে;
+3. legacy auth/RBAC/role assumptions, secret references এবং old project refs বাদ দিতে হবে;
+4. নতুন schema ও নতুন authorization contract-এর জন্য implementation rewrite করতে হবে;
+5. static/security tests এবং disposable database integration tests চালাতে হবে;
+6. ফলাফল handover-এ commit/run evidence-সহ নথিভুক্ত করতে হবে.
+
+একটি module-এর gate PASS না করলে সেটি নতুন Project-এ merge/deploy করা যাবে না।
+
+## Implementation order
+
+1. নতুন Project-এর OWNER, ADMIN, MEMBER auth/RBAC foundation আলাদাভাবে complete ও verify করা.
+2. Auth-independent business module inventory ও dependency/security review.
+3. Customer Order schema/API foundation.
+4. Auto Work queue/worker foundation — default STOPPED; provider approval, budget ও capacity ছাড়া চালু নয়.
+5. Payment/Wallet ledger — verified settled funds ছাড়া কোনো balance/earning/payout দেখানো নয়.
+6. Backup/restore and monitoring integration.
+7. প্রতিটি module আলাদাভাবে staging acceptance tests পাসের পর integrate করা.
+
+## Safety boundaries
+
+- পুরনো Production Supabase project `lztbbrzeuyjkuiyzrsxp` অপরিবর্তিত থাকবে.
+- নতুন Project-এ migration apply, live deployment, payment execution বা production release-এর আগে সংশ্লিষ্ট safety gate ও পৃথক অনুমোদন লাগবে.
+- 24/7 uptime, customer demand, earnings বা payouts বাস্তবে পরীক্ষা না হওয়া পর্যন্ত live/guaranteed বলা যাবে না.
+- এই নথি integration plan; কোনো legacy module ইতিমধ্যে port/deploy হয়েছে—এমন প্রমাণ নয়.
+
+## বর্তমান অবস্থা
+
+- নতুন branch-এ fresh role/auth source আছে; migration source-only, live apply নয়.
+- OWNER/ADMIN/MEMBER-এর live login ও negative permission tests এখনো independently verified নয়.
+- Legacy business-module source inventory ও porting review শুরু করার জন্য এই policy স্থাপন করা হলো.
+- পরবর্তী কাজ: legacy branch/file inventory তৈরি করে প্রথমে Customer Order Portal ও Auto Work-এর auth-independent source আলাদা করে review; কোনো legacy role/auth source import নয়.
