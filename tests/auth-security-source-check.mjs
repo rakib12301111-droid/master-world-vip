@@ -57,8 +57,8 @@ for (const [path, role, email] of rolePages) {
   const html = read(path);
   assert.ok(html.includes('data-expected-role="' + role + '"'), role + " expected-role binding missing");
   assert.ok(html.includes('value="' + email + '"'), role + " email mapping mismatch");
-  assert.match(html, /type="submit" disabled/, \`\${role} login must remain disabled\`);
-  assert.match(html, /data-auth-status/, \`\${role} status region missing\`);
+  assert.match(html, /type="submit" disabled/, role + " login must remain disabled");
+  assert.match(html, /data-auth-status/, role + " status region missing");
 }
 const recoveryPage = read("../app/auth/password-recovery.html");
 assert.match(recoveryPage, /type="submit" disabled/);
