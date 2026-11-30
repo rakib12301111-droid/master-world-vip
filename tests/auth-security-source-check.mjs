@@ -21,6 +21,10 @@ assert.match(migration, /using \(user_id = \(select auth\.uid\(\)\)\)/i);
 assert.match(migration, /with check \(user_id = \(select auth\.uid\(\)\)\)/i);
 assert.match(migration, /references auth\.users\(id\) on delete cascade/i);
 
+// Pin the Edge Function SDK to an exact reviewed release (no floating major).
+assert.match(gate, /https:\/\/esm\.sh\/@supabase\/supabase-js@2\.120\.0/);
+assert.doesNotMatch(gate, /supabase-js@2(?:["/]|$)/);
+
 // Edge Function must authenticate caller first, then look up only that caller's role.
 assert.match(gate, /auth\.getUser\(token\)/);
 assert.match(gate, /SUPABASE_SERVICE_ROLE_KEY/);
