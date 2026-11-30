@@ -115,7 +115,7 @@ jobs:
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 --output "$f" --write-out '%{http_code}' "$BASE_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" --data-binary "$(jq -n --arg email "$EMAIL" --arg password "$PASSWORD" '{email:$email,password:$password}')")"
           token="$(jq -r '.access_token // empty' "$f" 2>/dev/null || true)"
           if [ "$code" != "200" ] || [ -z "$token" ]; then
-            reason="$(jq -r '[.error_code,.code,.error,.msg,.message,.error_description] | map(select(type=="string")) | join(" ")' "$f" 2>/dev/null | tr '[:upper:]' '[:lower:' | tr -cd 'a-z0-9_ -' || true)"
+            reason="$(jq -r '[.error_code,.code,.error,.msg,.message,.error_description] | map(select(type=="string")) | join(" ")' "$f" 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_ -' || true)"
             echo "ADMIN RESULT: FAIL (HTTP $code)."
             case "$reason" in
               *email_not_confirmed*|*email_not_verified*|*"email not confirmed"*) echo "Cause class: Staging email is not confirmed." ;;
