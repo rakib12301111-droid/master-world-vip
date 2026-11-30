@@ -2155,3 +2155,25 @@ Owner-এর নতুন build নির্দেশ অনুযায়ী Supa
 - Production project `lztbbrzeuyjkuiyzrsxp`-এ কোনো পরিবর্তন করা হয়নি।
 
 **Current status:** নতুন Supabase Project dashboard-এ Healthy; GitHub integration pending; database architecture pending; Auth/role implementation 0/3; login/permission verification 0/3; worker/order automation not started.
+
+
+## ৩০ নভেম্বর ২০২৬ — বিশ্বব্যাপী বৃহৎ পরিসরের গ্রাহক ও প্রজেক্ট প্ল্যাটফর্ম: Owner-এর দীর্ঘমেয়াদি লক্ষ্য
+
+Owner নিশ্চিত করেছেন যে নতুন MASTER WORLD VIP-এর দীর্ঘমেয়াদি লক্ষ্য কোনো সীমিত কয়েকটি task/module-এ আটকে থাকা নয়। পুরোনো প্রকল্পের প্রাসঙ্গিক business/system requirements-ও নতুন architecture পরিকল্পনায় reference হিসেবে থাকবে; তবে পুরোনো executable implementation কপি বা পুনর্ব্যবহার করা যাবে না।
+
+### লক্ষ্যভিত্তিক পরিসর
+- **গ্রাহক সক্ষমতার লক্ষ্য:** ৯০ কোটিরও বেশি (৯০০,০০০,০০০+) গ্রাহক সমর্থনের উপযোগী architecture।
+- **প্রজেক্ট সক্ষমতার লক্ষ্য:** ৫০ কোটি (৫০০,০০০,০০০+) বা তার বেশি project/order/work item catalog ও lifecycle পরিচালনার দীর্ঘমেয়াদি লক্ষ্য।
+- **২৪/৭ Automatic System:** গ্রাহকের order intake, validation, classification, routing/assignment, worker execution, progress/status, completion verification এবং উপযুক্ত audit trail স্বয়ংক্রিয়ভাবে পরিচালনার লক্ষ্য।
+- **বিস্তৃত কাজের পরিসর:** ভবিষ্যতে বিভিন্ন শিল্প ও দেশের প্রকৃত customer project/order গ্রহণের উপযোগী extensible catalog; কেবল পাঁচটি বা অন্য কোনো ছোট fixed সংখ্যার task-এ সীমাবদ্ধ নয়।
+- **বিশ্বব্যাপী সম্প্রসারণ:** বহু অঞ্চল, ভাষা, currency, tenant/customer এবং উচ্চ concurrency সামলানোর উপযোগী ধাপে ধাপে scale-out architecture।
+
+### বাস্তবায়নের সীমা ও সতর্কতা
+1. উপরোক্ত ৯০ কোটি গ্রাহক ও ৫০ কোটি project হলো Owner-এর দীর্ঘমেয়াদি capacity/scale target—বর্তমান সক্রিয় গ্রাহক, live order, deployed worker বা ইতিমধ্যে অর্জিত capacity নয়।
+2. এই scale বাস্তবে অর্জনের আগে workload model, data partitioning/sharding, indexing, queue/event architecture, idempotent workers, tenant isolation, rate limiting, abuse/fraud controls, observability, disaster recovery, regional deployment, load/stress testing, capacity planning এবং সম্পূর্ণ infrastructure cost model তৈরি ও যাচাই করতে হবে।
+3. Free/nano environment-এ এই পরিসরের live workload চালানো সম্ভব—এমন দাবি করা যাবে না। প্রথমে নিরাপদ MVP, পরে পরিমাপ-ভিত্তিক staged scaling; প্রয়োজনমতো অনুমোদিত paid infrastructure।
+4. **বর্তমান delivery gate অপরিবর্তিত:** প্রথমে নতুন Project-এ OWNER, ADMIN, MEMBER-এর পৃথক login ও secure authorization end-to-end test 3/3 PASS করতে হবে। তার আগে Worker, Customer Order, wallet, payment বা earning implementation শুরু নয়।
+5. Role gate পাসের পর Owner-এর সঙ্গে বিস্তারিত scope ও infrastructure plan নিশ্চিত করে 24/7 worker এবং customer order platform ধাপে ধাপে তৈরি হবে। বাস্তব integration, load test ও operational evidence ছাড়া কোনো scale claim PASS বলা যাবে না।
+6. পুরোনো system-এর requirements/নীতিমালা archive থেকে বিবেচনা করা যাবে; কিন্তু পুরোনো code, schema, policies, migrations বা authentication implementation নতুন app-এ reuse/continue করা যাবে না—আগের নতুন করে তৈরির নির্দেশই কার্যকর থাকবে।
+
+**Current status:** এই section-এ long-term scale vision নথিভুক্ত হয়েছে মাত্র। নতুন Project-এর GitHub integration, database architecture এবং OWNER/ADMIN/MEMBER implementation এখনো pending; 24/7 worker ও customer order system এখনো শুরু হয়নি।
