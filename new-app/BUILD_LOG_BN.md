@@ -26,3 +26,12 @@
 2. Establish a separate new Staging backend/environment.
 3. Implement OWNER, ADMIN and MEMBER authentication and permission isolation; verify each role independently.
 4. Add the new automatic work system only after role security tests pass.
+
+
+## দ্বিতীয় ধাপ: ভবিষ্যৎ Update ব্যবস্থা (v0.2.0)
+- অ্যাপের ভিতরে version display ও Update Check panel যুক্ত।
+- GitHub branch-এর `new-app/version.json` manifest no-cache fetch করে নতুন সংস্করণ পরীক্ষা করে।
+- নতুন version পাওয়া গেলে release note দেখায়; user-এর click ছাড়া reload হয় না।
+- `new-app/CHANGELOG_BN.md` release history রাখে।
+- এটি এখন update-check/reload foundation; hosting deployment pipeline এখনো configure হয়নি।
+- Commit SHA এই update-এর পর নিচে read-back verification করে যুক্ত করতে হবে।
