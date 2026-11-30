@@ -255,10 +255,12 @@ jobs:
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           KEY="master-world-vip/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}/"
           aws s3 cp backup/master-world-vip.dump.enc "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc" --endpoint-url "$ENDPOINT"
-          aws s3 cp backup/source_public_table_count.txt "s3://${R2_BUCKET}/${KEY}source_public_table_count.txt" --endpoint-url "$ENDPOINT"
-          aws s3 cp backup/restored_public_table_count.txt "s3://${R2_BUCKET}/${KEY}restored_public_table_count.txt" --endpoint-url "$ENDPOINT"
-          aws s3 cp backup/restore_verification.txt "s3://${R2_BUCKET}/${KEY}restore_verification.txt" --endpoint-url "$ENDPOINT"
-          echo "R2_BACKUP_UPLOAD=success; object prefix recorded without credentials."
+          for report in source_public_table_count.txt restored_public_table_count.txt source_public_row_counts.txt restored_public_row_counts.txt restore_verification.txt; do
+            if [ -s "backup/$report" ]; then
+              aws s3 cp "backup/$report" "s3://${R2_BUCKET}/${KEY}$report" --endpoint-url "$ENDPOINT"
+            fi
+          done
+          echo "R2_BACKUP_UPLOAD=success; encrypted backup uploaded; available reports copied without credentials."
 
       - name: Report long-term R2 storage configuration
         if: ${{ steps.backup.outcome == 'success' && (env.R2_ACCOUNT_ID == '' || env.R2_ACCESS_KEY_ID == '' || env.R2_SECRET_ACCESS_KEY == '' || env.R2_BUCKET == '') }}
