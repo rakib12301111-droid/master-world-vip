@@ -2267,3 +2267,14 @@ Owner-এর নির্দেশ অনুযায়ী পুরোনো appl
 - কোনো database SQL, migration, Auth identity, বা Production resource পরিবর্তন করা হয়নি।
 
 **Next:** GitHub Actions workflow-এর actual run conclusion ও logs যাচাই; Supabase OAuth connection-এ নতুন project access না পাওয়া পর্যন্ত remote Postgres version এবং Auth migration কাজ স্থগিত থাকবে।
+
+
+### Config validation workflow — ফলাফল সংশোধন (Run #1 PASS)
+
+- Workflow run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46411841212
+- Run ID: `46411841212`; job ID: `141824471621`; commit: `2b7e61ff35e772e3ac6f45d68470547c6daa0baa`।
+- Supabase CLI version: `3.4.0`।
+- সব job step সফল; বিশেষ করে `Install Supabase CLI`, `Show CLI version`, এবং `Validate config without connecting to Supabase` — সব `success`।
+- CLI output: `✓ supabase/config.toml is valid`। অতএব বর্তমান TOML syntax ও CLI config schema validation PASS।
+- এই validation local config পরীক্ষা; এটি Supabase remote Project-এ connect করেনি এবং remote Postgres major version যাচাই করেনি।
+- Supabase connector access-এর অবস্থা অপরিবর্তিত: দুই linked account-এ project list empty এবং নতুন project `arjgfuerunsxkonfkord`-এ Permission Denied।
