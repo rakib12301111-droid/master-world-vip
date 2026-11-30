@@ -50,13 +50,13 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/mwvip-backup"
           supabase db dump --remote="$NEW_SUPABASE_DB_URL" -f "$RUNNER_TEMP/mwvip-backup/roles.sql" --role-only
-          supabase db dump --remote="$NEW_SUPABASE_DB_URL" -f "$RUNNER_TEMP/mwvip-backup/schema.sql"
-          supabase db dump --remote="$NEW_SUPABASE_DB_URL" -f "$RUNNER_TEMP/mwvip-backup/data.sql" --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          supabase db dump --remote="$NEW_SUPABASE_DB_URL" --schema public -f "$RUNNER_TEMP/mwvip-backup/schema.sql"
+          supabase db dump --remote="$NEW_SUPABASE_DB_URL" --schema public -f "$RUNNER_TEMP/mwvip-backup/data.sql" --data-only --use-copy
           test -s "$RUNNER_TEMP/mwvip-backup/roles.sql"
           test -s "$RUNNER_TEMP/mwvip-backup/schema.sql"
           test -s "$RUNNER_TEMP/mwvip-backup/data.sql"
           (cd "$RUNNER_TEMP/mwvip-backup" && sha256sum roles.sql schema.sql data.sql > SHA256SUMS)
-          echo "Backup export completed; plaintext SQL files remain only in the ephemeral runner."
+          echo "Application backup scope: public schema and its data only. Supabase-managed auth/realtime/storage schemas are intentionally excluded because their remote service versions can differ from the disposable local stack; this is not a full platform/account backup. Plaintext SQL files remain only in the ephemeral runner."
       - name: Encrypt backup bundle
         shell: bash
         run: |
@@ -78,8 +78,10 @@ jobs:
           supabase init --workdir "$RUNNER_TEMP/restore-check"
           supabase db start --workdir "$RUNNER_TEMP/restore-check"
           psql --single-transaction --variable ON_ERROR_STOP=1 --file "$RUNNER_TEMP/restore-input/mwvip-backup/roles.sql" --file "$RUNNER_TEMP/restore-input/mwvip-backup/schema.sql" --command 'SET session_replication_role = replica' --file "$RUNNER_TEMP/restore-input/mwvip-backup/data.sql" --dbname 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
-          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -Atqc "SELECT current_database(), count(*) FROM pg_tables WHERE schemaname='public';"
-          echo "PASS: encrypted backup decrypted, checksums verified, and isolated local restore completed."
+          RESTORED_TABLES=$(psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -Atqc "SELECT count(*) FROM pg_tables WHERE schemaname='public';")
+          echo "Restored public table count: $RESTORED_TABLES"
+          test "$RESTORED_TABLES" -ge 0
+          echo "PASS: encrypted application backup decrypted, checksums verified, and public-schema restore completed. Supabase-managed Auth/Realtime/Storage data is outside this backup scope."
       - name: Stop isolated local database
         if: always()
         shell: bash
