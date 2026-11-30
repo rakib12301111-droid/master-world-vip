@@ -15,3 +15,15 @@ Status: NOT RUN — requires working Supabase project access and Auth integratio
 - [ ] Sign-out invalidates the active app session as expected.
 
 Record Auth UUIDs only where appropriate; never record passwords, OTPs, recovery tokens, or secrets. Mark PASS only with actual run evidence and database read-back.
+
+
+## Dashboard routing source status — 1 December 2026
+
+- [x] Successful role-gate response now routes the session to the matching role dashboard.
+- [x] Each dashboard rechecks the active Supabase session and calls the server-side `role-gate` before showing protected workspace content.
+- [x] Role mismatch or missing session signs out/returns to that role's login page.
+- [x] Login pages no longer prefill personal email addresses.
+- [x] OWNER, ADMIN and MEMBER dashboard UI scaffolds added.
+- [ ] Supabase Auth live test, deployed Edge Function test and all role acceptance cases remain NOT RUN.
+- [ ] Dashboard panels are UI scaffolds; business data and actions are not connected.
+- [ ] Login remains disabled until configuration and live security tests pass.
