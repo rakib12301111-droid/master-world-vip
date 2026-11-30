@@ -133,3 +133,31 @@ Static validation: Auth Security Source Checks Run `46424407251` — SUCCESS, co
 Supabase Dashboard/ChatGPT Supabase connector-এ সেই account reconnect/authorize করতে হবে যার access নতুন project `arjgfuerunsxkonfkord`-এ Owner/Admin-level project permissions দেয়। Reconnect-এর পর প্রথমে read-only `get_project`, migration list, tables এবং existing Auth/Edge Function state যাচাই করতে হবে। Project identity নিশ্চিত না করে কোনো write operation নয়। এরপর migration review, isolated role setup, Auth user invitations, UUID-to-role mapping, role-gate deploy, এবং positive + negative live tests ধারাবাহিকভাবে করতে হবে।
 
 **Release gate remains CLOSED.** সব live tests ও read-back evidence PASS না হওয়া পর্যন্ত তিনটি login button disabled থাকবে এবং পুরোনো website structure যুক্ত করা যাবে না।
+
+
+## ৩০ নভেম্বর ২০২৬ — Supabase connector permission root-cause investigation (latest)
+
+দুইটি উপলব্ধ Supabase connector link-এ পুনরায় read-only account/project discovery চালানো হয়েছে:
+
+| Connector | list_organizations | list_projects | get_project(target ref) |
+|---|---|---|---|
+| Primary — `link_6b0aba2110148191b970ff0437b3cb0d` | শুধু `MASTER-WORLD-VIP-STAGING` (org ID `ptylctclxanruaabqahi`) | `projects: []` | `MCP error -32600: You do not have permission to perform this action` |
+| MASTER WORLD VIP — `link_6b0d43cd65cc8191af49b00f6728d748` | শুধু `MASTER-WORLD-VIP-STAGING` (org ID `ptylctclxanruaabqahi`) | `projects: []` | একই Permission Denied |
+
+### তদন্তের সিদ্ধান্ত
+
+- দুই connector-ই একই একমাত্র organization `MASTER-WORLD-VIP-STAGING` দেখাচ্ছে; target project `arjgfuerunsxkonfkord`-এর organization/অ্যাক্সেস কোনো connector থেকেই দৃশ্যমান নয়।
+- তাই বর্তমান প্রমাণে সবচেয়ে সম্ভাব্য root cause হলো ChatGPT-তে সংযুক্ত Supabase OAuth/account context target project-এর owning organization-এ অনুমোদিত নয়, অথবা OAuth authorization-এ ভুল organization/account বেছে নেওয়া হয়েছে। Target project অন্য Supabase account/organization-এ থাকলেও একই লক্ষণ হতে পারে।
+- শুধু project ref ভুল বা project deleted—এমন সিদ্ধান্ত নেওয়ার মতো প্রমাণ নেই। Permission Denied এবং empty project list-কে project missing বলে ব্যাখ্যা করা যাবে না।
+- Supabase Access Control অনুযায়ী project content/database access-এর জন্য অন্তত Developer role প্রয়োজন; পূর্ণ admin/configuration কাজের জন্য Owner বা Administrator access প্রয়োজন। Team/Enterprise-এ project-scoped role-ও প্রযোজ্য হতে পারে। Official docs: https://supabase.com/docs/guides/platform/access-control । MCP OAuth flow-তে sign-in করে target project থাকা organization নির্বাচন ও connector access approve করতে হয়: https://supabase.com/docs/guides/ai-tools/mcp ।
+
+### নিরাপদ unblock নির্দেশনা
+
+1. Supabase Dashboard-এ নিশ্চিত করতে হবে যে project ref `arjgfuerunsxkonfkord` সঠিক এবং কোন organization-এর অধীনে আছে।
+2. ChatGPT Settings → Connectors/Apps → Supabase connection-এ Reconnect/Sign in (যে UI label দেখা যায়) করে **সেই একই Supabase account** দিয়ে login করতে হবে, যেটি target project দেখতে পারে। OAuth organization selection এলে target project-এর owning organization নির্বাচন করে অনুমতি দিতে হবে।
+3. Dashboard-এ ওই account-এর project access অন্তত Developer; migration/function/Auth configuration করার জন্য Owner বা Administrator হওয়া উচিত। অন্য account project-এর মালিক হলে সেটি দিয়ে reconnect করতে হবে, অথবা project-owning organization-এর Owner/Admin-কে সঠিক account-এ প্রয়োজনীয় access দিতে হবে।
+4. Reconnect-এর পর ChatGPT-তে read-only verification: `list_organizations`-এ owning organization দেখা, `list_projects`-এ target project দেখা, এবং `get_project`-এ project details পাওয়া—এই তিনটি PASS না হওয়া পর্যন্ত কোনো database/Auth write নয়।
+
+### Status
+
+এই investigation-এ কোনো OAuth grant নিজে থেকে পরিবর্তন, organization membership edit, migration, Auth account creation, Edge Function deploy বা Production change করা হয়নি। OAuth browser sign-in/consent এবং organization membership-এর সিদ্ধান্ত account owner-এর হাতে; বর্তমান connector permission দিয়ে ChatGPT থেকে সেটি bypass বা নিজে সম্পন্ন করা সম্ভব নয়। Release gate CLOSED; legacy import বন্ধ থাকবে।
