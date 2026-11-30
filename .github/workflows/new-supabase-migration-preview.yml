@@ -54,9 +54,17 @@ jobs:
         with:
           version: latest
 
+      - name: Verify CLI v3 preview flags
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db push --help | tee "$RUNNER_TEMP/db-push-help.txt"
+          grep -q -- "--dry-run" "$RUNNER_TEMP/db-push-help.txt"
+          grep -q -- "--remote" "$RUNNER_TEMP/db-push-help.txt"
+
       - name: Preview pending migrations (no database writes)
         shell: bash
         run: |
           set -euo pipefail
-          supabase db push --dry-run --db-url "$NEW_SUPABASE_DB_URL"
+          supabase db push --dry-run --remote="$NEW_SUPABASE_DB_URL"
           echo "PASS: preview command completed with --dry-run; no migrations were applied."
