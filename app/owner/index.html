@@ -1,4 +1,28 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MASTER WORLD VIP — OWNER</title><link rel="stylesheet" href="../shared.css">
-<main><p class="eyebrow">MASTER WORLD VIP</p><h1>OWNER Portal</h1><p>Owner-only workspace scaffold. Access must be enforced by the trusted backend, not this page.</p><form><label>Email <input type="email" autocomplete="username" required></label><label>Password <input type="password" autocomplete="current-password" required></label><button type="button" disabled>Authentication integration pending</button></form><p class="note">No login is active until Supabase Auth and server-side OWNER authorization are integrated and tested.</p></main></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d19">
+  <title>MASTER WORLD VIP — OWNER Login</title>
+  <link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+  <main>
+    <p class="eyebrow">MASTER WORLD VIP · SECURE ACCESS</p>
+    <h1>OWNER Login</h1>
+    <p>Sign in with the registered OWNER account.</p>
+    <form>
+      <label for="owner-email">OWNER Gmail
+        <input id="owner-email" name="email" type="email" value="r94043908@gmail.com" autocomplete="username" required>
+      </label>
+      <label for="owner-password">Password
+        <input id="owner-password" name="password" type="password" autocomplete="current-password" placeholder="Enter OWNER password" required>
+      </label>
+      <button type="button" disabled aria-disabled="true">Login integration pending</button>
+    </form>
+    <p><a href="../auth/password-recovery.html">Forgot password?</a></p>
+    <p class="note">This page currently displays the OWNER login form only. Supabase Auth and trusted backend OWNER-role verification must be connected and tested before login is enabled. Do not enter a password until that integration is complete.</p>
+  </main>
+</body>
+</html>
