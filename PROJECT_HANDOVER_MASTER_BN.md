@@ -2330,3 +2330,35 @@ ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection 
 - `database/001_core_schema.sql` draft হিসেবেই আছে। Auth settings/user, OWNER/ADMIN/MEMBER role enforcement, migrations বা SQL কোনোটি নতুন Project-এ apply হয়নি।
 - পুরোনো Production `lztbbrzeuyjkuiyzrsxp`-এ কোনো পরিবর্তন হয়নি।
 - **Next gate:** Supabase connector-কে নতুন Project-এ permission দিতে হবে এবং GitHub repository Actions secret-এ কেবল নতুন Project-এর Session Pooler URL যোগ করতে হবে। তারপর version preflight PASS, schema security review, disposable validation, migration apply এবং পৃথক OWNER/ADMIN/MEMBER login/permission tests। এই gate পাসের আগে SQL/Auth কাজ এগোবে না।
+
+
+## ১ ডিসেম্বর ২০২৬ — নতুন Project Remote Schema ও Backup/Restore live evidence
+
+**Target:** `MASTER-WORLD-VIP-NEW` / `arjgfuerunsxkonfkord`; পুরোনো Production ref `lztbbrzeuyjkuiyzrsxp` এই কাজের target নয়।
+
+### Remote schema
+- Read-only workflow: `.github/workflows/new-supabase-remote-schema-baseline.yml`.
+- Successful run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46482895022
+- Artifact: `new-supabase-remote-schema-baseline`, ID `15407274401`, size 10,362 bytes, retention through 14 Dec 2026.
+- Confirmed: PostgreSQL 17.12; database size about 11 MB; no application relations in `public`; no RLS policies returned by `pg_policies` at this point.
+- Platform-managed schemas/objects are present: Auth, Realtime, Storage, Vault. History tables discovered: `auth.schema_migrations`, `realtime.schema_migrations`, and `storage.migrations`. Therefore, absence of `supabase_migrations.schema_migrations` does not mean all migration history is absent.
+- First report listed migration-history table names only; it did not yet capture the actual version rows. Updated workflow now captures Auth/Realtime/Storage version rows; successful updated run still needs confirmation.
+- Workflow update commits: main `f76936d6d3c7c6bef29dd642df862b19d303baf7`; clean branch `d1620bef31f0ff52f51c4083d6b087ee3bb730af`.
+
+### Backup / restore
+- New workflow: `.github/workflows/new-supabase-encrypted-backup-restore.yml`.
+- First run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46483092048 — FAILED at checksum verification in the isolated restore step.
+- Verified from job logs: target identity check PASS; backup passphrase check PASS; Supabase CLI roles/schema/data export PASS; encrypted archive creation PASS. The SHA256 manifest stored absolute paths under the ephemeral runner's original temp directory; after extraction, `sha256sum -c` looked for files at the old paths and failed.
+- Corrected checksum manifest to use relative filenames, and configured a workflow-file push trigger for the next validation run. Main commit `a64562aac1317f6f9be5cafaad55decb39ccd431`; clean branch sync `5e1364c14cfc5205b7a8426dec83a9d0ccd93d63`.
+- The failed run uploaded no artifact. Thus no durable encrypted backup artifact or successful isolated restore is proven yet. A new run must complete decryption, checksum verification, local Supabase restore, table verification and encrypted artifact upload.
+
+### Safety decision
+- Production migration: NOT APPLIED.
+- OWNER / ADMIN / MEMBER Auth provisioning: NOT DONE.
+- Edge Function deployment: NOT DONE.
+- Real login / permission tests: NOT DONE.
+- Login remains DISABLED.
+- Do not use the legacy main-branch backup workflow for this new target without a verified target guard; its old migration dry-run workflow is hard-coded to legacy ref `lztbbrzeuyjkuiyzrsxp`.
+- Next gate: capture actual platform migration version rows; complete the corrected encrypted backup + isolated restore workflow; review the resulting schema baseline and migration diff. Only after those pass may a separate explicit production-migration approval be requested.
+
+**Status:** REMOTE CATALOG SNAPSHOT PASS; PLATFORM MIGRATION VERSION LIST PENDING; BACKUP EXPORT/ENCRYPTION PASS; RESTORE TEST FAILED ON FIXED PATH BUG (FIX COMMITTED, RETEST NOT YET VERIFIED); RECOVERABLE BACKUP NOT VERIFIED; MIGRATION/AUTH/EDGE DEPLOY/LOGIN TESTS BLOCKED.
