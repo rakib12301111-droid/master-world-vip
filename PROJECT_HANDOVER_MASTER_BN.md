@@ -2278,3 +2278,23 @@ Owner-এর নির্দেশ অনুযায়ী পুরোনো appl
 - CLI output: `✓ supabase/config.toml is valid`। অতএব বর্তমান TOML syntax ও CLI config schema validation PASS।
 - এই validation local config পরীক্ষা; এটি Supabase remote Project-এ connect করেনি এবং remote Postgres major version যাচাই করেনি।
 - Supabase connector access-এর অবস্থা অপরিবর্তিত: দুই linked account-এ project list empty এবং নতুন project `arjgfuerunsxkonfkord`-এ Permission Denied।
+
+
+## ৩০ নভেম্বর ২০২৬ — Supabase Remote PostgreSQL version ও Connector access পুনঃযাচাই
+
+এই পুনঃযাচাইয়ে Supabase connector-এর উভয় সংযুক্ত account-এ আলাদাভাবে একই read-only পরীক্ষা চালানো হয়েছে:
+
+| Connector account | `list_projects` | `get_project(arjgfuerunsxkonfkord)` |
+|---|---|---|
+| Primary (`link_6b0aba2110148191b970ff0437b3cb0d`) | `{"projects":[]}` | `Permission Denied` |
+| MASTER WORLD VIP (`link_6b0d43cd65cc8191af49b00f6728d748`) | `{"projects":[]}` | `Permission Denied` |
+
+### ফলাফল
+- নতুন Project ref: `arjgfuerunsxkonfkord` — connector দিয়ে এখনো discover/read করা যাচ্ছে না।
+- Remote PostgreSQL version: **UNVERIFIED**। `SHOW server_version;` চালানো সম্ভব হয়নি।
+- `supabase/config.toml`-এ `db.major_version = 17` রাখা আছে এবং GitHub Actions Run #1-এ Supabase CLI 3.4.0 দিয়ে local config validation PASS হয়েছে। এই ফল remote database-এর version 17 প্রমাণ করে না।
+- দুই account-এ project list খালি এবং direct project lookup permission denied — দুইটিই পুনরায় নিশ্চিত।
+- এই যাচাইয়ে কোনো SQL execute, migration apply, Auth change, project setting change বা Production resource write করা হয়নি। পুরোনো Production project `lztbbrzeuyjkuiyzrsxp` স্পর্শ করা হয়নি।
+
+### একমাত্র পরবর্তী বাধা
+ChatGPT Settings → Apps/Plugins → Supabase থেকে Supabase connection পুনরায় authorize/reconnect করে নতুন Project `arjgfuerunsxkonfkord`-এ access দিতে হবে। এরপর প্রথমে `get_project` দিয়ে access/health read-back, তারপর read-only SQL `SHOW server_version;` চালিয়ে remote major version নিশ্চিত করতে হবে। Access না পাওয়া পর্যন্ত config-এর version value বদলানো বা কোনো migration apply করা যাবে না।
