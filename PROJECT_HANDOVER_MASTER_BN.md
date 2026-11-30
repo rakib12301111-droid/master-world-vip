@@ -3038,13 +3038,15 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 
 ### Workflow diagnostic update
 - Commit: `81d3eb0b8641876a8fa2e8e1e158167118d40d18`
+- নতুন Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46533813954
+- নতুন Run-এর Gmail Secret validation ধাপ সফল; database step নির্দিষ্টভাবে `ROLE FOUNDATION NOT INSTALLED` দেখিয়েছে।
+- এই ফলাফল নতুন diagnostic code-এর কার্যকারিতা নিশ্চিত করে; database table তৈরি হয়েছে বা role verification PASS হয়েছে—এমন নয়।
 - File: `.github/workflows/verify-role-gmail-mapping.yml`
 - পরিবর্তন:
   - OWNER, ADMIN, MEMBER-এর জন্য পৃথক status তৈরি: `AUTH_USER_MISSING`, `ROLE_ROW_MISSING`, `ROLE_MISMATCH`, `OK`।
   - Role table অনুপস্থিত হলে নির্দিষ্ট migration filename উল্লেখ করে failure দেখাবে।
   - কোনো email value বা secret value log-এ প্রকাশ করবে না।
   - সব পরীক্ষা read-only থাকবে; কোনো schema বা role row তৈরি/পরিবর্তন করবে না।
-- নতুন commit-এর Actions run এই handover update-এর সময় এখনো যাচাইকৃত নয়; তাই workflow fix-কে CI PASS বলা যাবে না।
 
 ### পরবর্তী বাধ্যতামূলক ধাপ
 1. Backup recoverability ও restore test পুনরায় নিশ্চিত করতে হবে।
