@@ -5,6 +5,7 @@ on:
     branches: [clean-rebuild-master-world-vip]
     paths:
       - ".github/workflows/verify-role-gmail-mapping.yml"
+      - "supabase/migrations/20261130120000_secure_role_auth_foundation.sql"
   workflow_dispatch:
 
 permissions:
@@ -36,45 +37,54 @@ jobs:
           OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
           ADMIN_GMAIL: ${{ secrets.ADMIN_GMAIL }}
           MEMBER_GMAIL: ${{ secrets.MEMBER_GMAIL }}
+        shell: bash
         run: |
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error::NEW_SUPABASE_DB_URL secret is missing"; exit 1; }
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+
           roles_table_exists="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atqc "select to_regclass('public.user_roles') is not null")"
           if [[ "$roles_table_exists" != "t" ]]; then
-            echo "::error::public.user_roles does not exist in NEW_SUPABASE_DB_URL. The target database has not had the role foundation migration applied. No database changes were made."
+            echo "::error::ROLE FOUNDATION NOT INSTALLED: public.user_roles is missing from MASTER-WORLD-VIP-NEW."
+            echo "::error::The repository contains supabase/migrations/20261130120000_secure_role_auth_foundation.sql, but it has not been applied to this database."
+            echo "::error::This check is read-only. No schema, Auth user, role, or migration-history changes were made."
             exit 1
           fi
-          result="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -At \
+
+          result="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -F '|' \
             -v owner_email="$OWNER_GMAIL" \
             -v admin_email="$ADMIN_GMAIL" \
             -v member_email="$MEMBER_GMAIL" <<'SQL'
-          select coalesce((
-            select string_agg(
+          with expected(role_name, email, expected_role) as (
+            values
+              ('OWNER', lower(:'owner_email'), 'OWNER'),
+              ('ADMIN', lower(:'admin_email'), 'ADMIN'),
+              ('MEMBER', lower(:'member_email'), 'MEMBER')
+          ),
+          checked as (
+            select e.role_name,
               case
-                when lower(u.email) = lower(:'owner_email') and r.role = 'OWNER' then 'OWNER_OK'
-                when lower(u.email) = lower(:'admin_email') and r.role = 'ADMIN' then 'ADMIN_OK'
-                when lower(u.email) = lower(:'member_email') and r.role = 'MEMBER' then 'MEMBER_OK'
-                else 'ROLE_MISMATCH'
-              end, ',' order by u.email
-            )
-            from auth.users u
+                when u.id is null then 'AUTH_USER_MISSING'
+                when r.user_id is null then 'ROLE_ROW_MISSING'
+                when r.role <> e.expected_role then 'ROLE_MISMATCH'
+                else 'OK'
+              end as status
+            from expected e
+            left join auth.users u on lower(u.email) = e.email
             left join public.user_roles r on r.user_id = u.id
-            where lower(u.email) in (lower(:'owner_email'), lower(:'admin_email'), lower(:'member_email'))
-          ), 'NO_AUTH_USERS');
+          )
+          select role_name || '|' || status
+          from checked
+          order by case role_name when 'OWNER' then 1 when 'ADMIN' then 2 else 3 end;
           SQL
           )"
-          case "$result" in
-            OWNER_OK,ADMIN_OK,MEMBER_OK|OWNER_OK,MEMBER_OK,ADMIN_OK|ADMIN_OK,OWNER_OK,MEMBER_OK|ADMIN_OK,MEMBER_OK,OWNER_OK|MEMBER_OK,OWNER_OK,ADMIN_OK|MEMBER_OK,ADMIN_OK,OWNER_OK)
-              echo "PASS: all three Auth accounts have the expected OWNER/ADMIN/MEMBER role rows. Read-only check only."
-              ;;
-            ROLE_TABLE_MISSING)
-              echo "::error::public.user_roles is not present in the target database. Auth/RBAC migration is not applied; no changes were made."
-              exit 1
-              ;;
-            *)
-              echo "::error::Auth account / role mapping is incomplete or mismatched. Result code: $result. No changes were made."
-              exit 1
-              ;;
-          esac
+
+          printf '%s\n' "$result"
+          expected_result=$'OWNER|OK\nADMIN|OK\nMEMBER|OK'
+          if [[ "$result" == "$expected_result" ]]; then
+            echo "PASS: OWNER, ADMIN, and MEMBER Auth accounts each have the expected role row. Read-only check only."
+          else
+            echo "::error::Auth account / role mapping is incomplete. Review the three status lines above; no changes were made."
+            exit 1
+          fi
