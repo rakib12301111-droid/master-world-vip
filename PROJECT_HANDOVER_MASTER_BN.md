@@ -2088,7 +2088,7 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 
 ### Restore verification সংশোধন
 - Workflow: `.github/workflows/backup-restore-preview.yml`
-- Commit: `55299aa9ba53b2a98fe06b260b1ee96e799ca67f`
+- Workflow commits: `55299aa9ba53b2a98fe06b260b1ee96e799ca67f`, `045ec93258e2ef38f8638392872bdc5cc7377fcb`
 - পরিবর্তনের আগে Run `46485769904`-এর restore log-এ restored public table count `0` দেখা গিয়েছিল। আগের assertion শূন্যকেও গ্রহণ করত; তাই ওই restore-কে application restore হিসেবে PASS ধরা যাবে না।
 - নতুন workflow backup নেওয়ার সময় source database-এর public ordinary/partitioned table count নথিভুক্ত করে; isolated restore-এর পরে একই count নিয়ে exact equality assertion চালায়। mismatch হলে workflow fail করবে। source ও restored count দুটোই artifact report-এ থাকবে।
 - এটি table-count consistency gate; table data row count, object-by-object checksum, Supabase-managed Auth/Storage/Realtime platform data-এর পূর্ণাঙ্গ recovery test নয়। এই সীমা স্পষ্ট রাখতে হবে।
