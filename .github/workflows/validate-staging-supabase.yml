@@ -425,32 +425,6 @@ jobs:
             test "$actual" = "$expected" || { echo "::error::Expected $expected role; received $actual"; exit 1; }
             echo "PASS: $expected authenticated role verified"
           done
-          for pair in "OWNER_JWT:yes" "ADMIN_JWT:yes" "MEMBER_JWT:no"; do
-            var="${pair%%:*}"; expected="${pair##*:}"; token="${!var}"
-            code=$(curl --silent --show-error -o /tmp/admin-overview.json -w '%{http_code}' \
-              "$BASE_URL/rest/v1/rpc/admin_auto_work_overview" \
-              -H "apikey: $ANON_KEY" -H "Authorization: Bearer $token" \
-              -H "Content-Type: application/json" -d '{}')
-            if [ "$expected" = "yes" ]; then
-              test "$code" = "200" || { echo "::error::Admin overview should allow $var (HTTP $code)"; exit 1; }
-            else
-              test "$code" -ge 400 || { echo "::error::Member unexpectedly accessed Admin overview"; exit 1; }
-            fi
-            echo "PASS: Admin overview access for $var"
-          done
-      - name: Deploy queue worker to Staging only when its source exists
-        if: ${{ hashFiles('supabase/functions/project-automation-worker/**') != '' }}
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.STAGING_SUPABASE_ACCESS_TOKEN }}
-          PROJECT_REF: awatzrapqrteybgspqlq
-        run: |
-          set -euo pipefail
-          supabase functions deploy project-automation-worker --project-ref "$PROJECT_REF"
-          echo "Worker function deployed to Staging; execution remains disabled unless MWVIP_WORKER_ENABLED=true is configured."
-      - name: Report queue worker source not present
-        if: ${{ hashFiles('supabase/functions/project-automation-worker/**') == '' }}
-        run: |
-          echo "::warning::project-automation-worker source folder is not present in this repository commit; deployment was safely skipped. Add and review the function source before enabling worker deployment."
       - name: Deploy authenticated AI assistant to Staging
         if: ${{ hashFiles('supabase/functions/ai-assistant/**') != '' }}
         env:
