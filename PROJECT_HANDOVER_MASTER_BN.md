@@ -2540,3 +2540,53 @@ A successful public-schema restore test does not authorize Production migration.
 5. Keep all login controls disabled until the real login and role-isolation acceptance tests pass.
 
 **No live Production change was made in this update.**
+
+
+## ১৭. ১ ডিসেম্বর ২০২৬ — Migration Preview Run সম্পন্ন এবং SQL/RBAC Source Review
+
+### Latest guarded dry-run — SUCCESS
+- Latest run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46486741770
+- Run ID: `46486741770`; job ID: `142088221607`.
+- Workflow commit: `1de44e08c7c79d1e56703bda91c5d8e338714562`.
+- Job conclusion: `success`; all six operational steps succeeded.
+- Target identity guard: PASS for `MASTER-WORLD-VIP-NEW` / `arjgfuerunsxkonfkord`; secret value was not printed.
+- Supabase CLI help verification: PASS for `--dry-run` and `--remote`.
+- Command executed: `supabase db push --dry-run --remote="$NEW_SUPABASE_DB_URL"`.
+- CLI explicitly logged: `DRY RUN: migrations will *not* be pushed to the database.`
+- Exact pending migration list:
+  - `20261130120000_secure_role_auth_foundation.sql`
+- CLI ended with `Finished supabase db push.`; workflow emitted `PASS: preview command completed with --dry-run; no migrations were applied.`
+- Earlier run `46486703433` also succeeded using the initial workflow revision; the latest run above is authoritative because it includes CLI v3 flag verification.
+- No artifacts were generated for this workflow; preview output is available in the job logs.
+
+### Interpretation and limitation
+- Exactly one migration is pending according to this remote dry-run.
+- This preview confirms target connection, remote migration comparison, and CLI dry-run behavior. It does **not** execute the migration SQL against PostgreSQL, prove all statements will apply cleanly, or test RLS behavior. It is not a production migration.
+- Previous read-only preflight `46481097095` warned that `supabase_migrations.schema_migrations` was absent. The dry-run nevertheless identified the local migration as pending. Do not manually create/alter migration history or assume the migration has been applied.
+- The only app migration currently present in the clean branch is `20261130120000_secure_role_auth_foundation.sql`.
+
+### Read-only source review of the pending migration and role gate
+- Reviewed `supabase/migrations/20261130120000_secure_role_auth_foundation.sql`, `supabase/functions/role-gate/index.ts`, `tests/role-acceptance.md`, and `tests/auth-security-source-check.mjs`.
+- Source design observed: `user_roles` accepts only OWNER/ADMIN/MEMBER; RLS is enabled and forced; client grants are revoked; service_role is the only database role granted access to the role map; profile select/update policies are scoped to `auth.uid()`.
+- Edge Function source validates the supplied JWT with `auth.getUser(token)` before reading only that user's role; service-role key is read from server environment, not browser code; response disables caching.
+- Existing source-security workflow Run `46479499997` succeeded, but is static validation only.
+- Acceptance checklist explicitly remains NOT RUN. No actual Auth UUIDs, login sessions, positive/negative role tests, or live RLS isolation evidence exist yet.
+- Review is source-level only; no SQL has been applied and no Edge Function deployed.
+
+### Current decision / blockers
+- Migration preview: **PASS — one migration pending**.
+- Migration SQL execution against disposable PostgreSQL: **NOT YET TESTED**.
+- Remote migration history table: **not confirmed by preflight; warning recorded**.
+- Production migration: **BLOCKED — not approved**.
+- Auth provisioning / Edge Function deployment / real login tests: **BLOCKED until approved migration and controlled test sequence**.
+- Login controls remain disabled.
+- Do not interpret the user's request to continue updating the project as the explicit production approval phrase. The exact separate approval remains `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
+
+### Next safe actions
+1. Validate the pending SQL in a disposable PostgreSQL/Supabase environment that matches PostgreSQL 17 and has Auth schema compatibility; do not use the live target for trial-and-error.
+2. Resolve the absent migration-history table through documented Supabase CLI/project state inspection, not manual history edits.
+3. After disposable SQL validation, prepare a concise migration impact/rollback note and request the owner's explicit Production apply approval.
+4. Only after approval, apply once to the verified new project, read back schema/RLS/policies, then provision verified Auth identities, deploy Edge Function, and execute all positive/negative OWNER/ADMIN/MEMBER acceptance tests.
+5. Keep login disabled until all live acceptance tests pass.
+
+**As of this update, no Production database writes, Auth account creation, Edge Function deployment, or login enablement occurred.**
