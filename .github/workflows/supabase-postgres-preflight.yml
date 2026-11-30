@@ -1,0 +1,83 @@
+name: New Supabase PostgreSQL Preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-supabase-postgres-preflight
+  cancel-in-progress: false
+
+jobs:
+  postgres-preflight:
+    name: Read-only new-project PostgreSQL version check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEW_SUPABASE_DB_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+    steps:
+      - name: Checkout clean rebuild branch
+        uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+
+      - name: Validate target project and dedicated connection secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${NEW_SUPABASE_DB_URL:-}" ]]; then
+            echo "::error::Missing NEW_SUPABASE_DB_URL. Add a connection string belonging only to project arjgfuerunsxkonfkord."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os, tomllib
+          from urllib.parse import urlparse, unquote
+          with open("supabase/config.toml", "rb") as f:
+              cfg = tomllib.load(f)
+          expected = "arjgfuerunsxkonfkord"
+          if cfg.get("project_id") != expected:
+              raise SystemExit("config.toml project_id does not match the approved new project")
+          url = urlparse(os.environ["NEW_SUPABASE_DB_URL"])
+          username = unquote(url.username or "")
+          if url.scheme not in ("postgres", "postgresql"):
+              raise SystemExit("NEW_SUPABASE_DB_URL must use postgres:// or postgresql://")
+          if not (url.hostname or "").endswith(".pooler.supabase.com"):
+              raise SystemExit("Connection host is not a Supabase pooler host")
+          if username != "postgres." + expected:
+              raise SystemExit("Database username does not identify the approved new project")
+          if url.port != 5432 or (url.path or "").lstrip("/") != "postgres":
+              raise SystemExit("Expected Session Pooler port 5432 and database postgres")
+          print("Target identity checks passed for the new project; connection string was not printed.")
+          print("Configured PostgreSQL major version:", cfg["db"]["major_version"])
+          PY
+
+      - name: Read remote PostgreSQL version (read-only)
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PGOPTIONS="-c default_transaction_read_only=on"
+          VERSION="$(psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc "SHOW server_version;")"
+          if [[ -z "$VERSION" ]]; then
+            echo "::error::The database returned no server_version."
+            exit 1
+          fi
+          echo "Remote PostgreSQL server_version: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "major=${VERSION%%.*}" >> "$GITHUB_OUTPUT"
+
+      - name: Compare remote major version with config.toml
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONFIG_MAJOR="$(python3 -c 'import tomllib; print(tomllib.load(open("supabase/config.toml","rb"))["db"]["major_version"])')"
+          REMOTE_MAJOR="${{ steps.version.outputs.major }}"
+          echo "Configured major: $CONFIG_MAJOR"
+          echo "Remote major: $REMOTE_MAJOR"
+          if [[ "$CONFIG_MAJOR" != "$REMOTE_MAJOR" ]]; then
+            echo "::error::PostgreSQL major version mismatch. Update config only after owner review; no database change was made."
+            exit 1
+          fi
+          echo "PASS: remote PostgreSQL major version matches supabase/config.toml."
