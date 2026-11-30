@@ -2242,3 +2242,14 @@ Owner-এর নির্দেশ অনুযায়ী পুরোনো appl
 - This correction is a GitHub source-path fix only. Supabase GitHub integration is not yet proven connected; config has not been applied by Supabase; no migration or Auth account has been created/applied/tested. Production project `lztbbrzeuyjkuiyzrsxp` remains untouched.
 
 **Next:** verify Supabase Dashboard GitHub Integration access/connection with Working directory `.` and production deployment OFF; then create reviewed, timestamped Auth/RBAC migration source under `supabase/migrations/` and validate before any apply.
+
+
+## ৩০ নভেম্বর ২০২৬ — Supabase config.toml key audit ও সংশোধন
+
+- Supabase-এর বর্তমান CLI config reference পরীক্ষা করে দেখা গেছে `[db.migrations].enabled` কোনো documented/সমর্থিত config key নয়; `db.migrations`-এর documented setting হলো `schema_paths`। তাই পূর্বের config-এ থাকা `[db.migrations]\nenabled = true` অংশটি সরানো হয়েছে।
+- সংশোধিত ফাইল: `supabase/config.toml`; commit: `12ccfe44b9c215a204b66340fd4b333f92e3f1c5`; GitHub read-back-এ সংশোধিত content নিশ্চিত।
+- বর্তমানে `project_id`, `api.enabled`, `api.schemas`, `api.extra_search_path`, `api.max_rows`, এবং `db.major_version = 17` আছে। Remote database-এর প্রকৃত major version connector access না থাকায় এখনো read-back করা যায়নি; তাই CLI config validation/remote version match এখনো pending।
+- Supabase CLI v3.4.0 (২৪ নভেম্বর ২০২৬) থেকে নতুন `supabase init` সাধারণত `config.jsonc` তৈরি করে; তবে Supabase docs অনুযায়ী বিদ্যমান `config.toml` এখনো সমর্থিত। শুধু এই কারণে TOML-কে JSONC-এ রূপান্তর করা হয়নি।
+- Supabase connector-এর উভয় account-এ `list_projects` এখনো empty; নতুন project read access পাওয়া যায়নি। কোনো SQL, migration, Auth user বা live Supabase setting পরিবর্তন করা হয়নি।
+
+**পরবর্তী:** Supabase connector-এ নতুন Project-এর access authorize/reconnect করতে হবে। Access ফিরে এলে remote Postgres version ও project health যাচাই, CLI/config validation, তারপর Supabase CLI দিয়ে migration তৈরি ও disposable validation করতে হবে।
