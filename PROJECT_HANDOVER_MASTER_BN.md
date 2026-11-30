@@ -2966,3 +2966,38 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Direct workflow page: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/supabase-target-access-diagnostic.yml
 - No diagnostic result after the secret update is yet verified. Do not claim Supabase access is restored. No migration, Auth provisioning, Edge Function deployment, production change, payment, or worker activation has been performed.
 - Production migration gate remains CLOSED.
+
+
+## ১ ডিসেম্বর ২০২৬ — Auto Work Free Admin security hardening (source-only)
+
+### মালিকের token status
+- ব্যবহারকারী নিজে Supabase token scope/permission ১০০% সম্পূর্ণ দেখেছেন বলে নিশ্চিত করেছেন। এই user-confirmed তথ্য গ্রহণ করা হলো; token value চাওয়া বা পুনরায় rotate করার নির্দেশ দেওয়া হচ্ছে না।
+- Token scope সম্পূর্ণ হওয়া আর প্রতিটি API permission বাস্তবে সফল হওয়া আলাদা বিষয়। নতুন permission workflow-এর নির্দিষ্ট Run/log না দেখা পর্যন্ত Database Read/Edge Functions Read PASS লেখা হবে না।
+
+### Source review-এ পাওয়া নিরাপত্তা-ঝুঁকি ও সংশোধন
+- Fresh rebuild branch-এর `20261201090000_work_entitlement_foundation.sql`-এ designated Free Admin পরিবর্তনের privileged RPC আগে `service_role`-এ execute grant পেত এবং `p_actor_user_id` caller-supplied ছিল; function নিজে verified OWNER session enforce করছিল না।
+- এটি harden করা হয়েছে: `auth.uid()` অবশ্যই থাকতে হবে, supplied actor UUID JWT subject-এর সঙ্গে মিলতে হবে, এবং সেই authenticated subject-এর server-side `public.user_roles` role অবশ্যই `OWNER` হতে হবে। RPC execute grant এখন `authenticated`-এ, কিন্তু OWNER check ব্যর্থ হলে কোনো পরিবর্তন হবে না।
+- Paid entitlement grant RPC service-role only রাখা হয়েছে; payment webhook/settlement integration এখনো implemented নয়।
+
+### GitHub commits (branch: clean-rebuild-master-world-vip)
+- Migration hardening: `9d7efb3581eaa157041db97ad8fe22814f3f2a9b`
+- Disposable SQL test update: `84a1f43eec811cd69c17c3ccdc5cbe1b31020be9`
+- Static source assertions: `fc380974851e7ffb8a8b9a56ab432aba0da53319`
+- Additional non-OWNER spoofing negative test: `934145ab063abc7257bc6f6fe70aa167893ec766`
+- CI workflow: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/auth-security-source-check.yml
+
+### Source read-back verification
+- GitHub থেকে workflow, migration, static test ও disposable SQL test পুনরায় fetch করে যাচাই করা হয়েছে: migration path-এ push/PR হলে CI trigger হবে; OWNER JWT match এবং OWNER role check আছে; Free Admin RPC authenticated role-এ execute grant পায়; disposable test-এ non-OWNER actor spoofing reject assertion আছে।
+- Commit status endpoint এই নতুন commit-এর জন্য কোনো status ফেরত দেয়নি; Actions run ID/job logs এখনো স্বাধীনভাবে পাওয়া যায়নি। তাই এই পরিবর্তনের SQL/CI test PASS দাবি করা হচ্ছে না।
+- Test execution কেবল GitHub Actions-এর disposable PostgreSQL 17 service-এ হবে; Supabase live project-এ কোনো migration apply বা data write নয়।
+
+### অপরিবর্তিত সীমা
+- Designated Free Admin UUID এখনো configure/seed করা হয়নি।
+- OWNER/ADMIN/MEMBER live Auth user, UUID mapping, role-gate deploy ও login tests এখনো NOT VERIFIED।
+- Member Paid Plan entitlement payment verification-এর পরই হবে; payment provider webhook, real customer order funding, task queue/worker, wallet settlement/commission live নয়।
+- Production migration, Edge Function deploy, live login enable ও payout HOLD।
+
+### পরবর্তী ধাপ
+1. CI Run-এর actual result ও disposable SQL test logs যাচাই।
+2. CI PASS হলে একই branch-এ worker/API entitlement enforcement ও atomic quota reservation tests যোগ করা; customer-funded order verification ছাড়া job execute নয়।
+3. Supabase project read permission নিশ্চিত হলে remote schema/migration inventory read-back; Production apply এখনো পৃথক approval ও backup/restore gates-এ বন্ধ।
