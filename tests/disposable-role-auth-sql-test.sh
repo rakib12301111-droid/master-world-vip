@@ -54,12 +54,16 @@ psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261201090000_work_entitlement_f
 
 echo "Configuring exactly one designated Free Admin and one verified Paid Member..."
 psql -v ON_ERROR_STOP=1 <<'SQL'
-set role service_role;
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 select public.set_designated_free_admin(
   '00000000-0000-4000-8000-000000000003',
   25,
   '00000000-0000-4000-8000-000000000001'
 );
+commit;
+set role service_role;
 select public.grant_verified_paid_work_entitlement(
   '00000000-0000-4000-8000-000000000002',
   100,
@@ -97,12 +101,15 @@ SQL
 
 echo "Checking Free Plan cannot be granted to a Member..."
 if psql -v ON_ERROR_STOP=1 <<'SQL' >/dev/null 2>&1
-set role service_role;
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 select public.set_designated_free_admin(
   '00000000-0000-4000-8000-000000000002',
   25,
   '00000000-0000-4000-8000-000000000001'
 );
+commit;
 SQL
 then
   echo "::error::Member unexpectedly received the designated Admin Free Plan"
