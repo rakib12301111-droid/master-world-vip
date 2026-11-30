@@ -3011,3 +3011,9 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - GitHub Actions UI / workflow run ID / job logs এই audit-এ পাওয়া যায়নি। ফলে কোনো run FAILED, CANCELLED, SKIPPED বা SUCCESS হয়েছে—কোনোটিই নিশ্চিত করা যাচ্ছে না। CI result: NOT VERIFIED (PASS/FAIL নয়)।
 - পরবর্তী যাচাই: Actions → workflow `auth-security-source-check.yml` → branch `clean-rebuild-master-world-vip`-এর সাম্প্রতিক run খুলে প্রতিটি job/step ও disposable PostgreSQL 17 log পরীক্ষা। Run না থাকলে workflow file-এর push trigger এবং branch filter যাচাই করে নতুন commit push/Run workflow দিয়ে test চালাতে হবে; failed হলে আগে log দেখে নির্দিষ্ট root cause ঠিক করতে হবে।
 - CI PASS না হওয়া পর্যন্ত worker/queue বা wallet settlement implementation-কে tested/production-ready বলা যাবে না। Source-only design/test work করা যেতে পারে; real customer order/payment, worker activation, Supabase migration, Edge deploy ও payout HOLD থাকবে।
+
+
+### অতিরিক্ত trigger-path review
+- Workflow-এ `workflow_dispatch` চালু আছে এবং `push` path filter-এ `tests/disposable-role-auth-sql-test.sh` অন্তর্ভুক্ত নেই। তাই শুধু ওই SQL test script বদলানো commit `934145a` নিজে push-triggered run চালাবে না।
+- Static source test commit `fc380974851e7ffb8a8b9a56ab432aba0da53319`-এ `tests/auth-security-source-check.mjs` পরিবর্তিত হয়েছিল, যা workflow-এর push path filter-এ আছে। সেটি trigger হওয়ার কথা; তবে actual run result এখনো পাওয়া যায়নি।
+- পরবর্তী সংশোধন: disposable SQL test script-কে push/PR path filter-এ যোগ করা এবং branch `clean-rebuild-master-world-vip` থেকে workflow_dispatch দিয়ে একটি পূর্ণ run চালানো। এরপর source-security ও disposable-postgres—দুই job-ই SUCCESS কি না, এবং SQL log-এর শেষ PASS lines পরীক্ষা করতে হবে।
