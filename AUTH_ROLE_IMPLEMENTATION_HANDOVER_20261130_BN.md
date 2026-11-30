@@ -99,3 +99,37 @@ Failed run-এর log সরাসরি পর্যালোচনা কর�
 সতর্কতা: এই login page-গুলো GitHub Pages-এ প্রকাশ্য static file; তাই Gmail ঠিকানাগুলো page source-এ দেখা যেতে পারে। এগুলো password বা authentication secret নয়। Auth user অস্তিত্ব, email confirmation, Auth UUID, Supabase role mapping, login বা permission সফল হয়েছে—এমন দাবি করা হচ্ছে না। সেগুলো নতুন Supabase project-এ আলাদা live verification-এর অপেক্ষায়।
 
 Static validation: Auth Security Source Checks Run `46424407251` — SUCCESS, commit `f5563c77870b54e646f478aefc0d0be20cf0dae8`; এই run-এ তিনটি page-এর email-to-role mapping এবং login disabled থাকার assertion-ও পরীক্ষা হয়েছে।
+
+
+## ৩০ নভেম্বর ২০২৬ — বাস্তব Supabase Auth provision ও role test অগ্রগতি
+
+ব্যবহারকারীর নির্দেশ: OWNER/ADMIN/MEMBER তিনটি Gmail দিয়ে নতুন Supabase Auth account, trusted role assignment, login ও permission tests সম্পন্ন করতে হবে; এই কাজের আগে legacy website structure import করা যাবে না।
+
+### বর্তমান অবস্থা — BLOCKED (connector authorization)
+
+- Target project ref: `arjgfuerunsxkonfkord`।
+- Supabase MCP read-only `get_project` পরীক্ষা উভয় উপলব্ধ connector link-এ Permission Denied দিয়েছে: `link_6b0aba2110148191b970ff0437b3cb0d` এবং `link_6b0d43cd65cc8191af49b00f6728d748`।
+- তাই project status/health, Auth users, migration history, database schema বা Edge Functions live read-back করা যায়নি। এটি project অনুপস্থিত—এমন প্রমাণ নয়; এটি connector access/authorization blocker।
+- বর্তমান toolset-এ Auth Admin invite/create-user endpoint নেই; এবং GitHub connector Secrets API-ও সমর্থন করে না। ফলে নিরাপদ service-role secret বা Auth user credentials ব্যবহার করে account create করা সম্ভব হয়নি।
+
+### কোনো live change করা হয়নি
+
+- নতুন Supabase-এ migration apply করা হয়নি।
+- OWNER/ADMIN/MEMBER Auth account তৈরি বা email invite পাঠানো হয়নি।
+- `public.user_roles`-এ role assignment/seed করা হয়নি।
+- `role-gate` Edge Function deploy করা হয়নি।
+- Login/recovery/password-update controls disabled এবং `authReleaseEnabled=false` রাখা হয়েছে।
+- পুরোনো Production project `lztbbrzeuyjkuiyzrsxp`-এ কোনো পরিবর্তন করা হয়নি।
+- Legacy website structure import/merge করা হয়নি।
+
+### Verified source-only status
+
+- Gmail mapping source pages-এ আছে: OWNER `r94043908@gmail.com`, ADMIN `rakib12301111@gmail.com`, MEMBER `r01609066610@gmail.com`।
+- Auth Security Source Checks run `46424407251` PASS ছিল commit `f5563c77870b54e646f478aefc0d0be20cf0dae8`-এ; এটি static source test, live Auth test নয়।
+- Handover mapping update commit: `d583c64e8709e451d3c78484dc49aff376b8f5fd`।
+
+### Required next step to unblock
+
+Supabase Dashboard/ChatGPT Supabase connector-এ সেই account reconnect/authorize করতে হবে যার access নতুন project `arjgfuerunsxkonfkord`-এ Owner/Admin-level project permissions দেয়। Reconnect-এর পর প্রথমে read-only `get_project`, migration list, tables এবং existing Auth/Edge Function state যাচাই করতে হবে। Project identity নিশ্চিত না করে কোনো write operation নয়। এরপর migration review, isolated role setup, Auth user invitations, UUID-to-role mapping, role-gate deploy, এবং positive + negative live tests ধারাবাহিকভাবে করতে হবে।
+
+**Release gate remains CLOSED.** সব live tests ও read-back evidence PASS না হওয়া পর্যন্ত তিনটি login button disabled থাকবে এবং পুরোনো website structure যুক্ত করা যাবে না।
