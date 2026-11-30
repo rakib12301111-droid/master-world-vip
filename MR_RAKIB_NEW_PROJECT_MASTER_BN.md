@@ -117,3 +117,14 @@ Auto Work, customer orders, wallet, payment, referral, earning, commission, payo
 - Historical handover: https://github.com/rakib12301111-droid/master-world-vip/blob/new-master-world-vip-app/PROJECT_HANDOVER_MASTER_BN.md
 
 এই ফাইল প্রতিটি গুরুত্বপূর্ণ কাজের পর বাস্তব ফলাফল, commit SHA, test evidence, blocker ও পরবর্তী একটিমাত্র পদক্ষেপ দিয়ে আপডেট করতে হবে। পুরোনো সফলতার দাবি নতুন প্রকল্পের প্রমাণ হিসেবে ব্যবহার করা যাবে না।
+
+
+## ১১. Role Database Migration প্রস্তুতি (2026-11-30)
+
+নতুন implementation-এর জন্য fresh SQL migration source তৈরি হয়েছে:
+- `new-app/database/001_initial_roles.sql`
+- Commit: `45cb836395aac933b303b6546ece765421c545d6`
+- এতে `profiles`, `user_roles`, `role_audit_log`, Auth signup-এ default MEMBER assignment, OWNER-only role assignment function, এবং RLS policies সংজ্ঞায়িত।
+- OWNER bootstrap কেবল নতুন project-এর database owner/operator দ্বারা প্রথম Auth user UUID বসিয়ে একবার চালাতে হবে; কোনো public OWNER bootstrap endpoint নেই।
+
+**সতর্কতা:** SQL ফাইলটি GitHub source-এ প্রস্তুত; কোনো Supabase database-এ এখনো apply করা হয়নি। SQL apply, Auth signup, এবং OWNER/ADMIN/MEMBER login tests pending। Project slot blocker দূর না হওয়া পর্যন্ত এই migration execute করা যাবে না।
