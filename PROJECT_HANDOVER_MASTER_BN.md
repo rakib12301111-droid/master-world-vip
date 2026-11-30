@@ -2895,3 +2895,45 @@ Branch: `clean-rebuild-master-world-vip`
 3. Provision three separate test Auth users and run positive/negative OWNER/ADMIN/MEMBER login/RPC/RLS tests before enabling login.
 4. Configure R2 credentials in GitHub Actions and verify upload + object read-back before calling off-site backup complete.
 5. Only after source and staging acceptance: review migration preview and separately request Production apply authorization. No live database change has been made by this checkpoint.
+
+
+## ১ ডিসেম্বর ২০২৬ — Auto Work Entitlement Foundation (source + disposable CI)
+
+### Implemented on `clean-rebuild-master-world-vip`
+- Migration `supabase/migrations/20261201090000_work_entitlement_foundation.sql` adds server-only `owner_work_config` and `work_entitlements` tables.
+- Exactly one designated Admin Free Plan is enforced by the owner-controlled UUID, ADMIN role check, positive configured quota, and partial unique index.
+- Members cannot receive ADMIN_FREE; other Admins cannot receive ADMIN_FREE. Free entitlement is not seeded because the owner-designated Auth UUID and quota have not been supplied/configured.
+- Paid entitlement requires non-empty unique payment reference plus payment_verified_at. Duplicate payment reference is rejected by database uniqueness. The grant function is service_role-only and must only be called after a trusted payment provider webhook has independently verified settlement/signature.
+- Browser roles have no SELECT/INSERT/UPDATE/DELETE grants on entitlement/config tables; RLS is enabled and forced.
+- `supabase/functions/work-access-gate/index.ts` authenticates the JWT with auth.getUser, looks up the caller's server-side role, verifies the one-Admin allowlist or verified Paid entitlement, and denies users with no eligible plan. Supabase config sets `verify_jwt = true` for this function.
+- This Edge Function is an entitlement read/check only. It does NOT create jobs, reserve/decrement quota atomically, verify provider webhooks, assign customer orders, run tasks, credit wallets, or pay members. No worker is deployed or activated.
+
+### Test evidence
+- Auth/Auto Work source check Run `46501876626` passed both jobs:
+  https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46501876626
+  - Source-security: PASS.
+  - Disposable PostgreSQL 17: PASS.
+  - SQL assertions confirmed exactly one configured Free Admin, verified Paid Member, rejection of Member Free Plan, rejection of other Admin Free Plan, rejection of unverified Paid Plan, rejection of duplicate payment reference, and no client access to entitlement/config tables. Existing role-map and profile RLS assertions also passed.
+- Target-guarded migration preview Run `46501675246` passed:
+  https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46501675246
+  - Target DB connection host: `aws-1-ap-southeast-2.pooler.supabase.com:5432`; username/project ref guard passed.
+  - Only pending migration listed: `20261201090000_work_entitlement_foundation.sql`.
+  - Command was `supabase db push --dry-run --remote=...`; no migration was applied.
+- Later run `46502015796` is the follow-up validation after Supabase config update; check its final disposable-postgres job result before treating the newest commit as fully green.
+- Supabase config validation run `46502015623` was in progress at this handover update; inspect final result.
+
+### Explicitly incomplete / do not claim complete
+- Target Supabase Project is not visible to either connected Supabase OAuth link. No live migration, Auth user creation, Edge Function deployment, live role login or live entitlement test occurred.
+- Owner-designated Admin Auth UUID and free quota are not configured. Paid plan prices, durations and quotas are not defined.
+- No payment provider has been connected; no signed webhook verification or payment settlement pipeline exists. The SQL paid-grant function is privileged internal plumbing, not proof of a real payment.
+- No customer order intake/funding/escrow, order acceptance, task queue, atomic quota reservation, worker executor, job result verification, wallet ledger settlement, 35% USD / 20% BDT commission distribution, refund reserve, or payout implementation is included in this entitlement foundation.
+- The access gate explicitly warns that job creation must atomically reserve quota and verify customer-funded order state. It is not an Auto Work runtime.
+- No Production migration, live user data change, plan grant, payment, worker run or payout was executed.
+
+### Next engineering phases (still required)
+1. Complete signed payment webhook verification for the chosen merchant provider and only then call the privileged Paid grant function.
+2. Implement customer-funded order intake, customer payment settlement, anti-replay order idempotency, order lifecycle and assignment.
+3. Implement atomic quota reservation and job claim/submit transitions, task-type allowlist, worker kill switch, bounded retries, timeout/resource quotas and auditable job output verification.
+4. Implement append-only double-entry BDT/USD ledgers, distinct 35% USD/high-volume and 20% ordinary BDT commission paths, refund reserve and payout approval.
+5. Add disposable integration tests for direct API/queue/worker bypass, plan expiry/refund/suspension, concurrency, duplicate webhooks, customer funding, wallet idempotency and payout safety.
+6. Only after Supabase owning-account access and backup/restore readiness: deploy Edge Functions to staging, provision isolated OWNER/ADMIN/MEMBER test Auth users, run real login/RLS/RPC and end-to-end staging tests. Production migration and login release remain closed.
