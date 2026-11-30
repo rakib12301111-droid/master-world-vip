@@ -2154,3 +2154,5 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Previous non-target-locked run `46497194584`-এ ৪টি public table restore হয়েছিল, কিন্তু exact target guard ছিল না। ওই ফলাফলকে নতুন project-এর schema ধরে নেওয়া যাবে না; দুই connection secret-এর target identity আলাদা করে যাচাই করা জরুরি।
 - সিদ্ধান্ত: approved new project এখনো empty/uninitialized বলে প্রতীয়মান; ৩০টি pending migration review না করে, schema inventory/restore scope নিশ্চিত না করে এবং user-এর Production migration hold না তুলে কোনো migration apply করা যাবে না।
 - Latest workflow hardening commit `a9b2180f92ff6ac6dcc39d6f5475738fefc44e34`; Run `46497984182`-এ R2 upload resilience change-এর repeat validation queued/in progress ছিল।
+
+- Run `46497306388` encrypted artifact: `master-world-vip-encrypted-backup-46497306388`, artifact ID `15415172798`, size 313,551 bytes, expiry `2027-02-28T19:37:42Z` (GitHub 90-day retention). Artifact page: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46497306388/artifacts/15415172798 . এটি exact target-এর encrypted logical backup; public schema-তে বর্তমানে শূন্য table থাকায় এটিকে populated application backup বলা যাবে না।
