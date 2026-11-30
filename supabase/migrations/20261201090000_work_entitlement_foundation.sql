@@ -113,7 +113,7 @@ begin
     raise exception 'A valid Admin UUID and positive quota are required';
   end if;
   select role into target_role from public.user_roles where user_id = p_user_id;
-  if target_role <> 'ADMIN' then
+  if target_role is distinct from 'ADMIN' then
     raise exception 'Only an existing ADMIN can receive the designated Free Plan';
   end if;
 
@@ -131,7 +131,9 @@ begin
 
   insert into public.work_entitlements(user_id, plan_code, status, quota_limit, granted_by)
   values (p_user_id, 'ADMIN_FREE', 'active', p_quota_limit, p_actor_user_id)
-  on conflict do nothing;
+  on conflict (plan_code) where plan_code = 'ADMIN_FREE' and status = 'active'
+  do update set quota_limit = excluded.quota_limit, quota_used = 0,
+                starts_at = now(), ends_at = null, updated_at = now();
 end;
 $$;
 
