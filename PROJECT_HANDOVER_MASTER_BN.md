@@ -2956,3 +2956,13 @@ Reconnect the Supabase account that owns project ref `arjgfuerunsxkonfkord` to t
 
 ### Production remains blocked
 The earlier target-guarded dry-run and disposable SQL tests remain green, but neither is a live staging acceptance test. Do not apply migration, provision Auth users, deploy Edge Functions, accept payments, or start workers until the exact target is visible and live staging tests pass.
+
+## ১ ডিসেম্বর ২০২৬ — GitHub Secret replacement reported (verification pending)
+
+- User shared the GitHub Actions Secrets page showing repository secret `SUPABASE_ACCESS_TOKEN` with “Last updated: now”. This confirms the secret entry was updated in GitHub UI, but does not independently verify the stored value or whether Supabase accepts it.
+- The user-created token was exposed in the chat transcript. Security recommendation: revoke that exposed token in Supabase and use a newly generated token, entered directly into GitHub Secrets without sharing it in chat.
+- The read-only diagnostic workflow is `.github/workflows/supabase-target-access-diagnostic.yml`; it checks the exact project ref `arjgfuerunsxkonfkord` through Supabase Management API and suppresses token/response details.
+- Updating a GitHub Secret does not itself start the workflow. Next step: manually run the workflow using GitHub Actions → “MASTER WORLD VIP Supabase Target Access Diagnostic (Read Only)” → Run workflow on branch `clean-rebuild-master-world-vip`, then inspect the run result.
+- Direct workflow page: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/supabase-target-access-diagnostic.yml
+- No diagnostic result after the secret update is yet verified. Do not claim Supabase access is restored. No migration, Auth provisioning, Edge Function deployment, production change, payment, or worker activation has been performed.
+- Production migration gate remains CLOSED.
