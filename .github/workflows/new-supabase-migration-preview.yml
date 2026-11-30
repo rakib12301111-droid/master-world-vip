@@ -1,0 +1,62 @@
+name: New Supabase Migration Preview (No Apply)
+
+on:
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - ".github/workflows/new-supabase-migration-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-supabase-migration-preview
+  cancel-in-progress: false
+
+jobs:
+  preview-only:
+    name: Target-guarded migration dry run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEW_SUPABASE_DB_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+    steps:
+      - name: Checkout clean rebuild branch
+        uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+
+      - name: Validate target identity and require preview mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${NEW_SUPABASE_DB_URL:-}" || { echo "::error::Missing NEW_SUPABASE_DB_URL"; exit 1; }
+          python3 - <<'PY'
+          import os, tomllib
+          from urllib.parse import urlparse, unquote
+          expected = "arjgfuerunsxkonfkord"
+          cfg = tomllib.load(open("supabase/config.toml", "rb"))
+          u = urlparse(os.environ["NEW_SUPABASE_DB_URL"])
+          assert cfg["project_id"] == expected, "config project ref mismatch"
+          assert u.scheme in ("postgres", "postgresql"), "not a PostgreSQL URI"
+          assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Supabase Session Pooler"
+          assert unquote(u.username or "") == "postgres." + expected, "wrong Supabase project username"
+          assert u.port == 5432 and u.path == "/postgres", "expected Session Pooler port 5432/database postgres"
+          print("PASS: dedicated connection identifies only MASTER-WORLD-VIP-NEW; secret value hidden.")
+          PY
+          echo "This workflow is preview-only. It must never run supabase db push without --dry-run."
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Preview pending migrations (no database writes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db push --dry-run --db-url "$NEW_SUPABASE_DB_URL"
+          echo "PASS: preview command completed with --dry-run; no migrations were applied."
