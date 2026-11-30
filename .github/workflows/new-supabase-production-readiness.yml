@@ -63,8 +63,8 @@ jobs:
                  current_setting('server_version_num') AS postgres_version_num,
                  (to_regnamespace('supabase_migrations') IS NOT NULL) AS migration_schema_exists,
                  (to_regclass('supabase_migrations.schema_migrations') IS NOT NULL) AS migration_history_table_exists;
-          SELECT to_regclass('supabase_migrations.schema_migrations') IS NOT NULL AS history_table_exists \\gset
-          \\if :history_table_exists
+          SELECT to_regclass('supabase_migrations.schema_migrations') IS NOT NULL AS history_table_exists \gset
+          \if :history_table_exists
             SELECT table_schema, table_name, column_name, data_type
             FROM information_schema.columns
             WHERE table_schema = 'supabase_migrations'
@@ -72,9 +72,9 @@ jobs:
             SELECT version, name
             FROM supabase_migrations.schema_migrations
             ORDER BY version;
-          \\else
+          \else
             \\echo 'Migration history table is absent; no repair or creation attempted.'
-          \\endif
+          \endif
           SQL
 
       - name: Compare local and remote migration timestamps (read only)
