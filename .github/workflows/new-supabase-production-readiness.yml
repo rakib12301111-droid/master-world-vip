@@ -1,0 +1,84 @@
+name: MASTER WORLD VIP Production Readiness Diagnostic (Read Only)
+
+on:
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - ".github/workflows/new-supabase-production-readiness.yml"
+      - "supabase/migrations/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: master-world-vip-production-readiness
+  cancel-in-progress: false
+
+jobs:
+  inspect-only:
+    name: Verify target and inspect remote migration history (no writes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEW_SUPABASE_DB_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+    steps:
+      - name: Checkout clean rebuild branch
+        uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+
+      - name: Verify exact Supabase project identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${NEW_SUPABASE_DB_URL:-}" || { echo "::error::Missing NEW_SUPABASE_DB_URL"; exit 1; }
+          python3 - <<'PY'
+          import os, tomllib
+          from urllib.parse import urlparse, unquote
+          expected = "arjgfuerunsxkonfkord"
+          cfg = tomllib.load(open("supabase/config.toml", "rb"))
+          u = urlparse(os.environ["NEW_SUPABASE_DB_URL"])
+          assert cfg["project_id"] == expected, "config project ref mismatch"
+          assert u.scheme in ("postgres", "postgresql"), "not a PostgreSQL URI"
+          assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Supabase Session Pooler"
+          assert unquote(u.username or "") == "postgres." + expected, "wrong Supabase project username"
+          assert u.port == 5432 and u.path == "/postgres", "expected Session Pooler port 5432/database postgres"
+          print("PASS: connection target is MASTER-WORLD-VIP-NEW; secret value hidden.")
+          PY
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Read-only inspect migration history and project metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT current_database() AS database_name,
+                 current_user AS connected_role,
+                 current_setting('server_version') AS postgres_version,
+                 current_setting('server_version_num') AS postgres_version_num,
+                 (to_regnamespace('supabase_migrations') IS NOT NULL) AS migration_schema_exists,
+                 (to_regclass('supabase_migrations.schema_migrations') IS NOT NULL) AS migration_history_table_exists;
+          SELECT table_schema, table_name, column_name, data_type
+          FROM information_schema.columns
+          WHERE table_schema = 'supabase_migrations'
+          ORDER BY table_name, ordinal_position;
+          SELECT version, name
+          FROM supabase_migrations.schema_migrations
+          ORDER BY version;
+          SQL
+
+      - name: Compare local and remote migration timestamps (read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration list --help
+          supabase migration list --remote="$NEW_SUPABASE_DB_URL"
+          echo "PASS: migration history inspection completed; no repair, apply, or schema write was run."
+
+      - name: Explicitly confirm no production mutation
+        run: echo "READ-ONLY ONLY: this workflow contains no db push, migration repair, function deploy, or Auth user creation."
