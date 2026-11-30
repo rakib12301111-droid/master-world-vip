@@ -6,23 +6,26 @@
   <meta name="theme-color" content="#080d19">
   <title>MASTER WORLD VIP — MEMBER Login</title>
   <link rel="stylesheet" href="../shared.css">
+  <script src="../shared/config.js"></script>
+  <script type="module" src="../shared/auth.js"></script>
 </head>
 <body>
   <main>
     <p class="eyebrow">MASTER WORLD VIP · SECURE ACCESS</p>
     <h1>MEMBER Login</h1>
     <p>Sign in with the registered MEMBER account.</p>
-    <form>
+    <form data-mwvip-login-form data-expected-role="MEMBER">
       <label for="member-email">MEMBER Gmail
         <input id="member-email" name="email" type="email" value="r01609066610@gmail.com" autocomplete="username" required>
       </label>
       <label for="member-password">Password
         <input id="member-password" name="password" type="password" autocomplete="current-password" placeholder="Enter MEMBER password" required>
       </label>
-      <button type="button" disabled aria-disabled="true">Login integration pending</button>
+      <button type="submit" disabled aria-disabled="true">Login disabled pending security tests</button>
     </form>
+    <p data-auth-status class="note" role="status" aria-live="polite">Supabase Auth is not released. Login remains disabled until setup and all role tests pass.</p>
     <p><a href="../auth/password-recovery.html">Forgot password?</a></p>
-    <p class="note">This page currently displays the MEMBER login form only. Supabase Auth and trusted backend MEMBER-role verification must be connected and tested before login is enabled. MEMBER access must never include ADMIN or OWNER resources. Do not enter a password until that integration is complete.</p>
+    <p class="note">MEMBER access is checked by the trusted role-gate backend after authentication. Never enter a password until the release gate is passed.</p>
   </main>
 </body>
 </html>
