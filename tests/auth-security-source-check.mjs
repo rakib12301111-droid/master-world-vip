@@ -87,7 +87,7 @@ assert.ok(updatePage.includes('type="submit" disabled'), "password update submit
 assert.match(workEntitlements, /designated_free_admin_id uuid references auth\.users\(id\)/i);
 assert.match(workEntitlements, /free_admin_quota bigint not null default 0/i);
 assert.match(workEntitlements, /work_entitlements_one_active_free_admin/i);
-assert.match(workEntitlements, /assigned_role is distinct from 'ADMIN'/i);
+assert.match(workEntitlements, /target_role is distinct from 'ADMIN'/i);
 assert.match(workEntitlements, /payment_reference is not null and length\(btrim\(payment_reference\)\) > 0 and payment_verified_at is not null/i);
 assert.match(workEntitlements, /revoke all on public\.owner_work_config, public\.work_entitlements from public, anon, authenticated/i);
 assert.match(workEntitlements, /grant all on public\.owner_work_config, public\.work_entitlements to service_role/i);
