@@ -26,7 +26,8 @@
 5. Edge Function deploy হয়নি।
 6. Supabase Auth redirect allow-list এবং email provider configuration বাস্তব project-এ যাচাই হয়নি।
 7. Reset email, login, role isolation, cross-account denial ও expired/reused recovery link-এর live test হয়নি।
-8. GitHub Actions static source workflow-এর Run result না পাওয়া পর্যন্ত static checks PASS বলা যাবে না।
+8. GitHub Actions static source check PASS: Run `46420995804`, Job `141855813903`, commit `0c07b964b29c92fd90ba48ec14c0724b7fb0f7d9`; সব ধাপ `success`। প্রথম Run `46420906497`-এ test assertion-এর false positive ছিল; assertion সংশোধনের পর দ্বিতীয় Run PASS হয়েছে।
+9. Supabase CLI config validation PASS: Run `46420831059`, Job `141855255637`; `supabase config validate` সফল। এটি config validation মাত্র, remote database connection নয়।
 
 ## Release gate
 
@@ -39,3 +40,11 @@
 
 ## Next action
 Supabase Connector নতুন project-এ reconnect/permission পাওয়ার পর প্রথমে project read-back এবং remote PostgreSQL version যাচাই; এরপর migration review ও disposable validation। GitHub Actions static check-ও PASS হতে হবে। তারপরই নতুন project-এ migration/function deploy ও live Auth tests-এর পরবর্তী ধাপ।
+
+
+## ৩০ নভেম্বর ২০২৬ — CI ফলাফল সংযোজন
+
+- Auth source checks: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46420995804 — PASS; Job ID `141855813903`।
+- Supabase config validation: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46420831059 — PASS; Job ID `141855255637`।
+- Auth source check কেবল source/config/static safety assertions চালায়। এটি Supabase-এ login, reset email, database migration বা live RLS test করে না।
+- প্রথম Auth source-check Run `46420906497` একটি অতিরিক্ত কঠোর test assertion-এর কারণে ব্যর্থ হয়েছিল; assertion-টি ঠিক করে পরবর্তী Run PASS করা হয়েছে।
