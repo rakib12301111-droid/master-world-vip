@@ -26,7 +26,7 @@ assert.match(gate, /auth\.getUser\(token\)/);
 assert.match(gate, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(gate, /\.eq\("user_id", userData\.user\.id\)/);
 assert.match(gate, /\["OWNER", "ADMIN", "MEMBER"\]/);
-assert.match(gate, /allowedOrigin = "https:\/\/rakib12301111-droid\.github\.io"/);
+assert.ok(gate.includes('const allowedOrigin = "https://rakib12301111-droid.github.io"'), "CORS origin must be pinned to the project site");
 assert.match(gate, /origin && origin !== allowedOrigin/);
 assert.match(gate, /"Cache-Control": "no-store"/);
 assert.doesNotMatch(gate, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i);
