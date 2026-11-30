@@ -57,12 +57,12 @@ for (const [path, role, email] of rolePages) {
   const html = read(path);
   assert.ok(html.includes('data-expected-role="' + role + '"'), role + " expected-role binding missing");
   assert.ok(html.includes('value="' + email + '"'), role + " email mapping mismatch");
-  assert.match(html, /type="submit" disabled/, role + " login must remain disabled");
+  assert.ok(html.includes('type="submit" disabled'), role + " login must remain disabled");
   assert.match(html, /data-auth-status/, role + " status region missing");
 }
 const recoveryPage = read("../app/auth/password-recovery.html");
-assert.match(recoveryPage, /type="submit" disabled/);
+assert.ok(recoveryPage.includes('type="submit" disabled'), "password recovery submit must remain disabled");
 const updatePage = read("../app/auth/password-update.html");
-assert.match(updatePage, /type="submit" disabled/);
+assert.ok(updatePage.includes('type="submit" disabled'), "password update submit must remain disabled");
 
 console.log("PASS: Expanded Auth/RBAC source safety checks. Static validation only; no Supabase connection, migration, or live login is performed.");
