@@ -1,0 +1,63 @@
+name: New Supabase Remote Schema Baseline
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: new-supabase-schema-baseline
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEW_SUPABASE_DB_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+      PGOPTIONS: "-c default_transaction_read_only=on"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+      - name: Validate target connection
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${NEW_SUPABASE_DB_URL:-}" || { echo "::error::Missing NEW_SUPABASE_DB_URL"; exit 1; }
+          python3 - <<'PY'
+          import os, tomllib
+          from urllib.parse import urlparse, unquote
+          cfg=tomllib.load(open("supabase/config.toml","rb"))
+          u=urlparse(os.environ["NEW_SUPABASE_DB_URL"])
+          ref="arjgfuerunsxkonfkord"
+          assert cfg["project_id"] == ref, "config project ref mismatch"
+          assert u.scheme in ("postgres","postgresql"), "not a PostgreSQL URI"
+          assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Supabase pooler"
+          assert unquote(u.username or "") == "postgres."+ref, "wrong project username"
+          assert u.port == 5432 and u.path == "/postgres", "expected Session Pooler"
+          print("Target project identity PASS; secret value not printed.")
+          PY
+      - name: Capture remote schema metadata (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p remote-schema-baseline
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -At -F $'\t' -c "SELECT current_database(), current_user, version();" > remote-schema-baseline/server.txt
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT n.nspname AS schema_name, c.relkind, c.relname, COALESCE(c.reltuples::bigint,-1) AS estimated_rows FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%' AND c.relkind IN ('r','p','v','m','S','f') ORDER BY 1,2,3;" > remote-schema-baseline/relations.txt
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT table_schema, table_name, ordinal_position, column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1,2,3;" > remote-schema-baseline/columns.txt
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check FROM pg_policies ORDER BY 1,2,3;" > remote-schema-baseline/rls-policies.txt
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT extname, extversion FROM pg_extension ORDER BY extname;" > remote-schema-baseline/extensions.txt
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT n.nspname AS schema_name, p.proname, pg_get_function_identity_arguments(p.oid) AS arguments, p.prosecdef AS security_definer, l.lanname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_language l ON l.oid=p.prolang WHERE n.nspname NOT IN ('pg_catalog','information_schema') ORDER BY 1,2,3;" > remote-schema-baseline/functions.txt
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT n.nspname AS schema_name, c.relname AS history_table FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='r' AND (c.relname ILIKE '%migration%history%' OR c.relname='schema_migrations') ORDER BY 1,2;" > remote-schema-baseline/migration-history-candidates.txt
+          psql "$NEW_SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "SELECT pg_size_pretty(pg_database_size(current_database())) AS database_size;" > remote-schema-baseline/database-size.txt
+          {
+            echo "Target project: arjgfuerunsxkonfkord"
+            echo "Read-only catalog inspection; no application table rows were selected."
+            echo "Migration history candidates:"
+            cat remote-schema-baseline/migration-history-candidates.txt
+          } > remote-schema-baseline/README.txt
+      - name: Upload schema baseline report
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-supabase-remote-schema-baseline
+          path: remote-schema-baseline/
+          retention-days: 14
+          if-no-files-found: error
