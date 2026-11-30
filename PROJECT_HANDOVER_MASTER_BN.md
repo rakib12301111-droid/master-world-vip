@@ -2220,3 +2220,16 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Exact project visibility: **NOT VERIFIED**।
 - Database/Migrations/Edge Functions access: **NOT VERIFIED**।
 - পরবর্তী একমাত্র প্রয়োজনীয় পদক্ষেপ: token scope-এ account-wide Projects Read-only যোগ করে পুনরায় diagnostic চালানো, অথবা workflow-কে exact project endpoint-এ নিরাপদে পরিবর্তন করে পরীক্ষা করা।
+
+## ১ ডিসেম্বর ২০২৬ — Supabase token diagnostic correction (exact-project endpoint)
+
+- পূর্বের diagnostic-এর ভুল: project-scoped token থাকা অবস্থায় workflow `GET /v1/projects` দিয়ে পুরো account-এর project list চাইছিল। এটি account-wide listing permission দাবি করে এবং নির্দিষ্ট project-এর access পরীক্ষা করার জন্য অপ্রয়োজনীয়। HTTP 403-কে তাই token ভুল/target missing-এর প্রমাণ হিসেবে ধরা যায় না।
+- সংশোধন: নতুন workflow `.github/workflows/supabase-exact-project-access.yml` যোগ করা হয়েছে।
+- Commit: `7a59dd2f9e961db153e76e3132a3509eb9b3d99d`
+- Workflow সরাসরি approved target `arjgfuerunsxkonfkord`-এর metadata endpoint `GET /v1/projects/arjgfuerunsxkonfkord` ব্যবহার করে; account-wide `GET /v1/projects` আর ব্যবহার করে না।
+- Workflow শুধু `SUPABASE_ACCESS_TOKEN` secret উপস্থিত কি না পরীক্ষা করে; token value কখনো print করে না। HTTP status অনুযায়ী 401/403/404-এর নিরাপদ error category দেখায়। HTTP 200 হলেও returned project id exact target-এর সঙ্গে না মিললে fail করে।
+- Trigger: main-এ workflow file push হলে স্বয়ংক্রিয়ভাবে, অথবা manual `workflow_dispatch`।
+- Workflow run URL: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/supabase-exact-project-access.yml
+- বর্তমান অবস্থা: workflow commit হয়েছে; GitHub Actions-এর বাস্তব run result এখনো এই নথি আপডেটের সময় read-back করা হয়নি। Run SUCCESS এবং `TARGET_VISIBLE=PASS` না দেখা পর্যন্ত project access PASS বলা যাবে না।
+- এই diagnostic কেবল project metadata read করে। Database, Migration, API-key secrets বা Edge Functions-এর permission আলাদাভাবে পরীক্ষা করা বাকি। কোনো migration apply, Auth provisioning বা Edge Function deploy করা হয়নি।
+- Production migration hold এবং backup/restore safety gates অপরিবর্তিত।
