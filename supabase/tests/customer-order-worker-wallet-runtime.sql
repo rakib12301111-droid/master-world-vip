@@ -1,0 +1,170 @@
+\set ON_ERROR_STOP on
+
+-- The workflow creates isolated auth.users and user_roles fixtures before applying the migration.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'customer_orders','payment_events','worker_jobs','worker_assignments',
+    'wallet_ledger','admin_profit_ledger','refund_reserve_ledger','business_audit_events'
+  ] loop
+    if not coalesce((select relrowsecurity and relforcerowsecurity
+                     from pg_class where oid = format('public.%I', t)::regclass), false) then
+      raise exception 'RLS is not enabled and forced on %', t;
+    end if;
+    if has_table_privilege('anon', format('public.%I', t), 'SELECT')
+       or has_table_privilege('authenticated', format('public.%I', t), 'SELECT') then
+      raise exception 'Browser role unexpectedly has SELECT on %', t;
+    end if;
+    if not has_table_privilege('service_role', format('public.%I', t), 'SELECT')
+       or not has_table_privilege('service_role', format('public.%I', t), 'INSERT') then
+      raise exception 'service_role lacks expected access on %', t;
+    end if;
+  end loop;
+  if has_schema_privilege('authenticated', 'mwvip_private', 'USAGE')
+     or has_schema_privilege('anon', 'mwvip_private', 'USAGE') then
+    raise exception 'Private RPC schema is exposed to browser roles';
+  end if;
+  if not has_schema_privilege('service_role', 'mwvip_private', 'USAGE') then
+    raise exception 'service_role cannot use private RPC schema';
+  end if;
+  if has_function_privilege('authenticated', 'mwvip_private.claim_next_worker_job(uuid,integer)', 'EXECUTE')
+     or has_function_privilege('anon', 'mwvip_private.claim_next_worker_job(uuid,integer)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'mwvip_private.claim_next_worker_job(uuid,integer)', 'EXECUTE') then
+    raise exception 'Worker claim RPC grants are incorrect';
+  end if;
+end;
+$$;
+
+-- Exact role/member and funded order fixture.
+insert into auth.users(id, email)
+values ('10000000-0000-4000-8000-000000000001', 'member-fixture@example.invalid');
+insert into public.user_roles(user_id, role)
+values ('10000000-0000-4000-8000-000000000001', 'MEMBER');
+
+insert into public.customer_orders(
+  id, order_code, work_type, description, currency, customer_amount, status, payment_status
+) values (
+  '20000000-0000-4000-8000-000000000001', 'TEST-FUNDED-001',
+  'document-processing', 'Disposable test order for worker queue validation.',
+  'BDT', 1000, 'funded', 'verified'
+);
+
+insert into public.worker_jobs(
+  id, order_id, assigned_member_id, status
+) values (
+  '30000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001', 'queued'
+);
+
+-- Browser clients must not be able to read or mutate financial/order records.
+do $$
+begin
+  if has_table_privilege('authenticated', 'public.customer_orders', 'INSERT')
+     or has_table_privilege('authenticated', 'public.wallet_ledger', 'INSERT')
+     or has_table_privilege('authenticated', 'public.admin_profit_ledger', 'INSERT')
+     or has_table_privilege('authenticated', 'public.payment_events', 'INSERT') then
+    raise exception 'Authenticated role can write server-owned business data';
+  end if;
+end;
+$$;
+
+-- Service-only RPC atomically claims one assigned funded job.
+set role service_role;
+do $$
+declare
+  claimed record;
+  second_claim record;
+begin
+  select * into claimed
+  from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
+  if claimed.job_id is distinct from '30000000-0000-4000-8000-000000000001'::uuid
+     or claimed.attempt_count <> 1 then
+    raise exception 'First worker claim did not return expected job';
+  end if;
+
+  select * into second_claim
+  from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
+  if second_claim.job_id is not null then
+    raise exception 'Active lease allowed duplicate job claim';
+  end if;
+end;
+$$;
+reset role;
+
+-- Append-only wallet ledger and unique idempotency key.
+insert into public.wallet_ledger(
+  account_type, account_user_id, currency, amount, entry_type,
+  source_type, source_id, idempotency_key
+) values (
+  'MEMBER_WALLET', '10000000-0000-4000-8000-000000000001',
+  'BDT', 25, 'task_reward', 'test_order',
+  '20000000-0000-4000-8000-000000000001', 'test-wallet-credit-001'
+);
+
+do $$
+begin
+  begin
+    update public.wallet_ledger
+      set amount = 999
+    where idempotency_key = 'test-wallet-credit-001';
+    raise exception 'Immutable wallet ledger unexpectedly allowed UPDATE';
+  exception when raise_exception then
+    if sqlerrm = 'Immutable wallet ledger unexpectedly allowed UPDATE' then
+      raise;
+    end if;
+    if position('append-only' in sqlerrm) = 0 then
+      raise;
+    end if;
+  end;
+
+  begin
+    insert into public.wallet_ledger(
+      account_type, account_user_id, currency, amount, entry_type,
+      source_type, source_id, idempotency_key
+    ) values (
+      'MEMBER_WALLET', '10000000-0000-4000-8000-000000000001',
+      'BDT', 25, 'task_reward', 'test_order',
+      '20000000-0000-4000-8000-000000000001', 'test-wallet-credit-001'
+    );
+    raise exception 'Duplicate idempotency key unexpectedly accepted';
+  exception when unique_violation then
+    null;
+  end;
+end;
+$$;
+
+-- Cross-currency/commission and unverified payment constraints.
+do $$
+begin
+  begin
+    insert into public.payment_events(
+      order_id, provider, provider_event_id, event_type, event_status,
+      amount, currency, signature_verified, idempotency_key
+    ) values (
+      '20000000-0000-4000-8000-000000000001', 'test-provider', 'evt-unverified',
+      'payment.success', 'verified', 1000, 'BDT', false, 'pay-unverified-001'
+    );
+    raise exception 'Unverified provider event was accepted as verified';
+  exception when check_violation then
+    null;
+  end;
+
+  begin
+    insert into public.admin_profit_ledger(
+      source_order_id, currency, settled_income, commission_rate,
+      commission_amount, idempotency_key, settled_at
+    ) values (
+      '20000000-0000-4000-8000-000000000001', 'BDT', 100, 0.35,
+      35, 'profit-rate-invalid-001', now()
+    );
+    raise exception '35 percent rate accepted for an ordinary BDT record (rate policy is selected by server after work class validation)';
+  exception when check_violation then
+    null;
+  end;
+end;
+$$;
+
+select 'PASS: RLS/grants, private RPC access, funded-order worker claim, duplicate-claim lease, immutable ledger, idempotency and payment evidence constraints.' as disposable_test_result;
