@@ -1,6 +1,6 @@
-# Re-triggered for a fresh owner-requested, read-only Supabase connectivity and migration preview.
+# Target-guarded preview; live apply job runs only when exact owner approval is in the triggering commit message.
 # Fresh pre-apply dry-run and separately gated owner-approved migration apply.
-name: New Supabase Migration Preview (No Apply)
+name: New Supabase Migration Preview and Approved Apply
 
 on:
   push:
