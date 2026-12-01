@@ -22,7 +22,7 @@ test("role gate validates the bearer token with Supabase Auth before role lookup
   assert.match(gate, /Authorization/);
   assert.match(gate, /authClient\.auth\.getUser\(token\)/);
   assert.match(gate, /\.from\("user_roles"\)/);
-  assert.match(gate, /\["OWNER","ADMIN","MEMBER"\]/);
+  assert.match(gate, /\[\s*"OWNER"\s*,\s*"ADMIN"\s*,\s*"MEMBER"\s*\]/);
   assert.match(gate, /roleRow\.role/);
 });
 
