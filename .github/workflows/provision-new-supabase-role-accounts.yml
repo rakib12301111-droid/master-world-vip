@@ -133,11 +133,11 @@ jobs:
             }
             if (ids.has(id)) throw new Error("Two roles resolved to the same Auth UUID; stopping.");
             ids.add(id);
-            rows.push(`${role}\\t${id}`);
+            rows.push(`${role}\t${id}`);
             console.log(`${role}: Auth account verified; ${invited ? "invitation sent" : "existing account reused"}.`);
           }
           if (rows.length === 0) throw new Error("No role accounts were available for safe mapping.");
-          await writeFile(process.env.RUNNER_TEMP + "/mwvip-role-ids.tsv", rows.join("\\n") + "\\n", { mode: 0o600 });
+          await writeFile(process.env.RUNNER_TEMP + "/mwvip-role-ids.tsv", rows.join("\n") + "\n", { mode: 0o600 });
           console.log(`Auth accounts ready for role mapping: ${rows.length}; deferred roles: ${deferred.length ? deferred.join(", ") : "none"}.`);
           console.log("No email addresses, UUIDs, tokens, or response bodies were printed.");
           NODE
@@ -195,11 +195,11 @@ jobs:
           )"
           printf '%s\n' "$result" | grep -E '^(OWNER|ADMIN|MEMBER)\|' || true
           printf '%s\n' "$result" | grep '^PERMISSION_CHECK|' || true
-          permission_line="$(printf '%s\\n' "$result" | grep '^PERMISSION_CHECK|' || true)"
+          permission_line="$(printf '%s\n' "$result" | grep '^PERMISSION_CHECK|' || true)"
           [[ "$permission_line" == "PERMISSION_CHECK|PASS" ]] || { echo "::error::Database permission-boundary verification failed."; exit 1; }
-          owner_line="$(printf '%s\\n' "$result" | grep '^OWNER|' || true)"
-          admin_line="$(printf '%s\\n' "$result" | grep '^ADMIN|' || true)"
-          member_line="$(printf '%s\\n' "$result" | grep '^MEMBER|' || true)"
+          owner_line="$(printf '%s\n' "$result" | grep '^OWNER|' || true)"
+          admin_line="$(printf '%s\n' "$result" | grep '^ADMIN|' || true)"
+          member_line="$(printf '%s\n' "$result" | grep '^MEMBER|' || true)"
           [[ "$owner_line" == "OWNER|OK" && "$admin_line" == "ADMIN|OK" ]] || { echo "::error::OWNER/ADMIN role mapping is not verified."; exit 1; }
           if [[ "$member_line" == "MEMBER|OK" ]]; then
             echo "PASS: all three Auth accounts map to the exact roles; database privilege boundary is correct."
