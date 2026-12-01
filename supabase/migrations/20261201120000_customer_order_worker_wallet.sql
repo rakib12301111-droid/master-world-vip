@@ -156,7 +156,7 @@ create or replace function mwvip_private.validate_admin_profit_posting()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $
+as $function$
 declare
   source_order record;
 begin
@@ -182,7 +182,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 revoke all on function mwvip_private.validate_admin_profit_posting() from public, anon, authenticated;
 grant execute on function mwvip_private.validate_admin_profit_posting() to service_role;
