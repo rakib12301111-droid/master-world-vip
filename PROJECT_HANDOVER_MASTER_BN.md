@@ -2195,3 +2195,11 @@ Owner নিশ্চিত করেছেন যে নতুন MASTER WORLD 
 - Status: Source added; CI build and physical Android acceptance pending. কোনো live deployment, database migration বা Play Store release হয়নি।
 
 - Isolation correction: process binding steers MASTER WORLD VIP's own requests; it does not stop Android from making the system-default Wi-Fi available to other apps. Strict app-exclusive Wi-Fi is not claimed for a normal Android app.
+
+
+### MW Universal Wi-Fi — strict app-only scope correction
+- Android native module now scans nearby SSIDs, displays signal level and offers a user-triggered 1 MB download-speed test on the currently connected validated Wi-Fi.
+- The app does not collect, display, store or recover Wi-Fi passwords.
+- Automatic Wi-Fi connection was disabled in this branch: Android's Internet-capable Wi-Fi suggestion/default-network APIs can make the system Wi-Fi available to other apps. A normal third-party Android app cannot guarantee an Internet-capable Wi-Fi connection is exclusive to itself.
+- The module only attempts to bind MASTER WORLD VIP's own process to an already connected validated Wi-Fi while the screen is open. This is not device-wide Wi-Fi isolation.
+- Strict app-exclusive Live Internet remains unsupported without a managed-device/device-owner environment. No such device-management privileges are requested.
