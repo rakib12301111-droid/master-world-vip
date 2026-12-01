@@ -161,15 +161,14 @@ jobs:
           set -euo pipefail
           supabase db push --dry-run --remote="$DATABASE_URL" | tee "$RUNNER_TEMP/migration-preview.txt"
           python3 - <<'PY'
-          import os, re
+          import os
           from pathlib import Path
           text = Path(os.environ["RUNNER_TEMP"] + "/migration-preview.txt").read_text()
-          found = re.findall(r"202\d{11}_[A-Za-z0-9_-]+\.sql", text)
           expected = [
               "20261130120000_secure_role_auth_foundation.sql",
               "20261201090000_work_entitlement_foundation.sql",
           ]
-          if sorted(found) != sorted(expected):
+          if any(text.count(name) != 1 for name in expected) or text.count(".sql") != 2:
               raise SystemExit("Blocked: pending migration set differs from the two owner-approved files.")
           print("PASS: exactly the two reviewed migrations are pending.")
           PY
