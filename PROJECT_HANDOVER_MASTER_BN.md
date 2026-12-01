@@ -3054,3 +3054,46 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 3. Production apply-এর আগে আলাদা স্পষ্ট অনুমোদন বাক্য `APPLY-MASTER-WORLD-VIP-MIGRATIONS` প্রয়োজন।
 4. অনুমোদন ছাড়া `NEW_SUPABASE_DB_URL` target-এ migration apply, `user_roles` table create, Auth user create বা role row insert/update করা যাবে না।
 
+
+
+## ১ ডিসেম্বর ২০২৬ — নতুন Supabase সংযোগ ও Migration Preview পুনরায় যাচাই
+
+### GitHub Actions Run #13
+- Workflow: `.github/workflows/new-supabase-migration-preview.yml`
+- Run ID: `46592328999`
+- Run URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46592328999
+- Commit: `872304398676368528a790a9b923763db19c4853`
+- Branch: `clean-rebuild-master-world-vip`
+- Overall conclusion: `success`; উভয় job ও তাদের সব ধাপ সফল।
+
+### Target-guarded live database dry-run — PASS
+- GitHub Secret `NEW_SUPABASE_DB_URL` non-empty ছিল এবং log-এ secret value mask করা হয়েছে।
+- Workflow-এর project config ref `arjgfuerunsxkonfkord` এবং URI username `postgres.arjgfuerunsxkonfkord` guard পাস করেছে।
+- Session Pooler hostname: `aws-1-ap-southeast-2.pooler.supabase.com:5432`; database: `postgres`। (Host/region-টি Run log থেকে নেওয়া; project ref guard আলাদাভাবে পাস করেছে।)
+- Supabase CLI v3-তে `--dry-run` ও `--remote` flag যাচাই হয়েছে।
+- Remote database-এ CLI সংযোগ করে pending migration তালিকা পড়েছে; কমান্ড `supabase db push --dry-run --remote="$NEW_SUPABASE_DB_URL"` সফল।
+- Log স্পষ্টভাবে বলেছে: `DRY RUN: migrations will not be pushed to the database.`
+- Pending migration:
+  1. `20261130120000_secure_role_auth_foundation.sql`
+  2. `20261201090000_work_entitlement_foundation.sql`
+- কোনো Production migration apply হয়নি; Supabase Auth user বা role row তৈরি হয়নি।
+
+### Disposable PostgreSQL 17 validation — PASS
+- Job: `Disposable PostgreSQL 17 migration and RLS validation`
+- Migration দুটি কেবল disposable PostgreSQL 17-এ apply করে পরীক্ষা করা হয়েছে।
+- PASS assertions:
+  - Member Free Plan grant প্রত্যাখ্যান।
+  - Non-OWNER কর্তৃক OWNER actor UUID spoofing প্রত্যাখ্যান।
+  - Designated Admin ছাড়া অন্য Admin Free Plan প্রত্যাখ্যান।
+  - Unverified payment এবং duplicate payment reference প্রত্যাখ্যান।
+  - Browser/authenticated role থেকে Work entitlement data read/write বন্ধ।
+  - Authenticated client থেকে `public.user_roles` read বন্ধ।
+  - Profile ownership reassignment RLS দ্বারা প্রত্যাখ্যান।
+- এটি disposable test evidence; Live Supabase schema-তে migration applied বা live Auth/RBAC চালু হয়েছে—এমন প্রমাণ নয়।
+
+### বর্তমান অবস্থা ও নিরাপদ পরবর্তী কাজ
+- **Database connection + remote migration preview: PASS.**
+- **Live `public.user_roles` table, OWNER/ADMIN/MEMBER mapping, Auth accounts এবং login permissions: NOT INSTALLED / NOT VERIFIED** — কারণ দুটি migration এখনও pending এবং apply করা হয়নি।
+- Supabase Dashboard-এর আগের screenshot-এ “Last migration: No migrations” এবং “Last backup: No backups” দেখা গিয়েছিল; এই Run backup তৈরি বা Supabase-managed backup নিশ্চিত করেনি।
+- পরবর্তী কাজ: Production-এর বর্তমান schema compatibility যাচাই, recoverable backup ও isolated restore-এর বর্তমান প্রমাণ নিশ্চিত করা, তারপর আলাদা approval gate বিবেচনা। Backup/restore readiness ও live schema compatibility প্রমাণ ছাড়া Production apply নয়।
+- Production migration-এর জন্য exact পৃথক অনুমোদন বাক্য `APPLY-MASTER-WORLD-VIP-MIGRATIONS` বাধ্যতামূলক। এই Run বা সাধারণ “আপডেট করুন” অনুরোধ সেই অনুমোদন নয়।
