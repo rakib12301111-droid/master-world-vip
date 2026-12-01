@@ -76,3 +76,13 @@ Production changes and real transfers require separate explicit approval.
 - Trust Wallet remains unconfigured until the owner chooses the supported network and token; crypto deposits/payouts remain disabled.
 - MEMBER invitation HTTP 429 and three-role live acceptance/password/permission tests remain pending; no repeated invitation was sent.
 - No merchant application was submitted, no fees accepted, no production migration, no real payment or payout, and no secrets changed.
+
+## Owner follow-up — request to remove remaining blockers (1 Dec 2026)
+
+- Re-authorisation/access check repeated against the connected `MASTER WORLD VIP` Supabase link. The connector still returns an empty project list (`projects: []`); this is not evidence of Staging access. No Staging database query, Edge Function deployment, or Scheduler activation was attempted.
+- PR #45 (Member Wallet atomic RPCs) and PR #43 (Worker Recovery) were re-read; both remain OPEN and UNMERGED. Existing disposable PostgreSQL CI evidence remains valid only for that disposable test environment, not live Staging.
+- Gmail search surfaced two Supabase invitation-notification threads, but did not establish that the MEMBER invitation was accepted or that the HTTP 429 rate limit has cleared. No additional invitation was sent to avoid repeated throttling.
+- Trust Wallet network/token has not been selected. No deposit address, wallet key, seed phrase, or crypto payment route has been generated. Crypto transfers are not inherently fee-free; network fees and asset/network compatibility must be made explicit before enabling deposits.
+- No payment app connector for SSLCOMMERZ, bKash, or Nagad was available in the plugin directory search. Free Sandbox testing is distinct from free live merchant processing; no account or merchant application was submitted.
+- Next safe actions once access/owner inputs are available: inspect Staging schema read-only; implement and test a server-side Wallet Edge Function with trusted source-event/amount validation; reconcile Worker Recovery branch schema before deployment; resolve email invitation throttling and verify OWNER/ADMIN/MEMBER sign-in and permission matrix.
+- No production migration, live payment, withdrawal, crypto transaction, merchant application, fee acceptance, or secret update was performed.
