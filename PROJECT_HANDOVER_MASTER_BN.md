@@ -3242,3 +3242,25 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - পরবর্তী বাস্তব ধাপ: তিনটি নিশ্চিত role email-এ Supabase Auth Admin API দিয়ে invitation পাঠানো, invitation থেকে তৈরি Auth UUID-গুলোর সঙ্গে যথাক্রমে OWNER/ADMIN/MEMBER role mapping তৈরি, তারপর read-only verification।
 - নিরাপত্তা-গেট: এই বার্তার অর্থ Handover-এ কাজটি নথিভুক্ত রাখার নির্দেশ; invitation পাঠানো বা Auth account তৈরি করার অনুমোদন নয়। কারণ এগুলো বাস্তব account/service পরিবর্তন। কাজ শুরু করার আগে প্রকল্প-মালিকের আলাদা স্পষ্ট অনুমোদন নিতে হবে। Password ব্যবহারকারী নিজে invitation গ্রহণের পর সেট করবেন; কোনো password বা secret Handover-এ রাখা যাবে না।
 - কোনো নতুন Production migration প্রয়োজন নেই; বিদ্যমান চারটি foundation table ও RLS ইতিমধ্যে apply এবং verify করা হয়েছে।
+
+## ১ ডিসেম্বর ২০২৬ — Auth Provisioning Workflow প্রস্তুত (Run এখনো হয়নি)
+
+- নতুন guarded workflow যোগ করা হয়েছে: `.github/workflows/provision-new-supabase-role-accounts.yml`
+- Commit: `138a3c05cd1ce5547580aca6321132cd70811d4d`
+- Commit URL: https://github.com/rakib12301111-droid/master-world-vip/commit/138a3c05cd1ce5547580aca6321132cd70811d4d
+- Workflow URL: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/provision-new-supabase-role-accounts.yml
+- Workflow-এ নতুন project ref `arjgfuerunsxkonfkord`, Session Pooler URI, `sb_secret_` key type, তিনটি পূর্বনির্ধারিত unique role email এবং Auth API থেকে ফেরত UUID যাচাই করা হয়।
+- অনুপস্থিত Auth user-এর জন্য invitation পাঠায়; আগে থেকে থাকা matching Auth user থাকলে duplicate invitation না পাঠিয়ে তার UUID পুনর্ব্যবহার করে।
+- `public.user_roles`-এ exact OWNER/ADMIN/MEMBER mapping তৈরি করে; ভিন্ন role-এর existing mapping নীরবে overwrite করে না।
+- শেষে read-only query দিয়ে তিনটি role mapping এবং authenticated বনাম service_role database privilege boundary পরীক্ষা করে।
+- কোনো password, invitation token, secret, email address বা UUID workflow log-এ প্রকাশ করার কথা নয়।
+- **সতর্কতা: এই workflow commit-এর পর এখনো কোনো Actions run পাওয়া যায়নি।** তাই Auth invitation পাঠানো, account তৈরি, role mapping—কোনোটিই এখনো সফল বলে গণ্য করা যাবে না। Run ID নেই।
+- Workflow চালানোর লিংক: উপরের Workflow URL খুলে **Run workflow** → branch `clean-rebuild-master-world-vip` → **Run workflow**। Run শেষ হলে job log ও live read-back যাচাই না করে PASS বলা যাবে না।
+
+### Login Permission — এখনো সম্পূর্ণ নয়
+
+- `supabase/functions/role-gate/index.ts` source-এ JWT validation ও server-side role lookup আছে; কিন্তু Supabase connector-এর project access বর্তমানে permission denied, তাই Edge Function deploy/read-back করা যায়নি।
+- `app/shared/auth.js`-এ `authReleaseEnabled` false/অনুপস্থিত থাকলে login ইচ্ছাকৃতভাবে disabled থাকে। নিরাপত্তার জন্য live gate tests শেষ না হওয়া পর্যন্ত এটি disabled থাকবে।
+- invitation গ্রহণ করে প্রত্যেক ব্যবহারকারী নিজে password সেট না করা পর্যন্ত password sign-in-এর end-to-end পরীক্ষা সম্ভব নয়।
+- পরবর্তী login release gate: Edge Function deploy ও live positive/negative role tests; OWNER/ADMIN/MEMBER-এর invite acceptance-এর পর প্রত্যেকের আলাদা sign-in ও role mismatch denial পরীক্ষা। এগুলো না হওয়া পর্যন্ত Login Permission **PENDING**।
+
