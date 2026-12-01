@@ -1,3 +1,4 @@
+# Read-only audit workflow; this update triggers a fresh deployment-status check.
 name: MASTER WORLD VIP Role Gate Deployment Audit
 
 on:
