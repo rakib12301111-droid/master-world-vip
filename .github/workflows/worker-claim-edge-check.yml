@@ -27,7 +27,7 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Order Intake, Admin Review and Worker Edge Functions
+      - name: Type-check Order Intake, Admin Review, Worker and Recovery Edge Functions
         run: |
           deno check supabase/functions/worker-claim/index.ts
           deno check supabase/functions/worker-job-action/index.ts
