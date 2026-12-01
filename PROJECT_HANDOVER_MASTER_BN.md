@@ -3364,3 +3364,45 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Therefore the correct clean-rebuild project's API URL and publishable key could not be retrieved through the connected Supabase tool account. No Supabase key was guessed, copied from the older project, or added to Cloudflare.
 - User context from earlier today identifies the dashboard project display name as `rakib12301111-droid's Project`, but its project ref/API URL has not been confirmed by the connected Supabase project list.
 - Do not use the remembered publishable key alone to configure Worker: the matching project URL and current key must be verified together. The Worker currently expects `SUPABASE_URL` and `SUPABASE_ANON_KEY`; update naming to `SUPABASE_PUBLISHABLE_KEY` if standardizing on the current `sb_publishable_...` key format before deployment.
+
+
+## ১ ডিসেম্বর ২০২৬ — Worker role-check ও bKash/Nagad প্রস্তুতি update
+
+### Source implementation — GitHub branch feature/cloudflare-workers-hub
+- Worker source updated: cloudflare/worker.mjs; নতুন endpoint GET /api/v1/auth/role-check।
+- Endpoint Supabase Auth Bearer token দিয়ে user UUID যাচাই করে; এরপর server-side Supabase Secret Key দিয়ে public.user_roles থেকে role পড়ে। Client-supplied role/user ID authorization হিসেবে গ্রহণ করে না।
+- অনুমোদিত role কেবল একক OWNER, ADMIN, অথবা MEMBER; role missing/unknown হলে 403, duplicate mapping হলে 409, server secret/config missing হলে 503।
+- আধুনিক key naming: SUPABASE_PUBLISHABLE_KEY (public) এবং SUPABASE_SECRET_KEY (Worker-only secret); legacy anon/service_role fallback সাময়িক compatibility-এর জন্য রাখা হয়েছে।
+- Updated tests: tests/cloudflare-worker.test.mjs; role success, no mapping, unknown role, duplicate mapping, missing server secret এবং existing session behavior পরীক্ষা করে।
+- Bengali security/setup guide: cloudflare/README_BN.md; bKash/Nagad payment plan: cloudflare/PAYMENTS_BN.md; root README-তেও source status ও limitation লেখা হয়েছে।
+
+### GitHub commit ও CI evidence
+- Worker source commit: 3442894f87edd1d7e8a012f9955f0be06e41212b
+- Unit tests commit: b85ede824dbc87c23746add49278fd61ee07a896
+- Worker guide commit: 12c4cf4b39432171453ed00083ade6b0a45dae50
+- Payment plan commit: 53ffd6944028d9fd10c93fb46703a1b1b07f4f5c
+- Root README commit: 7e6712bf8ee75a97692c9ae46b039680d775f5ec
+- GitHub Actions Run #11: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46701465671 — completed/success.
+- Job source-check: success; JavaScript syntax check PASS; Worker unit tests PASS.
+- Run #11 tests mocked Supabase responses only. এটি live Supabase permission, live Cloudflare Worker, real OWNER/ADMIN/MEMBER accounts বা payment gateway পরীক্ষা নয়।
+- Draft PR #50: https://github.com/rakib12301111-droid/master-world-vip/pull/50 — open/draft, base clean-rebuild-master-world-vip; merge করা হয়নি। PR check Run #12 তখন in progress ছিল।
+
+### Supabase URL/Key retrieval blocker — rechecked
+- Supabase connected accounts Primary ও MASTER WORLD VIP-এর project list দুটিই empty ফেরত দিয়েছে।
+- Handover-এ নতুন project ref arjgfuerunsxkonfkord (MASTER-WORLD-VIP-NEW) নথিভুক্ত আছে; তবে connector দিয়ে ওই ref-এর API URL বা Publishable Key পড়ার চেষ্টা permission denied হয়েছে।
+- তাই কোনো URL/key অনুমান করে, পুরোনো project থেকে কপি করে, Cloudflare Worker-এ বসানো হয়নি।
+- পরবর্তী প্রয়োজন: সঠিক Supabase project-এ Dashboard/Connect থেকে URL এবং sb_publishable_... key যাচাই করে নিরাপদ secret/config store-এ bind করা; sb_secret_... কেবল Cloudflare Worker Secret হিসেবে রাখা। Secret value chat বা source control-এ দেওয়া যাবে না।
+
+### bKash ও Nagad
+- bKash-এর official developer overview পর্যালোচনা: Tokenized Checkout নতুন integration-এর recommended redirect-based flow; merchant onboarding/KYC দরকার, sandbox service URL ও credentials developer portal থেকে নিতে হয়, production credentials onboarding শেষে দেওয়া হয়। TLS 1.2+ প্রয়োজন। Reference: https://developer.bka.sh/docs/product-overview
+- Nagad-এর public official developer API reference এই পর্যালোচনায় পাওয়া যায়নি। তাই community SDK/পুরোনো endpoint থেকে production API অনুমান করা হয়নি; merchant onboarding-এর মাধ্যমে current specification ও sandbox credentials নিতে হবে।
+- Payment safety plan cloudflare/PAYMENTS_BN.md-এ যোগ করা হয়েছে: server-side order pricing, provider validation/query, amount/currency/order matching, idempotent callback settlement, separate refund/payout ledger।
+- bKash/Nagad এখনো code-level live checkout, sandbox transaction, webhook validation বা live integration নয়। Merchant credentials/specification ছাড়া payment activation করা হবে না।
+
+### Release state
+- Source-level OWNER/ADMIN/MEMBER role-check implementation: ADDED + CI PASS।
+- Live role permission test: PENDING (Worker deploy + verified Supabase URL/keys + all three accounts and real positive/negative tests required)।
+- Cloudflare Worker deployment/secrets: PENDING।
+- bKash/Nagad live/sandbox payment: PENDING।
+- GitLab/Vercel/Replit/SSLCOMMERZ/AdSense live API verification: PENDING।
+- কোনো Production migration, payment charge/payout, live Worker deployment বা public release এই update-এ করা হয়নি।
