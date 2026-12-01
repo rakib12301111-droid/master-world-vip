@@ -154,13 +154,13 @@ begin
 
   begin
     insert into public.admin_profit_ledger(
-      source_order_id, currency, settled_income, commission_rate,
+      source_order_id, currency, work_class, settled_income, commission_rate,
       commission_amount, idempotency_key, settled_at
     ) values (
-      '20000000-0000-4000-8000-000000000001', 'BDT', 100, 0.35,
+      '20000000-0000-4000-8000-000000000001', 'BDT', 'STANDARD_BDT', 100, 0.35,
       35, 'profit-rate-invalid-001', now()
     );
-    raise exception '35 percent rate accepted for an ordinary BDT record (rate policy is selected by server after work class validation)';
+    raise exception '35 percent rate accepted for an ordinary BDT record';
   exception when check_violation then
     null;
   end;
