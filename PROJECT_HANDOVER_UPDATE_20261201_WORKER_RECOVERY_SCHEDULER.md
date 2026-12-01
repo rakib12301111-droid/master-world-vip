@@ -27,10 +27,11 @@ Base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
 
 ## Validation
 
-- Worker Edge Function Static Type Check workflow এই branch-এ trigger করা হয়েছে।
-- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46629633701
-- এই handover update তৈরির সময় Run queued/in progress ছিল; final PASS দাবি করা হচ্ছে না।
-- পূর্ববর্তী disposable PostgreSQL Worker Retry/Expired Lease Recovery PASS অপরিবর্তিত: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46626670831
+- Worker Edge Function Static Type Check: **PASS** — Run #46629633701: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46629633701
+- Auth Security Source Checks + disposable PostgreSQL Auth/RLS/Auto Work entitlement tests: **PASS** — Run #46629894131: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46629894131
+- Supabase CLI Config Validation: **PASS** — Run #46629894095: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46629894095
+- পূর্ববর্তী disposable PostgreSQL Worker Retry/Expired Lease Recovery PASS: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46626670831
+- এগুলো branch/source ও disposable test validation; Staging deployment বা live scheduler run নয়।
 
 ## Deploy/Scheduler-এর আগে প্রয়োজনীয় Owner configuration
 
