@@ -618,3 +618,60 @@ $wallet_rpc_test$;
 reset role;
 
 select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit, retry/exhaustion and expired-lease recovery, atomic verified-payment/idempotency and quote matching, disabled multi-provider catalog, unquoted-order queue denial, immutable ledger, atomic Member Wallet reward/refund credit, payout hold/release, overdraft rejection, balance read and idempotent replay, payment evidence and settlement-only profit constraints.' as disposable_test_result;
+
+
+-- Negative-path Member Wallet checks: invalid amounts/currency, non-member targets and unbacked releases.
+insert into auth.users(id, email)
+values ('10000000-0000-4000-8000-000000000099', 'admin-fixture@example.invalid');
+insert into public.user_roles(user_id, role)
+values ('10000000-0000-4000-8000-000000000099', 'ADMIN');
+
+set role service_role;
+do $wallet_negative_tests$
+begin
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000001', 'BDT', 0, 'task_reward',
+      'worker_order', '20000000-0000-4000-8000-000000000001',
+      'wallet-invalid-zero-amount', 'Zero amount must be rejected');
+    raise exception 'Wallet accepted a zero-value transaction';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet accepted a zero-value transaction' then raise; end if;
+    if position('Invalid Member Wallet transaction input' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000001', 'EUR', 1, 'task_reward',
+      'worker_order', '20000000-0000-4000-8000-000000000001',
+      'wallet-invalid-currency', 'Unsupported currency must be rejected');
+    raise exception 'Wallet accepted an unsupported currency';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet accepted an unsupported currency' then raise; end if;
+    if position('Invalid Member Wallet transaction input' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000099', 'BDT', 1, 'task_reward',
+      'worker_order', '20000000-0000-4000-8000-000000000001',
+      'wallet-nonmember-credit', 'Admin must not receive a member wallet credit');
+    raise exception 'Wallet accepted a non-MEMBER target';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet accepted a non-MEMBER target' then raise; end if;
+    if position('mapped MEMBER' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000001', 'BDT', 1, 'payout_release',
+      'member_payout', '50000000-0000-4000-8000-000000000099',
+      'wallet-release-without-hold', 'Cannot release funds never held');
+    raise exception 'Wallet released funds without an outstanding hold';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet released funds without an outstanding hold' then raise; end if;
+    if position('exceeds the outstanding hold' in sqlerrm) = 0 then raise; end if;
+  end;
+end;
+$wallet_negative_tests$;
+reset role;
