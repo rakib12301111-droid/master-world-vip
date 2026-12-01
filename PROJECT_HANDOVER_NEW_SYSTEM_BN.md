@@ -130,3 +130,13 @@
 
 ---
 **শেষ নোট:** এই Handover নতুন সিস্টেমের বর্তমান ভিত্তি। প্রমাণ ছাড়া কোনো কাজকে সম্পন্ন, deployed, live বা 100% বলা যাবে না।
+
+
+## ৮. সর্বশেষ Role Gate Audit অগ্রগতি (2026-12-01)
+- Workflow source পুনরায় যাচাই করা হয়েছে: `.github/workflows/role-gate-deployment-audit.yml`।
+- Workflow-টি read-only; `NEW_SUPABASE_ACCESS_TOKEN` না থাকলে `ROLE_GATE_STATUS=NOT_CHECKED` দেখাবে। Token থাকলে Supabase Management API থেকে Edge Function list পড়ে `role-gate` আছে কি না যাচাই করবে।
+- নতুন audit trigger commit: `a9f9379a59452b75f9c09e4491b7bc16d5f7ee97` (workflow file-এ audit trigger করার জন্য comment-only update)।
+- এই মুহূর্তে Actions run ID/job ID বা log পাওয়া যায়নি। GitHub connector-এর workflow-run list endpoint এই সেশনে অনুমোদিত হয়নি; বিকল্প browser inspection-ও শুরু করা যায়নি। তাই audit result **NOT VERIFIED** — DEPLOYED / NOT_FOUND / NOT_CHECKED কোনোটিই দাবি করা যাবে না।
+- পরবর্তী যাচাই: GitHub → Actions → “MASTER WORLD VIP Role Gate Deployment Audit” → সর্বশেষ run → job log। সেখানকার `ROLE_GATE_STATUS=` এবং `REASON=` লাইন নথিভুক্ত করতে হবে।
+- যদি `NOT_CHECKED` হয়, `NEW_SUPABASE_ACCESS_TOKEN` secret GitHub Settings → Secrets and variables → Actions-এ নিরাপদে যোগ করতে হবে। Token কখনো chat-এ পাঠানো যাবে না।
+- Login এখনো বন্ধ থাকবে; deployment listing সফল হলেও বাস্তব positive/negative authorization tests না হওয়া পর্যন্ত release অনুমোদিত নয়।
