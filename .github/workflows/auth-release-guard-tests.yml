@@ -1,0 +1,30 @@
+name: Auth Release Guard Tests
+
+on:
+  push:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "app/shared/config.js"
+      - "app/shared/auth.js"
+      - "app/shared/dashboard.js"
+      - "supabase/functions/role-gate/index.ts"
+      - "tests/auth-release-guard.test.mjs"
+      - ".github/workflows/auth-release-guard-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auth-release-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run static security guard tests
+        run: node --test tests/auth-release-guard.test.mjs
