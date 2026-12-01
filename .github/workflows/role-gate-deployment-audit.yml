@@ -48,3 +48,5 @@ jobs:
             exit 1
           fi
           echo "READ-ONLY ONLY: no function deployment, configuration change, or login release was performed."
+
+# Fresh read-only audit trigger: 2026-12-01.
