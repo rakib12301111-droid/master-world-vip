@@ -3328,3 +3328,32 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - **এই যাচাই শুধু Cloudflare account sign-in ও Workers & Pages access নিশ্চিত করে। Worker এখনো create/deploy হয়নি; কোনো secret, custom route/domain, R2 bucket বা production integration configure হয়নি।**
 - পরবর্তী নিরাপদ ধাপ: Worker deploy করার আগে account/project target পুনরায় যাচাই, বর্তমান source ও Wrangler configuration review, প্রয়োজনীয় Supabase public URL/anon key-এর মতো non-secret config ও server-side secrets আলাদা করা; কোনো live deployment বা paid feature চালুর আগে প্রযোজ্য অনুমোদন ও safety check মানা।
 - Read-only dashboard inspection run: TinyFish run `4c18733c-9b73-41d9-aaa7-51193abbe942` (completed)।
+
+
+## ১ ডিসেম্বর ২০২৬ — Cloudflare deployment workflow ও CI পুনরায় যাচাই
+
+### Cloudflare Dashboard inspection (read-only)
+- TinyFish saved profile `prof_1bca82c88a1d4498` দিয়ে Cloudflare Workers & Pages dashboard-এ প্রবেশ সফল।
+- GitHub account `rakib12301111-droid` connected এবং repository `master-world-vip` selection list-এ পাওয়া গেছে।
+- Create application → Workers → From Git repository workflow পরিদর্শন করা হয়েছে।
+- Advanced settings-এ source/root path `/cloudflare` নির্ধারণের field আছে; Deploy command default `npx wrangler deploy`।
+- **Dashboard flow-তে non-default branch `feature/cloudflare-workers-hub` বেছে নেওয়ার কোনো selector পাওয়া যায়নি; default branch ব্যবহৃত হবে।** তাই ভুল branch/source deploy এড়াতে Worker create/deploy করা হয়নি।
+- কোনো Cloudflare project, Git connection, settings, token, secret বা deployment তৈরি/পরিবর্তন করা হয়নি।
+- Inspection run IDs: `dabde572-7dbb-424f-a6b9-e41dd1e8919f`, `19a329a6-aa61-4c53-a593-4728439a50fb` (completed).
+
+### GitHub Actions CI — verified PASS
+- Workflow: `MASTER WORLD VIP Cloudflare Worker Source Check`
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46699054025
+- Run ID: `46699054025`; run number: `7`; status: `completed`; conclusion: `success`।
+- Job `source-check` completed successfully.
+- `JavaScript syntax check`: success.
+- `Worker unit tests`: success.
+- Commit checked: `932897f822069fd9adab2e2793fdfa9ac3d0d592`.
+- This verifies source syntax and the six unit tests only; it does **not** verify a live Cloudflare deployment, production secrets, role authorization, or third-party API connectivity.
+
+### Remaining blockers / next safe steps
+1. Worker deployment: blocked until deployment source can be pinned to `feature/cloudflare-workers-hub` without changing the repository default branch unexpectedly. Preferred path: deploy via a dedicated GitHub Actions workflow after adding a narrowly scoped Cloudflare API token as a GitHub Actions secret; do not expose token in chat or repository.
+2. Cloudflare runtime secrets: not configured. Need the correct clean-rebuild Supabase project URL and publishable/anon key for this Worker. Do not use the old project values unless the user confirms the new rebuild project uses them. Privileged service-role/database/payment keys must remain server-side and be scoped separately.
+3. Three-role permission test: not run. The current Worker only validates Supabase identity; `role_verified:false`. OWNER/ADMIN/MEMBER server-side role source and policy must be confirmed before authorization tests.
+4. Other API integrations: GitLab, Vercel, Replit, SSLCOMMERZ, bKash, Nagad and AdSense remain unconfigured/unverified. Each needs provider-specific credentials, webhook validation and sandbox tests; no credentials were invented or added.
+5. No production migrations, payment activation, repository default-branch change, or live Worker deployment performed.
