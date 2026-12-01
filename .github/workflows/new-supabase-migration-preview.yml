@@ -159,7 +159,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          supabase db push --dry-run --remote="$DATABASE_URL" | tee "$RUNNER_TEMP/migration-preview.txt"
+          supabase db push --dry-run --remote="$DATABASE_URL" 2>&1 | tee "$RUNNER_TEMP/migration-preview.txt"
           python3 - <<'PY'
           import os
           from pathlib import Path
