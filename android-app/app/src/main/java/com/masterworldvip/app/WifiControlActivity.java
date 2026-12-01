@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -13,18 +14,14 @@ import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiManager;
+import android.net.wifi.WifiNetworkSuggestion;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -34,6 +31,8 @@ import java.util.Locale;
 public class WifiControlActivity extends Activity {
     private static final int WIFI_PERMISSION_REQUEST = 4102;
     private static final int TEST_BYTES = 1_000_000;
+    private static final String PREFS = "mwvip_smart_wifi";
+    private static final String PREF_AUTO = "auto_connect_enabled";
 
     private WifiManager wifiManager;
     private ConnectivityManager connectivityManager;
@@ -45,16 +44,26 @@ public class WifiControlActivity extends Activity {
     private ConnectivityManager.NetworkCallback networkCallback;
     private BroadcastReceiver scanReceiver;
     private boolean receiverRegistered;
+    private boolean autoConnectRequested;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         wifiManager = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
         connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        autoConnectRequested = isAutoConnectEnabled();
         buildScreen();
         registerScanReceiver();
-        monitorAppNetwork();
+        monitorWifiNetworks();
         requestWifiPermissionsAndScan();
+    }
+
+    private boolean isAutoConnectEnabled() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_AUTO, false);
+    }
+
+    private void setAutoConnectEnabled(boolean enabled) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(PREF_AUTO, enabled).apply();
     }
 
     private void buildScreen() {
@@ -65,19 +74,29 @@ public class WifiControlActivity extends Activity {
         root.setBackgroundColor(0xFF080D18);
         scroll.addView(root);
 
-        TextView title = text("MW UNIVERSAL WI-FI", 22, 0xFFF1C86B, true);
-        root.addView(title);
-        root.addView(text("MASTER WORLD VIP-এর Wi-Fi Scan ও বর্তমান সংযোগের গতি পরীক্ষা", 13, 0xFFD0D8E4, false));
-
+        root.addView(text("MW UNIVERSAL WI-FI", 22, 0xFFF1C86B, true));
+        root.addView(text("MASTER WORLD VIP-এর Smart Wi-Fi", 14, 0xFFD0D8E4, false));
         statusView = text("Wi-Fi অনুমতি যাচাই হচ্ছে…", 14, 0xFFFFD98A, false);
         statusView.setPadding(0, dp(14), 0, dp(8));
         root.addView(statusView);
-
-        connectionView = text("App network binding: not connected", 13, 0xFFB9C6D8, false);
+        connectionView = text("Smart Wi-Fi: বন্ধ", 13, 0xFFB9C6D8, false);
         root.addView(connectionView);
-        speedView = text("Download speed: not tested", 13, 0xFFB9C6D8, false);
+        speedView = text("Download speed: এখনো পরীক্ষা হয়নি", 13, 0xFFB9C6D8, false);
         speedView.setPadding(0, dp(6), 0, dp(10));
         root.addView(speedView);
+
+        Button connect = button("Connect");
+        connect.setOnClickListener(v -> {
+            setAutoConnectEnabled(true);
+            autoConnectRequested = true;
+            statusView.setText("অনুমোদিত নেটওয়ার্ক খোঁজা হচ্ছে… ৫ সেকেন্ড লক্ষ্য; Android অনুমতি/নেটওয়ার্কের কারণে বেশি সময় লাগতে পারে।");
+            requestWifiPermissionsAndScan();
+        });
+        root.addView(connect);
+
+        Button disconnect = button("Disconnect");
+        disconnect.setOnClickListener(v -> disconnectSmartWifi());
+        root.addView(disconnect);
 
         Button scan = button("আশেপাশের Wi-Fi খুঁজুন");
         scan.setOnClickListener(v -> requestWifiPermissionsAndScan());
@@ -88,10 +107,16 @@ public class WifiControlActivity extends Activity {
         root.addView(speed);
 
         TextView disclosure = text(
-            "গোপনীয়তা: Wi-Fi নাম ও সিগন্যাল এই ফোনেই দেখানো হয়। এই সংস্করণে অ্যাপ কোনো Wi-Fi password নেয় না, সংরক্ষণ করে না, দেখায় না বা recovery করে না।",
-            12, 0xFFB9C6D8, false);
-        disclosure.setPadding(0, dp(14), 0, dp(14));
+            "বিনামূল্যে ইন্টারনেট ব্যবহার করতে আশেপাশে ইন্টারনেট-যুক্ত Wi-Fi সংযোগ থাকতে হবে। শুধু খোলা বা আগে থেকে ফোনে অনুমোদিত নেটওয়ার্ক ব্যবহার করা যাবে; কোনো পাসওয়ার্ড ভাঙা বা বাইপাস করা হয় না।",
+            13, 0xFFFFD98A, false);
+        disclosure.setPadding(0, dp(14), 0, dp(10));
         root.addView(disclosure);
+
+        TextView privacy = text(
+            "গোপনীয়তা: Wi-Fi নাম ও সিগন্যাল এই ফোনেই দেখানো হয়। অ্যাপ কোনো Wi-Fi password নেয় না, সংরক্ষণ করে না, দেখায় না বা recovery করে না।",
+            12, 0xFFB9C6D8, false);
+        privacy.setPadding(0, 0, 0, dp(14));
+        root.addView(privacy);
 
         root.addView(text("আশেপাশের নেটওয়ার্ক", 17, 0xFFF1C86B, true));
         networkList = new LinearLayout(this);
@@ -99,7 +124,7 @@ public class WifiControlActivity extends Activity {
         root.addView(networkList);
 
         TextView footer = text(
-            "কঠোর app-only শর্ত: Android-এর সাধারণ app API দিয়ে Internet-যুক্ত Wi-Fi-কে শুধু MASTER WORLD VIP-এর জন্য exclusive করা যায় না। Auto-connect করলে Android-এর system Wi-Fi অন্য app-ও ব্যবহার করতে পারে। আপনার শর্ত বজায় রাখতে এই সংস্করণে Auto-connect বন্ধ; এখানে শুধু Wi-Fi scan, signal display ও বর্তমান Wi-Fi speed test আছে।",
+            "Android 10 বা পরবর্তী সংস্করণে অ্যাপ খোলা Wi-Fi নেটওয়ার্কগুলো Android-কে Suggest করতে পারে। Android নিজেই অনুমোদন ও সংযোগ নিয়ন্ত্রণ করে; প্রথমবার system approval লাগতে পারে। পুরোনো Android-এ শুধু আগে থেকে সংযুক্ত/সেভ করা Wi-Fi ব্যবহার করা যাবে। ৫ সেকেন্ড বা সব ফোনে সংযোগের নিশ্চয়তা নেই।",
             12, 0xFFFFD98A, false);
         footer.setPadding(0, dp(18), 0, 0);
         root.addView(footer);
@@ -108,6 +133,13 @@ public class WifiControlActivity extends Activity {
         close.setOnClickListener(v -> finish());
         root.addView(close);
         setContentView(scroll);
+        updateConnectState();
+    }
+
+    private void updateConnectState() {
+        connectionView.setText(isAutoConnectEnabled()
+            ? "Smart Wi-Fi: Auto Connect চালু · অ্যাপে প্রবেশ করলে পুনরায় চেষ্টা করবে"
+            : "Smart Wi-Fi: Disconnect");
     }
 
     private void requestWifiPermissionsAndScan() {
@@ -116,8 +148,12 @@ public class WifiControlActivity extends Activity {
             checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             missing.add(Manifest.permission.ACCESS_FINE_LOCATION);
         }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.NEARBY_WIFI_DEVICES);
+        }
         if (!missing.isEmpty()) {
-            statusView.setText("Wi-Fi scan-এর জন্য Android permission প্রয়োজন। ফোনের physical location সংগ্রহ বা সংরক্ষণ করা হবে না।");
+            statusView.setText("Wi-Fi scan-এর জন্য Android permission প্রয়োজন। ফোনের অবস্থান সার্ভারে পাঠানো হবে না।");
             requestPermissions(missing.toArray(new String[0]), WIFI_PERMISSION_REQUEST);
             return;
         }
@@ -128,9 +164,10 @@ public class WifiControlActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == WIFI_PERMISSION_REQUEST) {
-            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            boolean granted = grantResults.length > 0;
+            for (int result : grantResults) granted = granted && result == PackageManager.PERMISSION_GRANTED;
             if (granted) scanNetworks();
-            else statusView.setText("Wi-Fi scan permission দেওয়া হয়নি। Android permission ছাড়া আশেপাশের SSID পড়তে দেবে না।");
+            else statusView.setText("Wi-Fi scan/nearby devices permission দেওয়া হয়নি।");
         }
     }
 
@@ -138,30 +175,24 @@ public class WifiControlActivity extends Activity {
     private void registerScanReceiver() {
         scanReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
-                if (WifiManager.SCAN_RESULTS_AVAILABLE_ACTION.equals(intent.getAction())) {
-                    renderScanResults();
-                }
+                if (WifiManager.SCAN_RESULTS_AVAILABLE_ACTION.equals(intent.getAction())) renderScanResults();
             }
         };
         IntentFilter filter = new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(scanReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(scanReceiver, filter);
-        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(scanReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(scanReceiver, filter);
         receiverRegistered = true;
     }
 
     @SuppressWarnings("deprecation")
     private void scanNetworks() {
         if (wifiManager == null || !wifiManager.isWifiEnabled()) {
-            statusView.setText("ফোনের Wi-Fi বন্ধ আছে। Android Settings থেকে Wi-Fi চালু করুন, তারপর আবার Scan করুন।");
+            statusView.setText("ফোনের Wi-Fi বন্ধ। Android Settings থেকে Wi-Fi চালু করুন।");
             return;
         }
         statusView.setText("Wi-Fi scan চলছে… Android scan throttling প্রয়োগ করতে পারে।");
-        boolean started = wifiManager.startScan();
-        if (!started) {
-            statusView.setText("নতুন scan শুরু করা যায়নি; Android-এর সর্বশেষ scan result দেখানো হচ্ছে।");
+        if (!wifiManager.startScan()) {
+            statusView.setText("নতুন scan শুরু করা যায়নি; সর্বশেষ scan result দেখানো হচ্ছে।");
             renderScanResults();
         }
     }
@@ -174,7 +205,11 @@ public class WifiControlActivity extends Activity {
             List<ScanResult> results = new ArrayList<>(wifiManager.getScanResults());
             Collections.sort(results, Comparator.comparingInt((ScanResult item) -> item.level).reversed());
             if (results.isEmpty()) {
-                networkList.addView(text("কোনো Wi-Fi ফলাফল পাওয়া যায়নি। Location Services এবং Wi-Fi scan permission পরীক্ষা করুন।", 13, 0xFFB9C6D8, false));
+                networkList.addView(text("কোনো Wi-Fi ফলাফল পাওয়া যায়নি। Wi-Fi ও Location Services পরীক্ষা করুন।", 13, 0xFFB9C6D8, false));
+                if (autoConnectRequested) {
+                    autoConnectRequested = false;
+                    connectUsingAvailableNetworks(results);
+                }
                 return;
             }
             for (ScanResult result : results) {
@@ -182,7 +217,11 @@ public class WifiControlActivity extends Activity {
                 if (ssid.isEmpty() || "<unknown ssid>".equalsIgnoreCase(ssid)) continue;
                 addNetworkRow(result, ssid);
             }
-            statusView.setText("পাওয়া নেটওয়ার্ক: " + networkList.getChildCount() + " · শুধু স্থানীয়ভাবে দেখানো হচ্ছে।");
+            statusView.setText("পাওয়া নেটওয়ার্ক: " + networkList.getChildCount() + " · সিগন্যাল অনুযায়ী সাজানো");
+            if (autoConnectRequested) {
+                autoConnectRequested = false;
+                connectUsingAvailableNetworks(results);
+            }
         } catch (SecurityException error) {
             statusView.setText("Android Wi-Fi permission না থাকায় scan result পড়া যায়নি।");
         }
@@ -193,116 +232,192 @@ public class WifiControlActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(12), dp(10), dp(12), dp(10));
         card.setBackgroundColor(0xFF172235);
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cardParams.setMargins(0, dp(6), 0, dp(6));
-        card.setLayoutParams(cardParams);
-
+        params.setMargins(0, dp(6), 0, dp(6));
+        card.setLayoutParams(params);
         int bars = WifiManager.calculateSignalLevel(result.level, 5);
-        String security = securityType(result.capabilities);
         card.addView(text(ssid, 15, 0xFFFFE4A0, true));
-        card.addView(text("Signal: " + bars + "/4  ·  " + result.level + " dBm  ·  " + security,
+        card.addView(text("Signal: " + bars + "/4 · " + result.level + " dBm · " + securityType(result.capabilities),
             12, 0xFFD0D8E4, false));
-        Button add = button("Strict app-only connect: Android-এ সমর্থিত নয়");
-        add.setEnabled(false);
-        add.setAlpha(0.62f);
-        card.addView(add);
         networkList.addView(card);
     }
 
     private String securityType(String capabilities) {
         String value = capabilities == null ? "" : capabilities.toUpperCase(Locale.ROOT);
-        if (value.contains("EAP")) return "Enterprise (এখনো সমর্থিত নয়)";
+        if (value.contains("EAP")) return "Enterprise";
         if (value.contains("SAE")) return "WPA3";
         if (value.contains("PSK")) return "WPA/WPA2";
-        if (value.contains("WEP")) return "WEP (অনিরাপদ/সমর্থিত নয়)";
+        if (value.contains("WEP")) return "WEP";
         if (value.contains("OWE")) return "Enhanced Open";
         return "Open";
     }
 
-    private void monitorAppNetwork() {
+    private void connectUsingAvailableNetworks(List<ScanResult> results) {
+        if (bindCurrentValidatedWifi()) {
+            statusView.setText("আগে থেকে সংযুক্ত ও Internet-validated Wi-Fi-তে MASTER WORLD VIP bind হয়েছে।");
+            updateConnectState();
+            return;
+        }
+        if (Build.VERSION.SDK_INT < 29) {
+            statusView.setText("এই Android সংস্করণে নতুন Wi-Fi auto-suggestion সমর্থিত নয়। আগে থেকে অনুমোদিত Wi-Fi-তে ফোনটি সংযুক্ত করুন।");
+            return;
+        }
+        List<WifiNetworkSuggestion> suggestions = new ArrayList<>();
+        for (ScanResult result : results) {
+            String ssid = result.SSID == null ? "" : result.SSID.trim();
+            String caps = result.capabilities == null ? "" : result.capabilities.toUpperCase(Locale.ROOT);
+            boolean open = !ssid.isEmpty() && !caps.contains("PSK") && !caps.contains("SAE")
+                && !caps.contains("EAP") && !caps.contains("WEP") && !caps.contains("OWE");
+            if (open && suggestions.size() < 5) {
+                suggestions.add(new WifiNetworkSuggestion.Builder().setSsid(ssid).build());
+            }
+        }
+        if (suggestions.isEmpty()) {
+            statusView.setText("কোনো খোলা Wi-Fi পাওয়া যায়নি। আগে থেকে ফোনে সেভ/অনুমোদিত Wi-Fi সংযুক্ত থাকলে সেটি ব্যবহার করা যাবে; পাসওয়ার্ড চাওয়া বা bypass করা হবে না।");
+            return;
+        }
+        try {
+            int result = wifiManager.addNetworkSuggestions(suggestions);
+            if (result == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS) {
+                statusView.setText("সেরা সিগন্যালের খোলা Wi-Fi Android-কে Suggest করা হয়েছে। System approval ও network availability অনুযায়ী সংযোগ হবে; ৫ সেকেন্ড নিশ্চিত নয়।");
+            } else {
+                statusView.setText("Android Wi-Fi suggestion গ্রহণ করেনি (code " + result + ")। Wi-Fi Settings-এ অনুমতি পরীক্ষা করুন।");
+            }
+        } catch (SecurityException error) {
+            statusView.setText("Android Wi-Fi suggestion permission পাওয়া যায়নি।");
+        }
+    }
+
+    private void monitorWifiNetworks() {
         if (connectivityManager == null) return;
         networkCallback = new ConnectivityManager.NetworkCallback() {
-            @Override public void onAvailable(Network network) {
-                updateBoundNetwork(network);
-            }
-            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
-                if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+            @Override public void onAvailable(Network network) { updateBoundNetwork(network); }
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                if (isValidatedWifi(caps)) {
                     boundWifiNetwork = network;
                     connectivityManager.bindProcessToNetwork(network);
-                    runOnUiThread(() -> connectionView.setText("App network binding: validated Wi-Fi · Android system default may remain shared"));
+                    runOnUiThread(() -> {
+                        connectionView.setText("Connected · MASTER WORLD VIP process Wi-Fi-তে bind হয়েছে");
+                        statusView.setText("Internet-validated Wi-Fi সংযোগ পাওয়া গেছে।");
+                    });
                 }
             }
             @Override public void onLost(Network network) {
                 if (network.equals(boundWifiNetwork)) {
                     boundWifiNetwork = null;
                     connectivityManager.bindProcessToNetwork(null);
-                    runOnUiThread(() -> connectionView.setText("App network binding: disconnected · Android default network restored"));
+                    runOnUiThread(() -> connectionView.setText("Wi-Fi সংযোগ হারিয়েছে · Android default network restored"));
                 }
             }
         };
         try {
-            if (Build.VERSION.SDK_INT >= 24) {
-                connectivityManager.registerDefaultNetworkCallback(networkCallback);
-            } else {
-                NetworkRequest request = new NetworkRequest.Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                    .build();
-                connectivityManager.registerNetworkCallback(request, networkCallback);
-            }
+            NetworkRequest request = new NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build();
+            connectivityManager.registerNetworkCallback(request, networkCallback);
         } catch (Exception error) {
-            connectionView.setText("App process network binding এই ফোনে পাওয়া যায়নি।");
+            connectionView.setText("এই ফোনে Wi-Fi network callback সমর্থিত নয়।");
         }
+    }
+
+    private boolean isValidatedWifi(NetworkCapabilities caps) {
+        return caps != null
+            && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
     }
 
     private void updateBoundNetwork(Network network) {
         NetworkCapabilities caps = connectivityManager.getNetworkCapabilities(network);
-        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-            && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+        if (isValidatedWifi(caps) && isAutoConnectEnabled()) {
             boundWifiNetwork = network;
             connectivityManager.bindProcessToNetwork(network);
-            runOnUiThread(() -> connectionView.setText("App process bound to Wi-Fi · Android default may remain shared with other apps"));
+            runOnUiThread(() -> connectionView.setText("Connected · MASTER WORLD VIP process Wi-Fi-তে bind হয়েছে"));
         }
+    }
+
+    private boolean bindCurrentValidatedWifi() {
+        if (connectivityManager == null || Build.VERSION.SDK_INT < 23) return false;
+        Network active = connectivityManager.getActiveNetwork();
+        NetworkCapabilities caps = active == null ? null : connectivityManager.getNetworkCapabilities(active);
+        if (isValidatedWifi(caps)) {
+            boundWifiNetwork = active;
+            connectivityManager.bindProcessToNetwork(active);
+            connectionView.setText("Connected · MASTER WORLD VIP process Wi-Fi-তে bind হয়েছে");
+            return true;
+        }
+        return false;
+    }
+
+    private void disconnectSmartWifi() {
+        setAutoConnectEnabled(false);
+        autoConnectRequested = false;
+        if (Build.VERSION.SDK_INT >= 29 && wifiManager != null) {
+            try { wifiManager.removeNetworkSuggestions(Collections.emptyList()); }
+            catch (Exception ignored) { }
+        }
+        if (connectivityManager != null) connectivityManager.bindProcessToNetwork(null);
+        boundWifiNetwork = null;
+        connectionView.setText("Smart Wi-Fi: Disconnect · Android-এর system Wi-Fi অপরিবর্তিত");
+        statusView.setText("MASTER WORLD VIP-এর Smart Wi-Fi auto-connect বন্ধ হয়েছে। ফোনের Wi-Fi ও অন্য অ্যাপের সংযোগ অপরিবর্তিত থাকবে।");
+        updateConnectState();
     }
 
     private void runSpeedTest() {
         final Network network = boundWifiNetwork;
         if (network == null) {
-            speedView.setText("Speed Test: MASTER WORLD VIP-এর জন্য validated Wi-Fi সংযোগ পাওয়া যায়নি।");
+            speedView.setText("Speed Test: Smart Wi-Fi-তে validated Wi-Fi সংযোগ পাওয়া যায়নি।");
             return;
         }
-        speedView.setText("1 MB download speed test চলছে… এতে প্রায় 1 MB ডেটা খরচ হবে।");
+        speedView.setText("1 MB download speed test চলছে… প্রায় 1 MB ডেটা লাগবে।");
         new Thread(() -> {
             long started = System.nanoTime();
             int total = 0;
-            HttpURLConnection connection = null;
+            java.net.HttpURLConnection connection = null;
             try {
-                URL url = new URL("https://speed.cloudflare.com/__down?bytes=" + TEST_BYTES);
-                connection = (HttpURLConnection) network.openConnection(url);
+                java.net.URL url = new java.net.URL("https://speed.cloudflare.com/__down?bytes=" + TEST_BYTES);
+                connection = (java.net.HttpURLConnection) network.openConnection(url);
                 connection.setConnectTimeout(10000);
                 connection.setReadTimeout(15000);
                 connection.setUseCaches(false);
-                try (InputStream input = connection.getInputStream()) {
+                try (java.io.InputStream input = connection.getInputStream()) {
                     byte[] buffer = new byte[8192];
                     int count;
                     while ((count = input.read(buffer)) != -1) total += count;
                 }
-                long elapsedNs = Math.max(1L, System.nanoTime() - started);
-                double seconds = elapsedNs / 1_000_000_000.0;
+                double seconds = Math.max(0.001, (System.nanoTime() - started) / 1_000_000_000.0);
                 double mbps = (total * 8.0) / seconds / 1_000_000.0;
-                final String result = String.format(Locale.US, "Measured download: %.2f Mbps · %d KB · %.2f sec",
+                String result = String.format(Locale.US, "Measured download: %.2f Mbps · %d KB · %.2f sec",
                     mbps, total / 1024, seconds);
                 runOnUiThread(() -> speedView.setText(result));
             } catch (Exception error) {
-                runOnUiThread(() -> speedView.setText("Speed Test ব্যর্থ: Wi-Fi-তে Internet নেই, captive portal আছে, অথবা test server-এ পৌঁছানো যায়নি।"));
+                runOnUiThread(() -> speedView.setText("Speed Test ব্যর্থ: Wi-Fi-তে Internet নেই বা test server-এ পৌঁছানো যায়নি।"));
             } finally {
                 if (connection != null) connection.disconnect();
             }
         }, "mwvip-wifi-speed-test").start();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (isAutoConnectEnabled()) bindCurrentValidatedWifi();
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (connectivityManager != null) connectivityManager.bindProcessToNetwork(null);
+        boundWifiNetwork = null;
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (connectivityManager != null) connectivityManager.bindProcessToNetwork(null);
+        boundWifiNetwork = null;
     }
 
     @Override

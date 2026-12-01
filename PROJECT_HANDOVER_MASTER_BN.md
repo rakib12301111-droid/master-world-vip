@@ -2217,3 +2217,21 @@ Owner নিশ্চিত করেছেন যে নতুন MASTER WORLD 
 - Auto-connect remains disabled: normal Android apps cannot guarantee an Internet-capable Wi-Fi connection is exclusive to MASTER WORLD VIP; Android may expose system Wi-Fi to other apps. The strict app-only condition is preserved rather than silently enabling device-wide Wi-Fi.
 - Physical Android device acceptance (Android 13+ and older supported device), OEM behavior, permission flow, speed-test behavior and process-binding verification remain pending.
 - No main branch or Production deployment, database migration, secret change or Play Store release was performed.
+
+
+---
+
+## ২ ডিসেম্বর ২০২৬ — VIP Smart Wi-Fi Auto Connect Update (Development)
+
+- User explicitly accepted that Android system Wi-Fi may remain available to other apps; only the Smart Wi-Fi process binding/auto-connect control is managed by MASTER WORLD VIP.
+- New branch: feature/mw-vip-smart-wifi-autoconnect-20261202 (based on new-master-world-vip-app).
+- WifiControlActivity updated with Connect / Disconnect, persisted local Auto Connect preference, nearby SSID/signal display, Android 10+ open-network suggestions (up to five strongest signal candidates), validated Wi-Fi process binding, and existing user-triggered 1 MB download test.
+- Android 13+ NEARBY_WIFI_DEVICES permission declared and requested together with ACCESS_FINE_LOCATION.
+- MainActivity native bridge now requires a live Supabase Auth session verified through /auth/v1/user before opening the Wi-Fi screen. Direct floating native shortcut removed.
+- Web UI now asks user to log in before opening native Smart Wi-Fi; after successful login, a saved Auto Connect preference triggers a native resume attempt on app entry.
+- Disconnect clears the local Auto Connect preference, removes this app's Wi-Fi suggestions, and releases process binding. Android system Wi-Fi and other apps are not disabled.
+- Important technical limits: WifiNetworkSuggestion is an OS suggestion, not a forced connection; Android system approval and OS network selection apply. This implementation only suggests open networks; password-protected networks are usable only if the phone already has authorized access and is connected. Signal strength is not a measured throughput comparison. Five-second connection and universal device support are not guaranteed.
+- Disconnect/process unbinding returns the app to Android's system-default network; it is not a firewall and does not block all other app-originated Internet traffic.
+- Login gate verifies authenticated Supabase user session only; a separate paid VIP membership entitlement is not implemented because no server-side entitlement contract exists.
+- No Wi-Fi password collection/storage/recovery, no device-wide Wi-Fi control, no DB migration, no secrets change, no Production deploy, no Play Store release.
+- CI build and physical-device acceptance remain pending. Do not mark this feature complete until CI and physical Android acceptance tests pass.

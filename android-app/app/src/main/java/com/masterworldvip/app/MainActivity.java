@@ -5,21 +5,22 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.View;
-import android.view.Gravity;
-import android.widget.Button;
-import android.widget.FrameLayout;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.webkit.JavascriptInterface;
+
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends Activity {
     private static final String APP_URL =
         "https://rakib12301111-droid.github.io/master-world-vip/";
     private static final String APP_HOST = "rakib12301111-droid.github.io";
+    private static final String WIFI_PREFS = "mwvip_smart_wifi";
+    private static final String WIFI_AUTO = "auto_connect_enabled";
     private WebView webView;
 
     @Override
@@ -47,56 +48,70 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme();
                 String host = uri.getHost() == null ? "" : uri.getHost();
-                if ("https".equalsIgnoreCase(scheme) && APP_HOST.equalsIgnoreCase(host)) {
-                    return false;
-                }
+                if ("https".equalsIgnoreCase(scheme) && APP_HOST.equalsIgnoreCase(host)) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 } catch (Exception ignored) {
-                    // Leave unsupported links inside the WebView fallback.
                     return false;
                 }
                 return true;
             }
         });
-        FrameLayout appFrame = new FrameLayout(this);
-        appFrame.addView(webView, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        Button wifiShortcut = new Button(this);
-        wifiShortcut.setText("MW Smart Wi-Fi");
-        wifiShortcut.setAllCaps(false);
-        wifiShortcut.setTextColor(Color.rgb(25, 18, 7));
-        wifiShortcut.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(241, 200, 107)));
-        wifiShortcut.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, WifiControlActivity.class)));
-        FrameLayout.LayoutParams wifiParams = new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.BOTTOM | Gravity.END);
-        wifiParams.setMargins(0, 0, 18, 22);
-        appFrame.addView(wifiShortcut, wifiParams);
-
-        setContentView(appFrame);
+        setContentView(webView);
         webView.loadUrl(APP_URL);
     }
 
     private final class NativeWifiBridge {
         @JavascriptInterface
-        public void openWifiManager() {
+        public void openWifiManager(String accessToken, String supabaseUrl, String anonKey) {
+            openAfterSessionCheck(accessToken, supabaseUrl, anonKey, false);
+        }
+
+        @JavascriptInterface
+        public void resumeWifiManager(String accessToken, String supabaseUrl, String anonKey) {
+            openAfterSessionCheck(accessToken, supabaseUrl, anonKey, true);
+        }
+    }
+
+    private void openAfterSessionCheck(String accessToken, String supabaseUrl, String anonKey, boolean resumeOnly) {
+        new Thread(() -> {
+            if (resumeOnly && !getSharedPreferences(WIFI_PREFS, MODE_PRIVATE).getBoolean(WIFI_AUTO, false)) return;
+            if (!isAuthenticatedSupabaseSession(accessToken, supabaseUrl, anonKey)) return;
             runOnUiThread(() -> {
-                Uri current = Uri.parse(webView.getUrl() == null ? "" : webView.getUrl());
-                if ("https".equalsIgnoreCase(current.getScheme()) && APP_HOST.equalsIgnoreCase(current.getHost())) {
-                    startActivity(new Intent(MainActivity.this, WifiControlActivity.class));
-                }
+                if (isFinishing() || isDestroyed()) return;
+                startActivity(new Intent(MainActivity.this, WifiControlActivity.class));
             });
+        }, "mwvip-wifi-session-check").start();
+    }
+
+    private boolean isAuthenticatedSupabaseSession(String accessToken, String supabaseUrl, String anonKey) {
+        if (accessToken == null || accessToken.trim().isEmpty()
+            || anonKey == null || anonKey.trim().isEmpty()
+            || supabaseUrl == null || !supabaseUrl.startsWith("https://")) return false;
+        HttpURLConnection connection = null;
+        try {
+            Uri base = Uri.parse(supabaseUrl);
+            String host = base.getHost();
+            if (host == null || !host.endsWith(".supabase.co")) return false;
+            URL url = new URL(supabaseUrl.replaceAll("/+$", "") + "/auth/v1/user");
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(8000);
+            connection.setRequestProperty("apikey", anonKey);
+            connection.setRequestProperty("Authorization", "Bearer " + accessToken);
+            connection.setUseCaches(false);
+            return connection.getResponseCode() == HttpURLConnection.HTTP_OK;
+        } catch (Exception ignored) {
+            return false;
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
     }
 }
