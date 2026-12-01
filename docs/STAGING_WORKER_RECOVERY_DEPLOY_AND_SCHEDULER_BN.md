@@ -20,13 +20,14 @@ Add these GitHub Actions repository/environment secrets (never put values in sou
 2. `STAGING_PROJECT_REF` — must be exactly `arjgfuerunsxkonfkord`; the workflow rejects any other ref.
 3. `STAGING_SUPABASE_URL` — must be exactly `https://arjgfuerunsxkonfkord.supabase.co`.
 4. `STAGING_WORKER_RECOVERY_SCHEDULER_SECRET` — random secret with at least 32 characters.
+5. `STAGING_SUPABASE_ANON_KEY` — Staging project's public anon/publishable API key, used only as the API gateway `apikey` header; never use a service-role/secret key here.
 
 Also set `WORKER_RECOVERY_SCHEDULER_SECRET` in the target Staging project's Edge Function Secrets to the exact same random value. Do not reuse the Supabase service-role key as this scheduler secret.
 
 ## Safe activation order
 
 1. Confirm the Staging project is the intended non-Production target and that its reviewed worker migration/RPC already exists. This workflow intentionally does not apply migrations.
-2. Add the four GitHub secrets above and the matching Supabase Edge Function secret.
+2. Add the five GitHub secrets above and the matching Supabase Edge Function secret.
 3. Run **Deploy Worker Recovery API to Staging** manually and enter `DEPLOY-RECOVERY-TO-STAGING`.
 4. Run **MASTER WORLD VIP Staging Worker Recovery Scheduler** manually once; require HTTP 200 and JSON `success=true, trigger=scheduler`.
 5. Confirm the scheduled workflow is enabled on the repository's default branch. GitHub scheduled events run from the default branch only; a feature-branch PR alone does not activate the five-minute schedule.
