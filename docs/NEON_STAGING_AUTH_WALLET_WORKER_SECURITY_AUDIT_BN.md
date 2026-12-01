@@ -172,3 +172,9 @@ Implementation remains gated on verified Staging JWT/JWKS issuer and audience co
 - Do not send these secrets in chat. They must be entered directly in GitHub repository Settings → Secrets and variables → Actions, scoped to Staging only. Never substitute Production secrets.
 - Latest PR check: JWT verifier unit test SUCCESS (run `46662825822`). Separate static migration-safety check FAILED in `scripts/verify-community-live-readiness.py` on two assertions: production workflow does not cover every SQL migration exactly once; all latest database migrations are not present. These are migration inventory/workflow consistency failures, not JWT unit-test failures; investigate before merge.
 - PR #49 remains open and unmerged. No Production change, live Wallet transaction, Worker deployment, or provider payment was performed.
+
+
+## 12. ES256 verifier test
+- Added a P-256 ES256 signature test covering JOSE raw-signature to DER conversion.
+- GitHub Actions Run `46663041763`: Node.js 24 JWT verifier test step SUCCESS.
+- Live Supabase Staging JWT/JWKS verification remains blocked by missing Staging-only GitHub secrets listed in section 11.
