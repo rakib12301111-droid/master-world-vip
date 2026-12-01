@@ -3300,3 +3300,22 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - GitHub Actions/Worker secret-এ থাকা key-এর value কখনো log, commit বা handover-এ প্রকাশ করা যাবে না। কেবল secret-presence ও format যাচাইয়ের workflow চালানো হলে তা value না দেখিয়ে ফলাফল দিতে হবে; তবে secret name আগে repository settings/workflow-এ নিশ্চিত করতে হবে।
 - **বর্তমান অবস্থা: PENDING — Dashboard URL/Publishable Key live verification হয়নি।** এই নথি আপডেট করা মানে Supabase credentials যাচাই সম্পন্ন হয়েছে—এমন নয়।
 - পরবর্তী একমাত্র পদক্ষেপ: বিনামূল্যে Supabase Dashboard থেকে Project URL ও Publishable Key-এর type যাচাই; তারপর প্রয়োজনে non-secret diagnostic এবং read-only Worker configuration check। কোনো Production write, migration, Auth invite বা deployment এই কাজের অংশ নয়।
+
+
+## ১ ডিসেম্বর ২০২৬ — OWNER/ADMIN/MEMBER পুনরায় যাচাই ও Supabase Dashboard বাধা
+
+- প্রকল্প-মালিকের ১ ডিসেম্বর ২০২৬-এর নির্দেশ: বিনামূল্যের বিকল্পে Supabase যাচাই এগিয়ে নেওয়া এবং OWNER, ADMIN, MEMBER account/role কাজ সম্পন্ন করার চেষ্টা করা। এই নির্দেশকে Auth invitation ও role provisioning-এর জন্য পৃথক অনুমোদন হিসেবে গণ্য করা হয়েছে; Production migration বা public deployment-এর অনুমোদন নয়।
+- সর্বশেষ provisioning workflow Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46603563253
+- Job ID: `142490660637`; job conclusion `success`, কিন্তু role result **PARTIAL**।
+- Job log সরাসরি যাচাই:
+  - OWNER: Auth account আগে থেকেই পাওয়া গেছে; existing account reuse; `OWNER|OK`।
+  - ADMIN: Auth account আগে থেকেই পাওয়া গেছে; existing account reuse; `ADMIN|OK`।
+  - MEMBER: Auth Admin API HTTP `429`; invitation স্থগিত; `MEMBER|AUTH_USER_MISSING`।
+  - `PERMISSION_CHECK|PASS`: authenticated client-এর `public.user_roles` read/insert/update privilege নেই; service_role-এর প্রয়োজনীয় access আছে।
+- কোনো MEMBER Auth account বা MEMBER role mapping তৈরি হয়নি। 429 সীমা অতিক্রম করার জন্য বারবার invite retry করা হবে না; Auth email quota reset বা Custom SMTP কার্যকর হওয়া প্রয়োজন। OWNER/ADMIN-কে পুনরায় invite করা হয়নি।
+- Job-এর শেষ informational step-এ “Auth invitations and role mappings are complete” লেখা থাকলেও তা আগের read-only ফলের সঙ্গে অসামঞ্জস্যপূর্ণ। প্রকৃত ফল নির্ধারণে `OWNER|OK`, `ADMIN|OK`, `MEMBER|AUTH_USER_MISSING` এবং `PARTIAL` warning-ই authoritative।
+- Supabase connector-এর দুইটি সংযুক্ত account (`MASTER WORLD VIP` ও `Primary`) থেকে project listing চালানো হয়েছে; উভয় ক্ষেত্রেই `projects: []` ফেরত এসেছে। ফলে এই connector দিয়ে Dashboard project/key read-back করা যায়নি।
+- প্রত্যাশিত project URL-এর গঠন `https://arjgfuerunsxkonfkord.supabase.co`; এটি project ref থেকে গঠিত, কিন্তু Dashboard থেকে live যাচাই নয়। Publishable Key-এর live value/type এখনো যাচাই হয়নি। কোনো key value চ্যাটে চাওয়া বা প্রকাশ করা হবে না।
+- TinyFish Wallet top-up করা হয়নি; বিনামূল্যের বিকল্পই বজায় থাকবে। Supabase project/database settings-এ এই যাচাইয়ের কারণে কোনো পরিবর্তন করা হয়নি।
+- **বর্তমান অবস্থা:** OWNER mapping PASS; ADMIN mapping PASS; MEMBER Auth + mapping PENDING (HTTP 429); Supabase Project URL/Publishable Key Dashboard verification PENDING; password sign-in ও role-gate live end-to-end tests PENDING।
+- পরবর্তী নিরাপদ ধাপ: Supabase Dashboard-এ নতুন project নির্বাচন করে Project URL ও Publishable Key-এর type যাচাই (Secret API key আড়াল/অপ্রকাশিত রাখতে হবে); MEMBER invitation কেবল email rate-limit reset বা Custom SMTP ready হলে retry; তারপর mapping ও live role checks পুনরায় যাচাই। Login release flag disabled থাকবে যতক্ষণ না role-gate deploy ও positive/negative sign-in tests PASS করে।
