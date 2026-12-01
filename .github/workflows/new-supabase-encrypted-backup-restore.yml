@@ -1,4 +1,5 @@
 name: New Supabase Encrypted Backup and Restore Test
+# Re-run after approved foundation migrations to verify non-empty public-schema restore and matching row counts.
 on:
   workflow_dispatch:
   push:
