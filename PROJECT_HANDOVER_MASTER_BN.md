@@ -3289,3 +3289,14 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - App Login Permission is still pending: invitees must accept invitations and set their own passwords; the `role-gate` Edge Function must be deployed; then live OWNER/ADMIN/MEMBER positive and role-mismatch negative sign-in tests must pass. Keep `authReleaseEnabled` disabled until all of these pass.
 - Latest workflow code includes rate-limit deferral, exact role mapping, and a read-only permission check. Current workflow commit: `73842df2bec8384e023458ab6cf66343c6343771`.
 
+
+
+## ১ ডিসেম্বর ২০২৬ — TinyFish ছাড়া Supabase যাচাইয়ের বিনামূল্যের বিকল্প
+
+- ১ ডিসেম্বর ২০২৬: Supabase Dashboard যাচাইয়ের জন্য ব্যবহৃত তৃতীয়-পক্ষের browser automation service-এর Wallet Balance অপর্যাপ্ত হওয়ায় automation শুরু হয়নি। কোনো অর্থ প্রদান করা হয়নি এবং Supabase project/settings/database-এ কোনো পরিবর্তন হয়নি।
+- **বিনামূল্যের বিকল্প:** তৃতীয়-পক্ষের Wallet ব্যবহার না করে প্রকল্প-মালিক নিজে Supabase Dashboard-এ গিয়ে নতুন project `MASTER-WORLD-VIP-NEW` (ref: `arjgfuerunsxkonfkord`) নির্বাচন করবেন। এরপর Project Settings → API Keys থেকে শুধু Project URL এবং Publishable key-এর উপস্থিতি/ধরন যাচাই করা যাবে। Secret API key, database password, access token বা OTP কখনো চ্যাটে পাঠানো যাবে না।
+- Ref থেকে প্রত্যাশিত URL-এর গঠন: `https://arjgfuerunsxkonfkord.supabase.co`। এটি project ref-ভিত্তিক প্রত্যাশিত URL; Dashboard থেকে এই মুহূর্তে live read-back করা হয়নি। Publishable Key-এর সঠিক value-ও এই যাচাইয়ে পাওয়া/পড়া হয়নি।
+- ব্যবহারকারী চাইলে Secret API Key সম্পূর্ণ ঢেকে রেখে Dashboard-এর Project URL ও Publishable Key-এর নাম/ধরন দেখা যায় এমন screenshot দিতে পারেন; screenshot-এ কোনো secret বা ব্যক্তিগত তথ্য থাকা যাবে না। বিকল্পভাবে কেবল project ref এবং key prefix/type জানালেই হবে—সম্পূর্ণ key পাঠানোর প্রয়োজন নেই।
+- GitHub Actions/Worker secret-এ থাকা key-এর value কখনো log, commit বা handover-এ প্রকাশ করা যাবে না। কেবল secret-presence ও format যাচাইয়ের workflow চালানো হলে তা value না দেখিয়ে ফলাফল দিতে হবে; তবে secret name আগে repository settings/workflow-এ নিশ্চিত করতে হবে।
+- **বর্তমান অবস্থা: PENDING — Dashboard URL/Publishable Key live verification হয়নি।** এই নথি আপডেট করা মানে Supabase credentials যাচাই সম্পন্ন হয়েছে—এমন নয়।
+- পরবর্তী একমাত্র পদক্ষেপ: বিনামূল্যে Supabase Dashboard থেকে Project URL ও Publishable Key-এর type যাচাই; তারপর প্রয়োজনে non-secret diagnostic এবং read-only Worker configuration check। কোনো Production write, migration, Auth invite বা deployment এই কাজের অংশ নয়।
