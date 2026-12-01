@@ -1,3 +1,4 @@
+# Re-triggered for a fresh owner-requested, read-only Supabase connectivity and migration preview.
 name: New Supabase Migration Preview (No Apply)
 
 on:
