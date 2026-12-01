@@ -17,3 +17,6 @@ verify_jwt = true
 
 [functions.worker-claim]
 verify_jwt = true
+
+[functions.worker-job-action]
+verify_jwt = true
