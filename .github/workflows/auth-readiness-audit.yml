@@ -1,0 +1,83 @@
+name: MASTER WORLD VIP Auth Readiness Audit
+
+on:
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - ".github/workflows/auth-readiness-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mwvip-auth-readiness-audit
+  cancel-in-progress: false
+
+jobs:
+  read-only-auth-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+      OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
+      ADMIN_GMAIL: ${{ secrets.ADMIN_GMAIL }}
+      MEMBER_GMAIL: ${{ secrets.MEMBER_GMAIL }}
+    steps:
+      - name: Validate target inputs without printing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::NEW_SUPABASE_DB_URL missing"; exit 1; }
+          test -n "${OWNER_GMAIL:-}" && test -n "${ADMIN_GMAIL:-}" && test -n "${MEMBER_GMAIL:-}" || { echo "::error::Role email secret missing"; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse, unquote
+          u=urlparse(os.environ["DATABASE_URL"])
+          assert u.scheme in ("postgres","postgresql"), "invalid PostgreSQL URI"
+          assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Session Pooler"
+          assert unquote(u.username or "") == "postgres.arjgfuerunsxkonfkord", "wrong project username"
+          assert u.port == 5432 and u.path == "/postgres", "unexpected DB endpoint"
+          assert os.environ["MEMBER_GMAIL"].strip().lower() == "r01609066610@gmail.com", "wrong MEMBER assignment"
+          print("PASS: protected connection targets the expected project; values suppressed.")
+          PY
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Read-only Auth confirmation and role status
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 \
+            -v owner_email="$OWNER_GMAIL" \
+            -v admin_email="$ADMIN_GMAIL" \
+            -v member_email="$MEMBER_GMAIL" <<'SQL'
+          begin transaction read only;
+          with expected(role_name,email) as (
+            values ('OWNER',lower(:'owner_email')),
+                   ('ADMIN',lower(:'admin_email')),
+                   ('MEMBER',lower(:'member_email'))
+          )
+          select
+            e.role_name,
+            case when u.id is null then 'AUTH_USER_MISSING'
+                 when u.email_confirmed_at is null then 'EMAIL_NOT_CONFIRMED'
+                 else 'EMAIL_CONFIRMED' end as email_status,
+            case when u.id is null then 'NO_AUTH_USER'
+                 when u.encrypted_password is null or u.encrypted_password = '' then 'PASSWORD_NOT_SET'
+                 else 'PASSWORD_CREDENTIAL_EXISTS' end as password_status,
+            case when u.last_sign_in_at is null then 'NO_SUCCESSFUL_SIGNIN_RECORDED'
+                 else 'SIGNIN_RECORDED' end as signin_status,
+            case when r.role = e.role_name then 'ROLE_OK'
+                 when r.role is null then 'ROLE_MISSING'
+                 else 'ROLE_MISMATCH' end as role_status
+          from expected e
+          left join auth.users u on lower(u.email)=e.email
+          left join public.user_roles r on r.user_id=u.id
+          order by case e.role_name when 'OWNER' then 1 when 'ADMIN' then 2 else 3 end;
+          rollback;
+          SQL
+          echo "READ-ONLY ONLY: no invitation, password reset, role write, or login setting change was performed."
