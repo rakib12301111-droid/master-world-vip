@@ -3167,3 +3167,51 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Remaining blocker for live changes: owner has not yet supplied the exact separate approval string `APPLY-MASTER-WORLD-VIP-MIGRATIONS`. General permission to continue safe checks is not equivalent. Therefore do not apply either migration, create `public.user_roles`, or create Auth accounts until the exact approval is supplied.
 - Additional Auth provisioning requirement: a secure Supabase Auth Admin API credential for the NEW project (service-role secret stored only in GitHub Actions or a trusted server) must be available; do not use the Management API token as a substitute, do not insert rows directly into `auth.users`, and never request or print passwords/keys in chat. Current secret inventory is not visible to this integration, so presence of a NEW-project service-role secret is unverified.
 - Backup caveat remains: encrypted dump/restore pipeline passed but the source public schema had 0 tables and restored 0 tables. After the application schema/data is populated, rerun and require nonzero matching table/row counts before treating the backup gate as representative of a live application backup.
+
+
+## ১ ডিসেম্বর ২০২৬ — Owner-approved foundation migrations applied; populated backup/restore PASS
+
+### Explicit approval and Production migration
+- Owner supplied exact approval in chat: `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
+- Applied through target-guarded GitHub Actions workflow on `clean-rebuild-master-world-vip`, only after fresh target dry-run and disposable PostgreSQL 17 migration/RLS tests passed.
+- Final workflow run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46594686835
+- Run ID: `46594686835`; final conclusion: `success`; triggering commit `5df337773b60e08bdaf894db44ae46cc2ad3333a`.
+- Exact migrations applied successfully:
+  1. `20261130120000_secure_role_auth_foundation.sql`
+  2. `20261201090000_work_entitlement_foundation.sql`
+- Apply log confirms both migration filenames and Supabase CLI completion. Final live post-check completed in a read-only transaction.
+
+### Live database post-migration verification — PASS
+- Exact target guard matched project ref `arjgfuerunsxkonfkord`; read-only session reported `transaction_read_only = on`.
+- Four tables now exist: `public.user_roles`, `public.profiles`, `public.owner_work_config`, `public.work_entitlements`.
+- RLS enabled and forced on all four tables.
+- Grants verified:
+  - `authenticated` cannot read `user_roles`; `service_role` can.
+  - `authenticated` can read/update own-profile table under RLS.
+  - `authenticated` cannot read `work_entitlements`.
+- Live row counts: `user_roles=0`, `profiles=0`, `owner_work_config=1`, `work_entitlements=0`.
+- Migration history confirms both approved versions applied.
+- No Auth users or role rows were seeded by migration. OWNER/ADMIN/MEMBER accounts and mappings remain NOT CREATED.
+
+### Populated encrypted backup and isolated restore — PASS
+- Post-migration workflow run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46594955278
+- Run ID: `46594955278`; final conclusion: `success`.
+- Export, encryption, isolated restore, checksums, row-count diff, database stop, and artifact upload all succeeded.
+- Restored public table count: `4` (non-zero).
+- The restore step's `diff -u` comparing source and restored per-table row counts passed, confirming row counts match exactly.
+- Artifact: `master-world-vip-new-encrypted-db-backup`; ID `15461052782`; size 4,923 bytes; SHA-256 `48f0112f0caa3d80e4ab289dd505041be90ccb5e8bec8260e4db23d0a7fe224f`; expiry 2026-12-08.
+- Scope remains roles + public schema/data only; Auth users, Realtime, Storage objects/buckets and project settings are not included.
+
+### Remaining blocker — Auth Admin credential not configured
+- Read-only workflow: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46595160077 — `completed/success`.
+- Diagnostic explicitly reported `AUTH_ADMIN_CREDENTIAL_MISSING`: neither `NEW_SUPABASE_SECRET_KEY` nor legacy service-role secret was available to the workflow.
+- All three expected addresses still return `AUTH_USER_MISSING`; no Auth API write was attempted.
+- Next action: Owner must add the new project's secret API key as GitHub Actions repository secret named `NEW_SUPABASE_SECRET_KEY`. Retrieve it from Supabase Dashboard → Settings → API Keys → Secret API keys (the `sb_secret_...` key). Add it only at GitHub repository Settings → Secrets and variables → Actions. Never paste it in chat, source files, or browser code.
+- The diagnostic workflow has been updated to use the new `sb_secret_...` key through the `apikey` header, or legacy `service_role` JWT through its legacy auth headers; it checks only HTTP status and prints no key or user data.
+- After the secret is added, rerun the read-only Auth Admin check. If accepted, use server-side Admin invitation emails for OWNER/ADMIN/MEMBER, then write role mappings only for the returned Auth UUIDs and verify them. Invited users must accept their emails and set their own passwords; do not create or share passwords in chat.
+- Supabase Management API HTTP 403 remains; direct Session Pooler SQL works and has already applied the reviewed migrations. Management API access is not required for the next Auth Admin step if the project secret API key is supplied.
+
+### Approval workflow cleanup
+- Consumed one-time approval marker and removed the superseded standalone apply workflow after successful run.
+- The primary migration workflow is now named `New Supabase Migration Preview and Approved Apply`; its apply job is gated by the exact approval phrase in the triggering commit message and the marker file, and by successful dry-run/disposable validation.
+- No further Production migrations should be applied without a fresh separate owner approval.
