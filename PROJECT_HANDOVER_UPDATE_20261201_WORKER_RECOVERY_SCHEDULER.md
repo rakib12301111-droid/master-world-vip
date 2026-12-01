@@ -4,6 +4,13 @@ Branch: `fix/staging-worker-recovery-scheduler-20261201`
 Base: `clean-rebuild-master-world-vip`
 Base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
 
+## Staging project identity — পূর্বের Dashboard evidence অনুযায়ী নিশ্চিত
+
+- আসল Staging project: `awatzrapqrteybgspqlq`, Dashboard project name `MASTER-WORLD-VIP-STAGING`।
+- `arjgfuerunsxkonfkord` হলো নতুন Rebuild DB/work target; পূর্বের নথিতে একে Staging হিসেবে নিশ্চিত করা হয়নি।
+- তাই deploy guard, scheduler URL allowlist এবং বাংলা setup guide-এ target `awatzrapqrteybgspqlq` করা হয়েছে।
+- Supabase connector project listing এই সেশনে খালি ফল দিয়েছে; বর্তমান Dashboard status/secret উপস্থিতি সরাসরি পুনরায় যাচাই করা যায়নি। পূর্বের Dashboard evidence-ই environment পরিচয়ের ভিত্তি।
+
 ## এই পরিবর্তনে বাস্তবে যা করা হয়েছে
 
 1. `supabase/functions/worker-recover-expired/index.ts`
@@ -19,11 +26,19 @@ Base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
 
 3. নতুন workflow:
    - `.github/workflows/deploy-worker-recovery-staging.yml`: manual-only, exact confirmation string, fixed project-ref guard; শুধু Recovery Edge Function deploy করবে; SQL migration চালাবে না।
-   - `.github/workflows/staging-worker-recovery-scheduler.yml`: প্রতি ৫ মিনিটে bounded recovery call, overlapping run নিষিদ্ধ, URL/secret validation এবং JSON response check।
+   - `.github/workflows/staging-worker-recovery-scheduler.yml`: প্রতি ৫ মিনিটে bounded recovery call, overlapping run নিষিদ্ধ, exact Staging URL/secret validation, public anon key-এর `apikey` header এবং JSON response check।
    - GitHub scheduled workflow কার্যকর হতে হলে workflow-টি repository default branch-এ merge/enable থাকতে হবে; feature branch-এ থাকা অবস্থায় schedule শুরু হবে না।
 
 4. বাংলা setup guide:
    - `docs/STAGING_WORKER_RECOVERY_DEPLOY_AND_SCHEDULER_BN.md`
+
+## সর্বশেষ Validation
+
+- Worker Edge Function Static Type Check: **PASS** — Run #46629633701: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46629633701
+- Auth Security Source Checks + disposable PostgreSQL Auth/RLS/Auto Work entitlement tests: **PASS** — Run #46629894131: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46629894131
+- Supabase CLI Config Validation: **PASS** — Run #46629894095: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46629894095
+- আগের disposable PostgreSQL Worker Retry/Expired Lease Recovery: **PASS** — https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46626670831
+- উপরের PASS-গুলো আগের code revision-এর validation। Staging target পরিবর্তন ও scheduler header সংশোধনের পর নতুন PR checks এখনও সম্পন্ন হয়নি।
 
 ## Validation
 
@@ -39,6 +54,13 @@ Base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
 - Supabase Edge Function secret: `WORKER_RECOVERY_SCHEDULER_SECRET` — GitHub-এর scheduler secret-এর সঙ্গে একই random value।
 - Project ref/URL সত্যিই Staging, Production নয়—Dashboard-এ যাচাই করতে হবে। Workflow fixed ref guard ব্যবহার করে; mismatch হলে deploy/scheduler বন্ধ থাকবে।
 - Staging database-এ reviewed worker migration এবং `mwvip_private.recover_expired_worker_jobs` RPC আগে থেকেই থাকতে হবে। এই workflow কোনো migration apply করে না।
+
+## বর্তমান বাস্তব বাধা
+
+- Deployment workflow-টি PR branch-এ আছে; GitHub Actions dispatch connector এখানে উপলভ্য নয়, তাই manual workflow চালানো যায়নি।
+- Five GitHub secrets এবং matching Supabase Edge Function secret-এর উপস্থিতি যাচাই করা যায়নি; কোনো secret value পড়া/পরিবর্তন করা হয়নি।
+- Scheduler-এর cron schedule default branch-এ merge না হওয়া পর্যন্ত সক্রিয় হবে না। PR merge করা হয়নি।
+- Staging DB-তে recovery RPC/migration-এর live presence যাচাই করা হয়নি; কোনো migration apply করা হয়নি।
 
 ## এখনো অসম্পন্ন / বাহ্যিক blocker
 
@@ -66,9 +88,9 @@ Base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
 
 ## পরবর্তী নির্দিষ্ট পদক্ষেপ
 
-1. Run #46629633701-এর final result পরীক্ষা; FAIL হলে exact compiler error সংশোধন।
-2. Supabase Dashboard-এ target project Staging কি না যাচাই এবং required secrets configure করা।
-3. Manual Staging deploy; তারপর scheduler workflow manual run করে HTTP 200 + `success=true, trigger=scheduler` প্রমাণ সংগ্রহ।
+1. নতুন branch commit-এর PR checks PASS নিশ্চিত করা।
+2. `MASTER-WORLD-VIP-STAGING` Dashboard-এ `awatzrapqrteybgspqlq` এবং required secrets/RPC যাচাই।
+3. GitHub Actions-এর **Deploy Worker Recovery API to Staging** manual workflow চালিয়ে HTTP/deploy result যাচাই; তারপর Scheduler manual run করে HTTP 200 + `success=true, trigger=scheduler` প্রমাণ সংগ্রহ।
 4. Workflow default branch-এ enable হওয়ার পর consecutive five-minute runs, retry, exhausted lease, heartbeat এবং duplicate lease safety পর্যবেক্ষণ।
 5. SMTP provider + sender verification শেষে শুধু missing MEMBER invitation একবার পাঠানো।
 6. তিনটি Role-এর live login/permission test।
