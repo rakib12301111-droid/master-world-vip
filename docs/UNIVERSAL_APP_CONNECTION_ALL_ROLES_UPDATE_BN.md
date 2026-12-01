@@ -22,3 +22,12 @@ Branch: clean-rebuild-master-world-vip
 
 ## Next
 Implement server-side connector registry + RLS, OAuth broker, encrypted credential vault, per-role authorization, audit/revocation, and provider adapters. Test all three roles including cross-role denial before enabling Connect.
+
+
+## ADMIN special AI assistant policy (2026-12-01)
+- ADMIN may submit advice, natural-language instructions and task requests to the MASTER WORLD VIP AI assistant.
+- The assistant should analyze requests, propose a safe plan, and execute supported tasks only through apps/providers and scopes explicitly assigned by OWNER.
+- ADMIN can monitor task status, outputs, errors and audit history for their assigned scope.
+- ADMIN cannot grant itself permissions, access OWNER credentials, override OWNER policy, or use another role’s connections.
+- Separate explicit approval is required before payments, payouts, wallet credits, destructive data changes, production migrations/deployments, or other high-impact actions.
+- This commit records the product policy and UI scaffold only. The AI task runner, backend authorization, provider adapters, audit pipeline and end-to-end tests are still pending; no AI task execution is live.
