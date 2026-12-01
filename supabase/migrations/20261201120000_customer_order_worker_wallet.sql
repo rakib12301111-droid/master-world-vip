@@ -174,6 +174,9 @@ begin
   if source_order.status <> 'settled' or source_order.payment_status <> 'settled' then
     raise exception 'Admin profit can be posted only after customer payment and order settlement';
   end if;
+  if source_order.customer_amount is null or source_order.currency is null or source_order.work_class is null then
+    raise exception 'Admin profit cannot be posted for an order without an approved quote';
+  end if;
   if new.currency <> source_order.currency or new.work_class <> source_order.work_class then
     raise exception 'Profit currency/work class must match the source order';
   end if;
