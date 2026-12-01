@@ -1,7 +1,7 @@
 # Worker Recovery API — Staging deploy and scheduled recovery
 
 Date: 1 December 2026
-Target project ref: `arjgfuerunsxkonfkord` (fixed Staging target for this branch)
+Target project ref: `awatzrapqrteybgspqlq` (Staging target identified from prior Dashboard evidence)
 
 ## What changed in source
 
@@ -17,8 +17,8 @@ Target project ref: `arjgfuerunsxkonfkord` (fixed Staging target for this branch
 Add these GitHub Actions repository/environment secrets (never put values in source or chat):
 
 1. `SUPABASE_ACCESS_TOKEN` — Supabase personal access token for CLI deployment.
-2. `STAGING_PROJECT_REF` — must be exactly `arjgfuerunsxkonfkord`; the workflow rejects any other ref.
-3. `STAGING_SUPABASE_URL` — must be exactly `https://arjgfuerunsxkonfkord.supabase.co`.
+2. `STAGING_PROJECT_REF` — must be exactly `awatzrapqrteybgspqlq`; the workflow rejects any other ref.
+3. `STAGING_SUPABASE_URL` — must be exactly `https://awatzrapqrteybgspqlq.supabase.co`.
 4. `STAGING_WORKER_RECOVERY_SCHEDULER_SECRET` — random secret with at least 32 characters.
 5. `STAGING_SUPABASE_ANON_KEY` — Staging project's public anon/publishable API key, used only as the API gateway `apikey` header; never use a service-role/secret key here.
 
@@ -36,7 +36,7 @@ Also set `WORKER_RECOVERY_SCHEDULER_SECRET` in the target Staging project's Edge
 ## Not claimed complete
 
 - No deployment was performed by this source change.
-- No GitHub/Supabase secrets were created or changed.
+- No GitHub/Supabase secrets were created or changed. Supabase connector project listing is currently returning an empty project list, so live Dashboard state could not be re-read in this session.
 - No live Staging API response or recurring scheduler run has yet been observed.
 - No Production migration, Production function, live payment, or payout was changed.
 - The Staging database migration must already be present; if not, stop and run the separate reviewed Staging-only migration process before enabling the scheduler.
