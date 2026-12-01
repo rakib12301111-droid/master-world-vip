@@ -175,11 +175,11 @@ begin
     null;
   end;
 end;
-$$;
+$test$;
 
 
 -- Commission posting must wait for a settled order and match the order's currency/class.
-do $
+do $test2$
 begin
   begin
     insert into public.admin_profit_ledger(
@@ -199,7 +199,7 @@ begin
     end if;
   end;
 end;
-$test$;
+$test2$;
 
 insert into public.customer_orders(
   id, order_code, work_type, work_class, description, currency,
