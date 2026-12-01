@@ -60,3 +60,16 @@ test("rejects unsupported HMAC algorithm", async () => {
   const claims = b64({ iss: `${supabaseUrl}/auth/v1`, aud: "authenticated", exp: now / 1000 + 300, sub: subject, role: "authenticated" });
   await assert.rejects(() => verifySupabaseAccessToken(`${header}.${claims}.ZmFrZQ`, { supabaseUrl, expectedProjectRef: projectRef, fetchImpl, now }), /algorithm/);
 });
+
+test("accepts an ES256 token and converts the JOSE raw signature correctly", async () => {
+  clearJwksCacheForTests();
+  const { publicKey: ecPublic, privateKey: ecPrivate } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const ecJwk = { ...ecPublic.export({ format: "jwk" }), kid: "staging-es256-key", alg: "ES256", use: "sig" };
+  const header = b64({ alg: "ES256", kid: "staging-es256-key", typ: "JWT" });
+  const claims = b64({ iss: `${supabaseUrl}/auth/v1`, aud: "authenticated", exp: now / 1000 + 300, iat: now / 1000, sub: subject, role: "authenticated" });
+  const input = `${header}.${claims}`;
+  const signature = sign("sha256", Buffer.from(input), { key: ecPrivate, dsaEncoding: "ieee-p1363" }).toString("base64url");
+  const fetchEc = async () => ({ ok: true, json: async () => ({ keys: [ecJwk] }) });
+  const result = await verifySupabaseAccessToken(`${input}.${signature}`, { supabaseUrl, expectedProjectRef: projectRef, fetchImpl: fetchEc, now });
+  assert.equal(result.subject, subject);
+});
