@@ -137,3 +137,29 @@ Fresh read-only checks:
 Implementation remains gated on verified Staging JWT/JWKS issuer and audience configuration, three distinct Staging test identities, least-privilege role split, subject-bound RLS policies, and provider sandbox credentials. Do not deploy an unauthenticated worker endpoint or grant broad table/function privileges as a shortcut. Do not create Railway resources or incur hosting charges without a separate cost approval.
 
 **Current status remains:** JWT verification NOT VERIFIED; Wallet RLS/credit/debit/payout NOT RUN; Neon Function NOT DEPLOYED; Worker Scheduler NOT RUN; Payment Provider Sandbox NOT CONNECTED; Production changes NONE.
+
+
+## 10. Implementation and Staging verification update (1 December 2026)
+
+### Supabase JWT verifier code
+- Added `runtime/neon-functions/supabase-jwt.mjs` with an explicit Staging project-ref pin, HTTPS project URL validation, JWKS-based asymmetric signature verification (RS256/ES256), issuer/audience/expiry/not-before/issued-at checks, UUID subject validation and `authenticated` role check. HMAC/unsigned tokens and Production ref are rejected.
+- Added unit tests and workflow `.github/workflows/neon-staging-jwt-tests.yml`.
+- GitHub Actions Run #46662486185 (push) and #46662479622 (PR #49) both completed SUCCESS; the Node 24 JWT unit-test step passed in both.
+- No live Staging JWT was issued or verified; this is code/unit-test evidence, not proof of the connected Auth configuration or deployed API.
+
+### Rollback-only Neon Staging Wallet exercise
+- On `bold-leaf-39432729` / `br-flat-sky-bi0vszbb` / `master_world_vip`, executed a PL/pgSQL subtransaction test for member credit, duplicate idempotency, payout hold, overdraft rejection, rejected payout and hold release. The test deliberately raised/caught a sentinel exception to roll back all fixture writes; the statement succeeded, meaning no assertion failed.
+- Follow-up counts: wallet ledger 0, payout requests 0, payment events 0, worker jobs 0. No test balance or payout was retained.
+- This is limited database-function testing; it does not prove Auth/RLS enforcement, a live API or provider-side settlement.
+
+### Worker recovery logic
+- Empty-queue `recover_expired_worker_jobs(1)` check returned zero recovered and zero exhausted jobs; invalid batch size 0 was rejected by the database guard.
+- No worker jobs were created or changed. Neon Function list remains empty; no scheduler/recurring execution is active.
+
+### Remaining blockers (explicit)
+- All 13 public application tables still have RLS disabled. This is intentionally not changed because current privileged functions trust caller-supplied member/actor UUIDs and a secure authenticated subject bridge is not yet deployed. Enabling RLS without a verified subject context would either break legitimate access or invite overly broad policies.
+- `mwvip_api_ro` remains fail-closed read-only; `mwvip_app` remains privileged. No separate Migration Owner plus narrow writable Runtime Role is ready. Do not grant broad `read_write` schema access as a shortcut.
+- Staging Auth secrets and three real test logins were not verified; live JWT/JWKS validation is pending.
+- Provider sandbox merchant credentials and provider-specific signature/reconciliation evidence are absent. No real or sandbox payment/payout was attempted.
+
+**Updated status:** JWT verifier implementation/unit CI PASS; rollback-only Wallet function tests PASS; worker recovery guard PASS; RLS/live Wallet API NOT READY; Neon Worker API/Scheduler NOT DEPLOYED; Payment Sandbox NOT CONNECTED; Production unchanged.
