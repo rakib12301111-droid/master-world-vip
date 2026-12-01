@@ -4,6 +4,7 @@ const config = window.MWVIP_SUPABASE_CONFIG ?? {};
 const status = document.querySelector("[data-dashboard-status]");
 const signOutButton = document.querySelector("[data-sign-out]");
 const roleLabel = document.querySelector("[data-role-label]");
+const backDashboard = document.querySelector("[data-back-dashboard]");
 
 function show(message) {
   if (status) status.textContent = message;
@@ -31,6 +32,7 @@ async function protectIntegrationCenter() {
   }
 
   if (roleLabel) roleLabel.textContent = gate.role;
+  if (backDashboard) backDashboard.href = `../${gate.role.toLowerCase()}/dashboard.html`;
   const owner = document.querySelector("[data-owner-only]");
   const admin = document.querySelector("[data-admin-or-owner]");
   const member = document.querySelector("[data-member-or-above]");
