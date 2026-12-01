@@ -48,6 +48,7 @@
 <button data-page="admin">⚙ Admin & Security</button>
 <button data-page="privacy">♢ Privacy & GDPR</button>
 <button data-page="globalInternet">🛰️ Global Internet</button>
+<button data-page="wifi">📶 MW Smart Wi-Fi</button>
 <button data-page="updates">⟳ Update Center</button>
 <button data-page="progress">☷ কাজের অগ্রগতি</button>
 </nav></aside>
@@ -691,6 +692,27 @@
 </article>
 </section>
 
+
+<section class="page" id="wifi">
+<article class="card">
+<h2>📶 MW UNIVERSAL WI-FI</h2>
+<p class="muted">MASTER WORLD VIP Android অ্যাপের ভেতরে আশেপাশের Wi-Fi শনাক্ত, সিগন্যাল দেখা, অনুমতিপ্রাপ্ত নেটওয়ার্ক Android-এর Auto-Join তালিকায় যোগ এবং শুধু এই অ্যাপের জন্য Wi-Fi সংযোগ ব্যবহার করার ব্যবস্থা।</p>
+<div class="grid">
+<div class="card"><div class="label">Wi-Fi Scan</div><div class="stat">SSID + Signal</div><div class="muted small">নেটওয়ার্কের নাম ও সিগন্যাল শক্তি</div></div>
+<div class="card"><div class="label">Speed Test</div><div class="stat">1 MB</div><div class="muted small">ব্যবহারকারীর চাপলে বর্তমান Wi-Fi download test</div></div>
+<div class="card"><div class="label">Password</div><div class="stat">Hidden</div><div class="muted small">অ্যাপে দেখানো বা recovery করা যাবে না</div></div>
+<div class="card"><div class="label">Network Scope</div><div class="stat">App-only</div><div class="muted small">Android process binding; অন্য অ্যাপের network বদলানোর লক্ষ্য নয়</div></div>
+</div>
+<div class="section item">
+<h3>Android Smart Wi-Fi Control</h3>
+<p class="small muted">Native Android APK-তে এই সুবিধা ব্যবহার করুন। PWA/Chrome সংস্করণ Android-এর Wi-Fi scan বা network binding API পায় না।</p>
+<div class="actions"><button class="btn" id="mwOpenNativeWifi" type="button">Open MW Smart Wi-Fi</button></div>
+<div class="notice" id="mwWifiNativeStatus" role="status">Android APK প্রয়োজন। প্রথমবার Wi-Fi scan permission এবং Android-এর Wi-Fi suggestion approval লাগতে পারে।</div>
+</div>
+<div class="notice">শুধু নিজের বা ব্যবহারের অনুমতি থাকা Wi-Fi যোগ করুন। অ্যাপ পাসওয়ার্ড বের করবে না, দেখাবে না বা recovery করবে না। Android অপারেটিং সিস্টেম নেটওয়ার্ক নির্বাচন করে; তাই অ্যাপ 100% সংযোগ বা সর্বোচ্চ স্পিডের নিশ্চয়তা দিতে পারে না। Captive portal, দুর্বল signal, router restriction এবং Android scan throttling-এর কারণে সংযোগ ব্যর্থ হতে পারে।</div>
+</article>
+</section>
+
 <section class="page" id="updates">
 <article class="card">
 <h2>⟳ Update Center & One-Click Update</h2>
@@ -903,7 +925,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const pages=[...document.querySelectorAll('.page')];
-const titles={setup:'One-Click Setup',settings:'Workspace Settings',overview:'MASTER WORLD VIP Dashboard',account:'Registration & Login',members:'Member Hub',workEarn:'Work & Earn — কাজ ও আয়',ai:'AI Center',facebook:'Facebook Center',growth:'Global Growth',businessVision:'Global Business Vision',admin:'Admin & Security',privacy:'Privacy & GDPR',globalInternet:'MW VIP FREE GLOBAL INTERNET',updates:'Update Center',progress:'কাজের অগ্রগতি / Project Progress',fbService:'Facebook Setup Service',inbox:'Unified Inbox',verification:'Member Verification & Helpdesk',global:'Global News & Offline',emergency:'Emergency Offline Center',games:'Games Center',location:'Live Number Location Map',publicProfile:'Public Member Profile'};
+const titles={setup:'One-Click Setup',settings:'Workspace Settings',overview:'MASTER WORLD VIP Dashboard',account:'Registration & Login',members:'Member Hub',workEarn:'Work & Earn — কাজ ও আয়',ai:'AI Center',facebook:'Facebook Center',growth:'Global Growth',businessVision:'Global Business Vision',admin:'Admin & Security',privacy:'Privacy & GDPR',globalInternet:'MW VIP FREE GLOBAL INTERNET',wifi:'MW Universal Wi-Fi',updates:'Update Center',progress:'কাজের অগ্রগতি / Project Progress',fbService:'Facebook Setup Service',inbox:'Unified Inbox',verification:'Member Verification & Helpdesk',global:'Global News & Offline',emergency:'Emergency Offline Center',games:'Games Center',location:'Live Number Location Map',publicProfile:'Public Member Profile'};
 function showPage(id){pages.forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('pageTitle').textContent=titles[id]||titles.overview;if(id==='community'&&typeof loadFriendRequests==='function'&&client&&currentUser){loadFriendRequests();loadCommunityGroups();loadCommunityNotifications();loadMemberBroadcastInbox();}if(id==='workEarn'&&typeof loadWorkPosts==='function'){loadWorkPosts();if(currentUser){loadMyWorkPosts();loadMyWorkApplications();}}if(id==='settings')syncWorkspaceSettingsUI();if(id==='account'){try{localStorage.setItem('mwvip_supabase_wizard_opened_at',new Date().toISOString());syncSupabaseWizardProgress();}catch(_e){}}window.scrollTo({top:0,behavior:'smooth'});if(id==='growth'&&typeof loadReferralDashboard==='function')loadReferralDashboard();if(id==='inbox'&&typeof loadInbox==='function')loadInbox();if(id==='verification'&&typeof loadVerificationRequests==='function')loadVerificationRequests();if(id==='admin'&&typeof refreshAdminAccess==='function')refreshAdminAccess();if(id==='fbService'&&typeof loadFbOrders==='function'){loadFbOrders();loadFbFeedback();}}
 
 function updateBusinessVisionCalculator(){
@@ -922,6 +944,14 @@ function updateBusinessVisionCalculator(){
 ['visionCurrency','visionCommission'].forEach(id=>$(id)?.addEventListener('change',updateBusinessVisionCalculator));
 updateBusinessVisionCalculator();
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+$('mwOpenNativeWifi')?.addEventListener('click',()=>{
+ if(window.MWNativeWifi && typeof window.MWNativeWifi.openWifiManager==='function'){
+  $('mwWifiNativeStatus').textContent='Native Wi-Fi control খোলা হচ্ছে…';
+  window.MWNativeWifi.openWifiManager();
+ }else{
+  $('mwWifiNativeStatus').textContent='এই সুবিধার জন্য MASTER WORLD VIP Android APK ইনস্টল করে খুলুন। Browser/PWA থেকে Android Wi-Fi scan বা app-only binding করা যায় না।';
+ }
+});
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.go)));
 function readSupabaseWizardProgress(){try{return JSON.parse(localStorage.getItem('mwvip_supabase_wizard_progress')||'{}')}catch(_e){return {};}}
 function syncSupabaseWizardProgress(){
