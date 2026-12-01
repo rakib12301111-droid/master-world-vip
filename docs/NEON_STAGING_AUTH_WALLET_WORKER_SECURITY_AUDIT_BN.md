@@ -163,3 +163,12 @@ Implementation remains gated on verified Staging JWT/JWKS issuer and audience co
 - Provider sandbox merchant credentials and provider-specific signature/reconciliation evidence are absent. No real or sandbox payment/payout was attempted.
 
 **Updated status:** JWT verifier implementation/unit CI PASS; rollback-only Wallet function tests PASS; worker recovery guard PASS; RLS/live Wallet API NOT READY; Neon Worker API/Scheduler NOT DEPLOYED; Payment Sandbox NOT CONNECTED; Production unchanged.
+
+
+## 11. Staging Auth preflight outcome and CI blocker (1 December 2026)
+
+- Updated `.github/workflows/staging-auth-preflight-only.yml` so the read-only Staging preflight can run on this hardening branch.
+- Run `46662812416` FAILED at the initial input validation. Log shows these required GitHub Actions values are empty/missing: `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD`. It stopped at missing BASE_URL; the password-grant login step was skipped, so no Staging login request was made.
+- Do not send these secrets in chat. They must be entered directly in GitHub repository Settings → Secrets and variables → Actions, scoped to Staging only. Never substitute Production secrets.
+- Latest PR check: JWT verifier unit test SUCCESS (run `46662825822`). Separate static migration-safety check FAILED in `scripts/verify-community-live-readiness.py` on two assertions: production workflow does not cover every SQL migration exactly once; all latest database migrations are not present. These are migration inventory/workflow consistency failures, not JWT unit-test failures; investigate before merge.
+- PR #49 remains open and unmerged. No Production change, live Wallet transaction, Worker deployment, or provider payment was performed.
