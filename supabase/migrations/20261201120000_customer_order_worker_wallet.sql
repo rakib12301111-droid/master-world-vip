@@ -515,3 +515,91 @@ comment on table public.wallet_ledger is 'Append-only member wallet/refund ledge
 comment on table public.admin_profit_ledger is 'Append-only Admin commission ledger, posted only after real settled customer income.';
 comment on table public.refund_reserve_ledger is 'Append-only refund reserve liability ledger; separate from Admin profit.';
 comment on function mwvip_private.claim_next_worker_job(uuid, integer) is 'Atomic skip-locked claim restricted to a mapped MEMBER assigned to a funded order; service_role only.';
+
+
+-- Recover expired worker leases in bounded batches.
+-- Intended for a trusted scheduler; the function is service_role-only.
+create or replace function mwvip_private.recover_expired_worker_jobs(
+  p_batch_size integer default 100
+)
+returns table (
+  recovered_retry integer,
+  exhausted_failed integer
+)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, mwvip_private
+as $recover$
+declare
+  expired_job record;
+  retry_count integer := 0;
+  failed_count integer := 0;
+begin
+  if p_batch_size < 1 or p_batch_size > 500 then
+    raise exception 'Batch size must be between 1 and 500';
+  end if;
+
+  for expired_job in
+    select j.id, j.order_id, j.assigned_member_id, j.attempt_count, j.max_attempts
+      from public.worker_jobs j
+     where j.status = 'running'
+       and j.lease_expires_at is not null
+       and j.lease_expires_at <= now()
+     order by j.lease_expires_at, j.created_at
+     for update of j skip locked
+     limit p_batch_size
+  loop
+    if expired_job.attempt_count < expired_job.max_attempts then
+      update public.worker_jobs
+         set status = 'retry',
+             lease_expires_at = null,
+             available_at = now() + interval '1 minute',
+             last_error_code = coalesce(last_error_code, 'LEASE_EXPIRED'),
+             updated_at = now()
+       where id = expired_job.id;
+
+      update public.customer_orders
+         set status = 'queued', updated_at = now()
+       where id = expired_job.order_id
+         and payment_status in ('verified','settled')
+         and status in ('funded','queued','assigned','in_progress');
+
+      retry_count := retry_count + 1;
+      insert into public.business_audit_events(
+        actor_user_id, actor_kind, entity_type, entity_id, action, after_state
+      ) values (
+        null, 'SYSTEM', 'worker_job', expired_job.id, 'job_lease_expired_retry',
+        jsonb_build_object('attempt_count', expired_job.attempt_count, 'max_attempts', expired_job.max_attempts)
+      );
+    else
+      update public.worker_jobs
+         set status = 'failed',
+             lease_expires_at = null,
+             last_error_code = coalesce(last_error_code, 'LEASE_EXPIRED_MAX_ATTEMPTS'),
+             updated_at = now()
+       where id = expired_job.id;
+
+      update public.customer_orders
+         set status = 'disputed', updated_at = now()
+       where id = expired_job.order_id;
+
+      failed_count := failed_count + 1;
+      insert into public.business_audit_events(
+        actor_user_id, actor_kind, entity_type, entity_id, action, after_state
+      ) values (
+        null, 'SYSTEM', 'worker_job', expired_job.id, 'job_lease_expired_exhausted',
+        jsonb_build_object('attempt_count', expired_job.attempt_count, 'max_attempts', expired_job.max_attempts)
+      );
+    end if;
+  end loop;
+
+  return query select retry_count, failed_count;
+end;
+$recover$;
+
+revoke all on function mwvip_private.recover_expired_worker_jobs(integer) from public, anon, authenticated;
+grant execute on function mwvip_private.recover_expired_worker_jobs(integer) to service_role;
+
+comment on function mwvip_private.recover_expired_worker_jobs(integer) is
+  'Bounded service_role-only recovery of expired leases; retry eligible jobs or mark exhausted jobs failed/disputed. Requires a trusted scheduler.';
+
