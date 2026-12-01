@@ -130,14 +130,20 @@ create table if not exists public.admin_profit_ledger (
   owner_user_id uuid references auth.users(id) on delete restrict,
   source_order_id uuid not null references public.customer_orders(id) on delete restrict,
   currency text not null check (currency in ('BDT','USD')),
+  work_class text not null check (work_class in ('STANDARD_BDT','HIGH_VOLUME_USD')),
   settled_income numeric(20,4) not null check (settled_income > 0),
-  commission_rate numeric(6,5) not null check (commission_rate in (0.20,0.35)),
+  commission_rate numeric(6,5) not null,
+
   commission_amount numeric(20,4) not null check (commission_amount > 0),
   idempotency_key text not null unique,
   settled_at timestamptz not null,
   created_at timestamptz not null default now(),
   unique(source_order_id, currency),
-  check (commission_amount <= settled_income)
+  check (commission_amount <= settled_income),
+  check (
+    (work_class = 'STANDARD_BDT' and currency = 'BDT' and commission_rate = 0.20)
+    or (work_class = 'HIGH_VOLUME_USD' and currency = 'USD' and commission_rate = 0.35)
+  )
 );
 
 create table if not exists public.refund_reserve_ledger (
