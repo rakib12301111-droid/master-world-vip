@@ -54,3 +54,6 @@ The Android APK includes a native Smart Wi-Fi screen opened from the MASTER WORL
 - A user-triggered 1 MB Cloudflare download test measures the currently bound Wi-Fi download throughput.
 
 Limitations: Android throttles scans; scan results require runtime permission and Location Services on supported devices. Android chooses among suggestions and the app cannot guarantee the fastest AP or 100% connection. Captive portals, unsupported enterprise/WEP networks, OEM behavior and user/system policy may prevent connection. The web/PWA build cannot use the native Wi-Fi APIs. Physical-device testing is required before calling this feature production-ready.
+
+
+Important isolation note: process binding directs MASTER WORLD VIP's own requests to the selected validated Wi-Fi while the Wi-Fi screen is active. Android may still expose its system-default Wi-Fi network to other apps. A normal app cannot make an Internet-capable Wi-Fi network exclusive to itself; that would require managed-device/device-owner controls or a separately approved managed environment.
