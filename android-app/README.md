@@ -40,3 +40,17 @@ A separate manual workflow `.github/workflows/android-release.yml` can build a s
 - `ANDROID_KEY_PASSWORD`
 
 Then run Actions → **Build signed MASTER WORLD VIP Android release**, select `yes` only after confirming the signing key is the long-term project key, and download the verified artifact. Keep an offline backup of the keystore and passwords; losing them may prevent future updates signed with the same app identity. A successful signed APK build is not a Play Store publication or a physical-device acceptance test.
+
+
+## MW Universal Wi-Fi (native Android module)
+
+The Android APK includes a native Smart Wi-Fi screen opened from the MASTER WORLD VIP workspace through a restricted JavaScript bridge.
+
+- Scans visible SSIDs and displays signal level (RSSI).
+- Lets a user add only a network they confirm they are authorized to use to Android's Wi-Fi Suggestion API.
+- Password input is masked and passed to Android; the app does not provide password display or recovery.
+- Android controls auto-join and may request one-time approval for the app's network suggestions.
+- The app process binds to a validated Wi-Fi default network while the native Wi-Fi screen is open; other apps are not intentionally rebound.
+- A user-triggered 1 MB Cloudflare download test measures the currently bound Wi-Fi download throughput.
+
+Limitations: Android throttles scans; scan results require runtime permission and Location Services on supported devices. Android chooses among suggestions and the app cannot guarantee the fastest AP or 100% connection. Captive portals, unsupported enterprise/WEP networks, OEM behavior and user/system policy may prevent connection. The web/PWA build cannot use the native Wi-Fi APIs. Physical-device testing is required before calling this feature production-ready.
