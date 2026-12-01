@@ -178,3 +178,14 @@ Implementation remains gated on verified Staging JWT/JWKS issuer and audience co
 - Added a P-256 ES256 signature test covering JOSE raw-signature to DER conversion.
 - GitHub Actions Run `46663041763`: Node.js 24 JWT verifier test step SUCCESS.
 - Live Supabase Staging JWT/JWKS verification remains blocked by missing Staging-only GitHub secrets listed in section 11.
+
+
+## 13. Failed CI repair and payment provider onboarding (1 December 2026)
+
+- Root cause: verify-community-live-readiness.py parsed the migration workflow using a delimiter that did not match actual formatting, and hard-coded migration filenames were stale.
+- Updated parser to extract the inline migration list to the test -f guard and aligned required migrations with current repository files.
+- GitHub Actions Run 46663351370: SUCCESS; static-migration-safety job completed with no failed steps.
+- JWT verifier unit-test run 46663351469: SUCCESS.
+- Added docs/PAYMENT_PROVIDER_SANDBOX_ONBOARDING_BN.md with official onboarding links and secure integration requirements. Recommended order: SSLCOMMERZ Sandbox, bKash Merchant/Online Business, then Nagad Merchant onboarding.
+- No Merchant account or permission was created/approved; no credentials or sandbox transactions exist yet. Payment sandbox remains NOT CONNECTED.
+- PR #49 remains Open/Unmerged. Production unchanged.
