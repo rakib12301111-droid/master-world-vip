@@ -3319,3 +3319,13 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - TinyFish Wallet top-up করা হয়নি; বিনামূল্যের বিকল্পই বজায় থাকবে। Supabase project/database settings-এ এই যাচাইয়ের কারণে কোনো পরিবর্তন করা হয়নি।
 - **বর্তমান অবস্থা:** OWNER mapping PASS; ADMIN mapping PASS; MEMBER Auth + mapping PENDING (HTTP 429); Supabase Project URL/Publishable Key Dashboard verification PENDING; password sign-in ও role-gate live end-to-end tests PENDING।
 - পরবর্তী নিরাপদ ধাপ: Supabase Dashboard-এ নতুন project নির্বাচন করে Project URL ও Publishable Key-এর type যাচাই (Secret API key আড়াল/অপ্রকাশিত রাখতে হবে); MEMBER invitation কেবল email rate-limit reset বা Custom SMTP ready হলে retry; তারপর mapping ও live role checks পুনরায় যাচাই। Login release flag disabled থাকবে যতক্ষণ না role-gate deploy ও positive/negative sign-in tests PASS করে।
+
+
+## ১ ডিসেম্বর ২০২৬ — MEMBER HTTP 429-এর প্রকৃত ধাপ ও নিরাপদ সমাধান
+
+- Run `46603563253`-এর decoded job log আরও নির্দিষ্টভাবে পরীক্ষা করা হয়েছে। OWNER ও ADMIN account খুঁজে পাওয়ার পর MEMBER-এর জন্য `findUser(email)` চালানোর সময় `GET /auth/v1/admin/users?page=1&per_page=1000` অনুরোধে HTTP 429 এসেছে। তাই এই run-এ MEMBER invite POST request পর্যন্ত পৌঁছায়নি।
+- **Root cause:** এই evidence অনুযায়ী তাৎক্ষণিক বাধাটি Supabase Auth Admin API user-list request rate limit। এটি MEMBER-এর email/password বা `user_roles` constraint ভুল প্রমাণ করে না। Custom SMTP সাধারণত outgoing email delivery/SMTP quota সমস্যায় সহায়ক; কিন্তু এই নির্দিষ্ট GET Admin API 429-এর নিশ্চিত সমাধান নয়।
+- **প্রথম নিরাপদ সমাধান:** একই user-list endpoint-এ বারবার request না পাঠিয়ে কিছু সময় বিরতি দিয়ে একবার পুনরায় চেষ্টা করা। Retry-এর আগে workflow-এ MEMBER-only path করা হবে, যাতে OWNER/ADMIN আবার query/invite না হয়।
+- **আরও ভালো workflow পরিবর্তন:** Auth Admin API দিয়ে পুরো user-list paginate করার বদলে Session Pooler-এর মাধ্যমে read-only `auth.users` query করে MEMBER-এর নির্দিষ্ট email-এর existing UUID আছে কি না যাচাই করা। UUID পাওয়া গেলে শুধু exact MEMBER mapping insert/upsert করা; UUID না থাকলে তখনই একবার Admin invite endpoint ব্যবহার করা। Auth API invite-ও 429 দিলে থামবে, loop/retry storm করবে না। `auth.users` read access ব্যবহার করতে হবে শুধু server-side protected GitHub Actions secret দিয়ে; UUID/email log-এ প্রকাশ নয়।
+- MEMBER UUID না থাকলে database-এ শুধু role row বানিয়ে Auth account তৈরি হয়েছে বলে দেখানো যাবে না। Auth account invitation/creation সফল হওয়ার পরই role mapping হবে।
+- এই মুহূর্তে কোনো নতুন invite retry, database write বা workflow dispatch করা হয়নি। OWNER/ADMIN mapping অপরিবর্তিত।
