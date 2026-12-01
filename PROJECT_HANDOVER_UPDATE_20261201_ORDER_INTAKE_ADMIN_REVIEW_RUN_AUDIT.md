@@ -106,3 +106,112 @@ The latest corrected tests are green; the historical failures remain visible in 
 4. Add transactional database RPCs for order creation/review + audit, payment webhook verification and atomic order funding; then test on disposable PostgreSQL.
 5. Deploy Edge Functions only after explicit deployment approval, secrets setup, and live Auth/permission checks.
 6. Keep Production Migration Apply and Login Release locked until their independent approval/test gates pass.
+
+
+---
+
+# Latest continuation update — Multi-provider payments & retry recovery
+
+Date: 2026-12-01
+Current branch head at this update: `a7dcaf6d50fdab3dbdc91259ddc8bee01b5f2602`
+
+## OWNER decision: support multiple payment methods
+
+OWNER requested multiple options together, not a single exclusive provider:
+- SSLCOMMERZ
+- bKash Merchant
+- Nagad Merchant
+- Trust Wallet / crypto wallet flow
+- Bank transfer with manual reconciliation
+- Future international gateways through the same adapter design, subject to merchant eligibility and sandbox verification.
+
+New documentation:
+- `docs/PAYMENT_PROVIDER_ROADMAP_BN.md`
+- All provider-specific credentials stay in Supabase Edge Function Secrets; none are stored in source or the provider catalog.
+- Trust Wallet is treated as a non-custodial wallet connection / on-chain payment route, not as a card/MFS gateway. Exact chain and token remain unselected. No seed phrase/private key will ever be requested.
+- Crypto payment evidence and conversion to BDT/USD require a separate chain-specific verification/reconciliation implementation; this is not yet built.
+
+## Multi-provider registry source
+
+Updated source migration:
+- `supabase/migrations/20261201120000_customer_order_worker_wallet.sql`
+- Added server-only `public.payment_method_catalog`.
+- Seeded SSLCOMMERZ, bKash Merchant, Nagad Merchant, Trust Wallet, and Bank Transfer.
+- No credentials are stored in the catalog.
+- All methods are disabled by default and the database constraint prevents enabling a method unless status is `production_approved`.
+- Browser roles cannot read/write this catalog; service_role only.
+- Disposable runtime test now checks all seeded methods remain disabled and catalog grants are correct.
+
+## Payment core source
+
+- Provider-neutral `mwvip_private.verify_and_record_payment(...)` records verified evidence and funds an approved order atomically.
+- Exact duplicate callback is idempotent.
+- Conflicting provider event/transaction evidence is rejected.
+- Exact approved amount and currency must match.
+- RPC is service_role-only.
+- This does NOT yet implement SSLCOMMERZ/bKash/Nagad-specific signature/query adapters, Trust Wallet on-chain confirmation, or live payment collection.
+
+## Worker recovery
+
+- Added bounded `mwvip_private.recover_expired_worker_jobs(integer)`, service_role-only.
+- Added OWNER/ADMIN-authenticated `supabase/functions/worker-recover-expired/index.ts`.
+- Retries expired leases with remaining attempts; moves exhausted jobs to failed/disputed with audit event.
+- This endpoint is manual recovery only. No recurring scheduler/24-7 worker service is configured.
+- Deno typecheck includes the new recovery endpoint.
+
+## Latest verified runs
+
+- Runtime security suite including retry/exhaustion, expired lease recovery, atomic payment funding/idempotency, quote matching, disabled multi-provider catalog and ledger guards: Run 46626670831 — SUCCESS.
+  https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46626670831
+- Deno typecheck including worker-recover-expired: Run 46626731481 — SUCCESS.
+  https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46626731481
+- Migration dry-run + Disposable PostgreSQL 17/RLS validation: Run 46626641158 — SUCCESS; Production Apply — SKIPPED.
+  https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46626641158
+- Read-only production readiness diagnostic: Run 46626641247 — SUCCESS.
+  https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46626641247
+- Auth security source checks: Run 46626671011 — SUCCESS.
+  https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46626671011
+
+## Re-audit of latest 100 visible workflow runs
+
+The latest 100 visible runs on this branch now show:
+- 82 SUCCESS
+- 17 FAILURE
+- 1 CANCELLED
+- 0 IN_PROGRESS
+
+All 17 failures were inspected at the failed-job/step level:
+- 4 were worker retry fixture assertions during iterative test development. The retry fixture was corrected; the complete current runtime suite now passes in Run 46626670831.
+- 1 was Supabase CLI setup failing to resolve the latest release because GitHub API rate limit was exceeded. The migration preview workflow was pinned to stable Supabase CLI v3; preview + disposable validation now pass in Run 46626641158.
+- The remaining 12 were earlier disposable SQL/test iterations: SQL delimiter/dollar-quote parsing, a PL/pgSQL syntax error, and profit guard/test expectation mismatches. Later corrected full runtime tests pass in Run 46626670831.
+- Historical failed run records are not deleted or relabelled. Current green runs are the evidence that the corrected source passes.
+- These 17 are the failures in the latest-100 view at this update; the GitHub repository may contain older workflow history beyond that window.
+
+Representative failures and corrected runs:
+- Retry fixture failures: 46625541254, 46625569731, 46625706429, 46625753464.
+- CLI API rate limit: 46625489715; corrected preview: 46626641158.
+- Profit guard assertion: 46624587967; corrected runtime: 46626670831.
+- PL/pgSQL syntax: 46623790302; corrected runtime: 46626670831.
+- Latest retry/recovery/payment runtime: 46626670831.
+
+## Safety and live-operation status — unchanged
+
+- Production migration apply remains SKIPPED; no new Production migration applied.
+- Payment provider catalog and RPC are source migration only, not deployed to Supabase.
+- Every payment method remains disabled.
+- No live payment was collected or verified.
+- No member earning/payout or Admin profit was posted from real transactions.
+- Edge Functions remain source-only; not deployed.
+- Worker recovery endpoint is not deployed; no recurring scheduler/24-7 worker is running.
+- OWNER/ADMIN/MEMBER live login and cross-role acceptance tests remain pending.
+- Login release remains disabled.
+- Custom SMTP remains a user-side Dashboard setup task; MEMBER invitation has not been confirmed.
+
+## Next steps
+
+1. Owner configures Custom SMTP privately in Supabase and confirms provider test email; then perform one controlled MEMBER invite attempt and read back Auth/role mapping.
+2. Create SSLCOMMERZ, bKash Merchant and Nagad Merchant sandbox accounts. Configure their secrets privately in Supabase only after provider-specific adapters are implemented.
+3. Choose Trust Wallet chain/network and exact token; do not send recovery phrase/private key.
+4. Implement each provider's server-side payment initiation, signature/checksum validation, provider transaction query, refund/reversal handling and sandbox tests.
+5. Implement crypto invoice quote + chain/token/contract confirmation/finality checks separately from BDT/USD payment events.
+6. Deploy only after explicit approval, secrets, live Auth/permission tests, monitoring and rollback gates.
