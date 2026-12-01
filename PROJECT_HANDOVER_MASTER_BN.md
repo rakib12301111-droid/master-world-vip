@@ -3308,3 +3308,11 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - GitHub compare: base-এর চেয়ে ৭ commit ahead, ০ behind; merge base `87b7504442aacb0bd887e096747a3e83efe8b189`; changed files ৭টি।
 - PR এখনো Draft/Open, merge হয়নি। GitHub PR metadata-তে `mergeable=false` ফেরত এসেছে; তাই merge করা হয়নি।
 - Commit `645a3e3b65cf26f9b42464d3ffc042bd711cd09a`-এর জন্য connector combined-status endpoint কোনো status ফেরত দেয়নি এবং PR workflow-run lookup-এ run পাওয়া যায়নি। তাই GitHub Actions CI **NOT VERIFIED**; স্থানীয় 6/6 test result-ই বর্তমানে যাচাইকৃত test evidence।
+
+### ১ ডিসেম্বর ২০২৬ — account-side completion attempt
+- Cloudflare Dashboard sign-in handoff শুরু করা হয়েছে; Cloudflare account connection এখনো save/confirm হয়নি। তাই Worker deploy, custom route, secrets, R2 ও live health/auth verification করা হয়নি। ChatGPT-এর দৃশ্যমান Cloudflare sign-in card থেকে Cloudflare-এ sign in করে save করতে হবে; password/API token chat-এ দেওয়া যাবে না।
+- GitHub Actions workflow dispatch browser task তৈরি হয়েছিল, কিন্তু user-side cancellation-এর কারণে run cancelled হওয়ার আগেই কোনো browser step সম্পন্ন হয়নি। তাই GitHub Actions CI result এখনো **NOT VERIFIED**; workflow URL: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/cloudflare-worker-source-check.yml
+- সর্বশেষ source commit `a0634a20a1206b662caaad637a6e384f846b53fb`; commit workflow-run lookup-এ কোনো run পাওয়া যায়নি।
+- PR #50 এখনো Draft/Open; merge হয়নি এবং আগের GitHub PR metadata `mergeable=false` দেখিয়েছে। নিরাপত্তা ও base branch reconciliation ছাড়া merge করা হয়নি।
+- OWNER/ADMIN/MEMBER live permission test এখনো করা হয়নি। README অনুযায়ী fresh project-এ OWNER/ADMIN mapping আগে verified, MEMBER Auth invitation/mapping pending; role-gate deployment ও invite acceptance-ও pending। Cloudflare gateway বর্তমানে identity-only session-check দেয়; role authorization false রেখেছে।
+- Provider integrations (GitHub/GitLab/Vercel/Replit/payment providers) কেবল নাম হিসেবে status schema-তে তালিকাভুক্ত; কোনো OAuth/API credential সংযুক্ত বা live test করা হয়নি।
