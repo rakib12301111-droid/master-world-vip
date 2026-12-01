@@ -157,3 +157,15 @@
 - কোনো deployment, database/configuration পরিবর্তন বা login release হয়নি।
 - পরবর্তী প্রয়োজনীয় কাজ: GitHub repository Settings → Secrets and variables → Actions-এ `NEW_SUPABASE_ACCESS_TOKEN` secret নিরাপদে যোগ করতে হবে; token chat-এ দেওয়া যাবে না। এরপর একই read-only audit workflow পুনরায় চালিয়ে `DEPLOYED` বা `NOT_FOUND` ফল নিতে হবে।
 - এই ফলের পরেও OWNER/ADMIN/MEMBER বাস্তব login এবং positive/negative permission tests আলাদাভাবে আবশ্যক। Login বন্ধ থাকবে।
+
+
+## ১০. দ্বিতীয় Role Gate Audit — Secret পুনরায় যাচাই (2026-12-01)
+- User জানিয়েছেন `NEW_SUPABASE_ACCESS_TOKEN` Secret যোগ করা সম্পন্ন।
+- নতুন read-only audit trigger commit: `5448363539e15bbb3261a1fc9fe07175f4f62981`
+- Run ID: `46708640287`
+- Run URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46708640287
+- Job ID: `142861688282`; job completed SUCCESS.
+- কিন্তু Job log-এ `SUPABASE_ACCESS_TOKEN:` environment value ফাঁকা এবং ফল `ROLE_GATE_STATUS=NOT_CHECKED`; কারণ আবারও `NEW_SUPABASE_ACCESS_TOKEN secret is not configured.`
+- তাই ব্যবহারকারীর Secret যোগ করার কাজ সম্পন্ন হওয়ার বক্তব্যকে অস্বীকার করা হচ্ছে না; তবে এই workflow-তে secretটি উপলব্ধ হয়নি। সম্ভাব্য কারণ: secret অন্য repository-তে যোগ হয়েছে, নামের অমিল/অতিরিক্ত whitespace, অথবা secretটি Repository Actions secret হিসেবে নয় অন্য scope-এ রাখা হয়েছে। এই audit দিয়ে সুনির্দিষ্ট কারণ নির্ধারণ করা যায়নি।
+- পরবর্তী পদক্ষেপ: নিশ্চিত করতে হবে secretটি ঠিক এই repository `rakib12301111-droid/master-world-vip`-এর Settings → Secrets and variables → Actions → Repository secrets-এ আছে এবং নাম হুবহু `NEW_SUPABASE_ACCESS_TOKEN`; কোনো value chat-এ প্রকাশ নয়। তারপর audit পুনরায় চালাতে হবে।
+- Role Gate deployed status এবং OWNER/ADMIN/MEMBER permission tests এখনো NOT VERIFIED। Login বন্ধ থাকবে। কোনো deployment/config change করা হয়নি।
