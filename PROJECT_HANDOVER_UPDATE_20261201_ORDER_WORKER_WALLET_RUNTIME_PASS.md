@@ -33,16 +33,17 @@ Security:
 ## ২. Disposable PostgreSQL Runtime Test — PASS
 
 - Workflow: .github/workflows/customer-order-worker-wallet-disposable.yml
-- Run ID: 46623382658
-- Result: completed / success.
-- URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46623382658
+- Initial schema-only Run ID: 46623382658 — completed / success.
+- Updated worker lifecycle Runtime Run ID: 46623907321 — completed / success.
+- Latest Runtime URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46623907321
 - PostgreSQL 17 disposable service only.
 - Supabase CLI generated the migration scaffold filename; reviewed migration SQL applied only to the disposable database.
 - Runtime tests passed:
   - RLS enabled/forced and browser-role grants denied.
   - private schema/RPC restricted to service_role.
-  - funded/verified assigned worker job claim.
-  - active lease prevents duplicate claim.
+  - funded/verified assigned worker job claim returns task instructions without customer email/PII.
+  - heartbeat renews the lease; active lease prevents duplicate claim.
+  - worker submit completes the job and moves the customer order to submitted_for_review (not paid/settled).
   - immutable wallet ledger and unique idempotency key.
   - unverified payment cannot be marked verified.
   - BDT 20% / USD high-volume 35% commission mapping constraints.
@@ -53,24 +54,26 @@ Security:
 
 Added:
 - supabase/functions/worker-claim/index.ts
+- supabase/functions/worker-job-action/index.ts
 - supabase/config.toml exposes mwvip_private schema; schema grants remain service_role-only.
 - .github/workflows/worker-claim-edge-check.yml
 
 Type-check run:
-- Run ID: 46623240690
-- Result: completed / success.
-- URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46623240690
-- The endpoint validates the caller's Supabase JWT, checks server-side MEMBER role, validates lease duration and invokes the atomic assigned-job claim RPC.
-- Source is committed and type-checked; it has NOT been deployed to Supabase and has NOT been live-invoked.
+- Earlier claim-only type-check Run ID: 46623240690 — completed / success.
+- Latest two-function Deno type-check Run ID: 46623790294 — completed / success.
+- Latest URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46623790294
+- The claim endpoint validates the caller's Supabase JWT, checks server-side MEMBER role, validates lease duration and invokes the atomic assigned-job claim RPC.
+- The job-action endpoint supports lease-checked heartbeat, submit-for-review and retry/fail actions. It uses the verified session UUID, not a caller-supplied worker identity.
+- Both Edge Function sources are committed and Deno type-checked; neither has been deployed to Supabase or live-invoked.
 
 ## ৪. Production migration safety — no apply
 
-At commit f9540d4549a8f2e3661942c9e5e5a406f65f9018:
+At commit 4cb10523e2dc9c58c2c292edc42b87f49b3254e5:
 - Disposable migration/RLS validation: PASS.
-- Target-guarded migration dry-run: PASS; preview only.
+- Target-guarded migration dry-run: PASS; preview only (Run ID 46623907312).
 - Production apply job: SKIPPED.
-- Read-only live schema/migration-history diagnostic: PASS; no database writes.
-- Auth source and disposable security checks: PASS.
+- Read-only live schema/migration-history diagnostic: PASS; no database writes (Run ID 46623907523).
+- Auth source and disposable security checks: PASS (Run ID 46623907512).
 - No new Production migration has been applied. The existing two foundation migrations remain the only applied migrations in this rebuild.
 
 The new order/worker/wallet migration remains pending and must not be applied without a fresh explicit approval plus current backup/restore and migration gates.
@@ -100,7 +103,8 @@ Still pending:
 
 ## ৭. Next safe actions
 
-1. Extend worker lifecycle API (heartbeat, submit-for-review, retry/fail) and test it on disposable PostgreSQL.
-2. Add customer order intake/admin review endpoints and payment-provider adapter only after provider selection and sandbox details.
+1. Add customer order intake/admin review endpoints and payment-provider adapter only after provider selection and sandbox details.
+2. Add order state-transition and assignment guards plus worker fail/retry and lease-expiry runtime tests.
 3. Owner configures Custom SMTP in Supabase Dashboard, privately; then rerun MEMBER provisioning once.
-4. Continue to keep Production apply and login release disabled until their separate gates pass.
+4. Deploy Edge Functions and start a real worker process only after new explicit deployment approval, configured secrets, real Auth tests and monitoring/kill-switch gates.
+5. Continue to keep Production apply and login release disabled until their separate gates pass.
