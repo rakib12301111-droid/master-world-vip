@@ -300,7 +300,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = pg_catalog, public, mwvip_private
-as $$
+as $claim$
 declare
   claimed public.worker_jobs%rowtype;
 begin
@@ -365,7 +365,7 @@ begin
     from public.customer_orders o
    where o.id = claimed.order_id;
 end;
-$;
+$claim$;
 
 
 create or replace function mwvip_private.worker_job_action(
