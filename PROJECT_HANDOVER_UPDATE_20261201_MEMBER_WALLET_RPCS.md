@@ -111,3 +111,28 @@ Status:
 - This selection does not imply that any Trust Wallet connection, blockchain account, token contract, merchant approval, or live payment route has been created.
 
 Remaining blockers remain unchanged: Supabase connector project list is empty (Staging access unavailable); wallet PR #45 and Worker Recovery PR #43 remain open/unmerged; authenticated wallet Edge Function and trusted source-event validation remain pending; provider sandbox credentials/adapters remain pending; MEMBER invitation HTTP 429 and three-role live tests remain pending. No Production change or money movement was performed.
+
+
+## Owner request — complete remaining work and add no-API payment methods (1 Dec 2026)
+
+- Rechecked PR #45: OPEN, draft, unmerged. Its disposable PostgreSQL wallet RPC tests passed on the previously recorded tested commit, but the latest head includes the updated handover only; no authenticated Wallet Edge Function or Staging deployment is verified.
+- Rechecked PR #43: OPEN, unmerged. Worker Recovery has not been deployed to Staging and the five-minute schedule is not active.
+- Rechecked Supabase MASTER WORLD VIP connector: `projects: []`. Staging schema inspection/deployment remains blocked until the user reconnects/authorizes the intended project.
+- Added `PAYMENT_RAILS_NO_API_AND_BANGLADESH_COMPLIANCE_BN.md` on branch `feat/manual-bank-transfer-wallet-rails-20261201`. It specifies manual bank transfer/counter deposit with receipt plus bank-statement reconciliation, manual bank payout to a verified same-name beneficiary, and conditional cash/MFS workflows only where a real operating location and provider account terms permit them. It is a design document, not deployed code or a live payment method.
+- Critical legal correction: Bangladesh Bank's consolidated FE Circular dated 29 October 2026 reiterates that virtual-asset/virtual-currency transactions in/from/to Bangladesh and facilitation of exchange/transfer/trading are not permitted. Therefore the previously selected USDT TRC20, BEP20 and ERC20 routes must remain disabled and must not be implemented/advertised for the Bangladesh-facing service unless qualified legal/compliance review and written authorization establish a lawful route. Official circular: https://www.bb.org.bd/mediaroom/circulars/fepd-2/oct292026fepd-209e.pdf. The earlier all-three selection is recorded as historical preference only, not permission to activate.
+- Bangladesh Bank describes domestic MFS categories including cash-in/out, P2P, P2B and B2P, but this does not mean personal P2P accounts may be used as merchant collection or business payout channels. Use only provider-permitted account types and transaction purposes. Official overview: https://www.bb.org.bd/en/index.php/financialsystems/paysystems.
+- No merchant/API application, business bank beneficiary, member payout destination, receipt storage, Edge Function, database migration, Staging/Production deployment, or money movement was created/performed. Manual bank rails still require the owner's actual business beneficiary details and a compliant operating process.
+- Next safe technical sequence: (1) restore Supabase Staging access; (2) inspect exact schema; (3) implement deposit evidence and withdrawal request lifecycle plus authenticated Edge Functions and reconciliation tests on a feature branch; (4) deploy/test Staging only after review/approval; (5) resolve MEMBER invite 429 and three-role tests; (6) reconcile Worker Recovery schema and deploy/schedule only after Staging proof.
+- This update does not claim the six remaining workstreams are complete. It records the latest blockers and the no-API payment architecture for implementation.
+
+
+## Latest owner follow-up recheck — 1 Dec 2026
+
+- Supabase connector was rechecked again against the MASTER WORLD VIP link; response remains `projects: []`. No Staging project could be selected, so no schema inspection, SQL change, Edge Function deployment or Scheduler activation was possible.
+- Wallet PR #45 remains OPEN and UNMERGED according to the PR state. Its previously recorded PostgreSQL 17 disposable CI test is not a live Staging test. The member-authenticated Edge Function/source-event validation remains unimplemented.
+- Worker Recovery PR #43 remains OPEN and UNMERGED; no Staging deploy or five-minute schedule is verified.
+- Payment Rails PR #46 was created as a DRAFT and is OPEN/UNMERGED. It contains documentation only: manual bank deposit/payout architecture, reconciliation and safety gates, and the Bangladesh crypto compliance hold. It is not deployed code and does not create a live payment method.
+- The three USDT network options must stay disabled for the Bangladesh-facing service pending qualified legal/compliance confirmation and written authorization. Do not use personal P2P, VPN, foreign-wallet or other workaround routes.
+- No application, invitation resend, provider credential creation, real-money transfer, Production migration, or Staging deployment was performed during this recheck.
+- The next required user action is to reconnect/re-authorize the Supabase app for the intended MASTER WORLD VIP Organization and Staging project. After the connector returns the correct project, inspect schema/migration history read-only before implementing any wallet/deposit/withdrawal functions. The user must personally supply real business beneficiary information and provider-issued sandbox credentials where applicable.
+- Current result: status and design documentation updated; requested live implementation and six workstreams are **not complete** because access and external prerequisites remain unavailable.
