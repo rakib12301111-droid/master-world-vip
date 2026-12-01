@@ -447,18 +447,7 @@ begin
 
   elsif p_action = 'fail' then
     safe_error := case
-      when p_error_code ~ '^[A-Z0-9_]{1,64}
-grant execute on function mwvip_private.claim_next_worker_job(uuid, integer) to service_role;
-
-comment on table public.customer_orders is 'Server-managed real customer orders; no browser role may create or alter order/payment state directly.';
-comment on table public.payment_events is 'Append-only provider event evidence; provider signature verification must happen before event_status=verified.';
-comment on table public.worker_jobs is 'Server-managed queue; claim is atomic and requires verified/settled customer payment.';
-comment on table public.wallet_ledger is 'Append-only member wallet/refund ledger; no browser balance mutation.';
-comment on table public.admin_profit_ledger is 'Append-only Admin commission ledger, posted only after real settled customer income.';
-comment on table public.refund_reserve_ledger is 'Append-only refund reserve liability ledger; separate from Admin profit.';
-comment on function mwvip_private.claim_next_worker_job(uuid, integer) is 'Atomic skip-locked claim restricted to a mapped MEMBER assigned to a funded order; service_role only.';
-comment on function mwvip_private.worker_job_action(uuid, uuid, text, integer, text, text) is 'Lease-checked heartbeat, submit-for-review, retry and fail transitions; service_role only.';
- then p_error_code
+      when p_error_code ~ '^[A-Z0-9_]{1,64}$' then p_error_code
       else 'WORKER_ERROR'
     end;
     if current_job.attempt_count < current_job.max_attempts then
