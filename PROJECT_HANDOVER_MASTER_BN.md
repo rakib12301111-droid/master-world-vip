@@ -2235,3 +2235,15 @@ Owner নিশ্চিত করেছেন যে নতুন MASTER WORLD 
 - Login gate verifies authenticated Supabase user session only; a separate paid VIP membership entitlement is not implemented because no server-side entitlement contract exists.
 - No Wi-Fi password collection/storage/recovery, no device-wide Wi-Fi control, no DB migration, no secrets change, no Production deploy, no Play Store release.
 - CI build and physical-device acceptance remain pending. Do not mark this feature complete until CI and physical Android acceptance tests pass.
+
+
+### ২ ডিসেম্বর ২০২৬ — PR #52 Merge ও CI Evidence Addendum
+- PR #52: https://github.com/rakib12301111-droid/master-world-vip/pull/52 — merged into new-master-world-vip-app.
+- Merge commit: fcb404fbf4ffc243ae78b94479c8e05cbf78013b.
+- PR-head Android build run: 46727245356 — build-apk job conclusion success; all steps including APK artifact upload success.
+- PR-head validation check: success.
+- Debug APK artifact: master-world-vip-debug-apk; artifact ID 15527774157; run page: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46727245356; expires ১৫ ডিসেম্বর ২০২৬।
+- The merged development-branch Android build run 46727489571 was still in progress at the time of this note; do not claim it passed until verified.
+- Physical-device acceptance remains pending; no Realme/Android 13 or cross-version device test evidence yet.
+- A separate verify-supabase-migrations workflow run 46727486856 failed on the same push event; it is not the Android build and this Wi-Fi PR contains no database migration changes. Its failure reason was not established in this Wi-Fi task.
+- No Production deployment, database migration apply, secrets update, or Play Store release.
