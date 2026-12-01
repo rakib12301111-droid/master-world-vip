@@ -2193,3 +2193,5 @@ Owner নিশ্চিত করেছেন যে নতুন MASTER WORLD 
 - Validated Wi-Fi-তে app-process binding; user-triggered 1 MB Cloudflare download test।
 - Android approval, scan throttling ও system network selection-এর কারণে 100% connection বা fastest AP guarantee নেই।
 - Status: Source added; CI build and physical Android acceptance pending. কোনো live deployment, database migration বা Play Store release হয়নি।
+
+- Isolation correction: process binding steers MASTER WORLD VIP's own requests; it does not stop Android from making the system-default Wi-Fi available to other apps. Strict app-exclusive Wi-Fi is not claimed for a normal Android app.
