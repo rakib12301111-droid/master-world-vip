@@ -2323,3 +2323,14 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 ## সর্বশেষ CI সংযোজন — ES256 JWT পরীক্ষা
 - JWT verifier test-এ ES256/P-256 signing case যোগ হয়েছে; Node.js 24 GitHub Actions Run `46663041763`-এ JWT test step SUCCESS হয়েছে।
 - JWT verifier-এর RS256 ও ES256 signature verification-এর automated unit coverage এখন আছে; এটি এখনো live Staging JWT verification নয়।
+
+
+## ১ ডিসেম্বর ২০২৬ — Failed CI ঠিক করা ও Payment Provider onboarding
+
+- Failed static readiness CI-র root cause ছিল verifier script-এর migration block extraction ভুল delimiter খুঁজছিল এবং required migration list-এ repository-তে আর না থাকা পুরনো filename ছিল।
+- scripts/verify-community-live-readiness.py-তে workflow list extraction সঠিকভাবে test -f boundary পর্যন্ত করা হয়েছে এবং required migration inventory বর্তমান repository-র migration filename-এর সঙ্গে সামঞ্জস্য করা হয়েছে।
+- নতুন CI Run 46663351370 — SUCCESS; static-migration-safety job-এ কোনো failed step নেই।
+- JWT verifier test run 46663351469 — SUCCESS।
+- docs/PAYMENT_PROVIDER_SANDBOX_ONBOARDING_BN.md তৈরি হয়েছে। প্রথমে SSLCOMMERZ Sandbox, এরপর bKash Merchant/Online Business, তারপর Nagad Merchant onboarding প্রস্তাবিত। Official links, server-side validation/IPN এবং secret-handling নীতি নথিভুক্ত।
+- কোনো Merchant account তৈরি, permission approval, API credential issuance, sandbox transaction, refund বা payout হয়নি।
+- PR #49 Open/Unmerged; Production অপরিবর্তিত।
