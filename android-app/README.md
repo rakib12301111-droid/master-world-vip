@@ -47,11 +47,11 @@ Then run Actions → **Build signed MASTER WORLD VIP Android release**, select `
 The Android APK includes a native Smart Wi-Fi screen opened from the MASTER WORLD VIP workspace through a restricted JavaScript bridge.
 
 - Scans visible SSIDs and displays signal level (RSSI).
-- Lets a user add only a network they confirm they are authorized to use to Android's Wi-Fi Suggestion API.
-- Password input is masked and passed to Android; the app does not provide password display or recovery.
-- Android controls auto-join and may request one-time approval for the app's network suggestions.
+- Auto-connect is intentionally disabled because Android's internet-capable Wi-Fi suggestions may make the system Wi-Fi available to other apps.
+- The app does not collect, display, store or recover Wi-Fi passwords.
+- The app scans SSIDs, displays signal strength, binds its own process to an already validated Wi-Fi network where supported, and runs a user-triggered 1 MB download test.
 - The app process binds to a validated Wi-Fi default network while the native Wi-Fi screen is open; other apps are not intentionally rebound.
-- A user-triggered 1 MB Cloudflare download test measures the currently bound Wi-Fi download throughput.
+- Strict app-only Internet Wi-Fi isolation is not supported by ordinary Android app APIs; therefore automatic connection is not enabled.
 
 Limitations: Android throttles scans; scan results require runtime permission and Location Services on supported devices. Android chooses among suggestions and the app cannot guarantee the fastest AP or 100% connection. Captive portals, unsupported enterprise/WEP networks, OEM behavior and user/system policy may prevent connection. The web/PWA build cannot use the native Wi-Fi APIs. Physical-device testing is required before calling this feature production-ready.
 
