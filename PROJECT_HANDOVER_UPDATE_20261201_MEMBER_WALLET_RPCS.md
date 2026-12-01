@@ -124,3 +124,15 @@ Remaining blockers remain unchanged: Supabase connector project list is empty (S
 - No merchant/API application, business bank beneficiary, member payout destination, receipt storage, Edge Function, database migration, Staging/Production deployment, or money movement was created/performed. Manual bank rails still require the owner's actual business beneficiary details and a compliant operating process.
 - Next safe technical sequence: (1) restore Supabase Staging access; (2) inspect exact schema; (3) implement deposit evidence and withdrawal request lifecycle plus authenticated Edge Functions and reconciliation tests on a feature branch; (4) deploy/test Staging only after review/approval; (5) resolve MEMBER invite 429 and three-role tests; (6) reconcile Worker Recovery schema and deploy/schedule only after Staging proof.
 - This update does not claim the six remaining workstreams are complete. It records the latest blockers and the no-API payment architecture for implementation.
+
+
+## Latest owner follow-up recheck — 1 Dec 2026
+
+- Supabase connector was rechecked again against the MASTER WORLD VIP link; response remains `projects: []`. No Staging project could be selected, so no schema inspection, SQL change, Edge Function deployment or Scheduler activation was possible.
+- Wallet PR #45 remains OPEN and UNMERGED according to the PR state. Its previously recorded PostgreSQL 17 disposable CI test is not a live Staging test. The member-authenticated Edge Function/source-event validation remains unimplemented.
+- Worker Recovery PR #43 remains OPEN and UNMERGED; no Staging deploy or five-minute schedule is verified.
+- Payment Rails PR #46 was created as a DRAFT and is OPEN/UNMERGED. It contains documentation only: manual bank deposit/payout architecture, reconciliation and safety gates, and the Bangladesh crypto compliance hold. It is not deployed code and does not create a live payment method.
+- The three USDT network options must stay disabled for the Bangladesh-facing service pending qualified legal/compliance confirmation and written authorization. Do not use personal P2P, VPN, foreign-wallet or other workaround routes.
+- No application, invitation resend, provider credential creation, real-money transfer, Production migration, or Staging deployment was performed during this recheck.
+- The next required user action is to reconnect/re-authorize the Supabase app for the intended MASTER WORLD VIP Organization and Staging project. After the connector returns the correct project, inspect schema/migration history read-only before implementing any wallet/deposit/withdrawal functions. The user must personally supply real business beneficiary information and provider-issued sandbox credentials where applicable.
+- Current result: status and design documentation updated; requested live implementation and six workstreams are **not complete** because access and external prerequisites remain unavailable.
