@@ -120,3 +120,39 @@ Production migration এবং real payment চালু করার জন্�
 - No Staging deployment, no live scheduler HTTP response, no secret changes, and no database migration.
 - The five-minute cron is **not active** because the workflow is not on the default branch.
 - Next safe technical step: reconcile the rebuild branch with `main` deliberately (preserving the new app and required migrations), then re-run checks before enabling the scheduled workflow. Until then, keep scheduler disabled.
+
+
+## ১ ডিসেম্বর ২০২৬ — Owner-এর পরবর্তী কাজের নির্দেশ অনুযায়ী পূর্ণতা-পরীক্ষা
+
+### Latest PR checks (নতুন handover commit-এর আগের code head)
+- Auth Security Source Check: **PASS**.
+- Disposable PostgreSQL Auth/RLS/Auto Work entitlement: **PASS**.
+- Run #46631169384: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46631169384
+- Supabase CLI Config Validation: **PASS**, run #46631169358: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46631169358
+
+### Main বনাম clean rebuild — schema incompatibility পাওয়া গেছে
+- Branch comparison: clean rebuild 297 commits ahead এবং main 31 commits behind; status diverged.
+- Main-এর পুরোনো RBAC migration `public.app_user_roles` table এবং lowercase role values (`owner/admin/member`) ব্যবহার করে।
+- Clean rebuild-এর role foundation `public.user_roles` table এবং uppercase values (`OWNER/ADMIN/MEMBER`) ব্যবহার করে।
+- Worker claim/recovery SQL এবং Edge Functions clean rebuild-এর `public.user_roles` schema-র ওপর নির্ভরশীল।
+- অতএব শুধু recovery workflow/function main-এ কপি বা PR #43-কে main-এ retarget করা নিরাপদ নয়; তা runtime role-check mismatch ঘটাতে পারে। 297-commit diff-সহ merge করা হয়নি।
+- Supabase connector দিয়ে Staging ও rebuild project details পড়ার চেষ্টা permission denied; project list-ও খালি। তাই live project schema, applied migration বা secrets যাচাই করা যায়নি।
+
+### Member Wallet — code audit correction
+- `20261201120000_customer_order_worker_wallet.sql`-এ `wallet_ledger`, `admin_profit_ledger`, `refund_reserve_ledger` tables, RLS, append-only triggers আছে।
+- এই migration-এ `INSERT INTO public.wallet_ledger` বা Member balance credit/debit RPC পাওয়া যায়নি।
+- তাই ledger schema তৈরি থাকা মানেই Member Wallet transaction functionality complete নয়। Atomic task-reward credit, refund credit, payout hold/release, idempotency and balance read RPC/Edge Function + disposable tests এখনও দরকার।
+- Provider-specific SSLCOMMERZ/bKash/Nagad initiate, signature/webhook and transaction-query adapters এখনও নেই; payment methods disabled-ই থাকবে। Trust Wallet network/token not selected.
+
+### Role login / invitations
+- Handover-এর সর্বশেষ recorded live result অনুযায়ী OWNER ও ADMIN mapping verified; MEMBER Auth user missing due HTTP 429 invite limit.
+- MEMBER invitation acceptance/password, live three-role positive sign-in and cross-role negative permission tests এখনও pending.
+- Current connector cannot read secrets or project state and has no workflow-dispatch action; তাই invitation বা live test চালানো হয়নি।
+
+### Live deploy status
+- Staging deploy: **NOT RUN**.
+- Five-minute scheduler: **NOT ACTIVE**.
+- No secrets changed, no migration applied, no Production change.
+- Safe next sequence: (1) agree on one canonical schema/project and reconcile RBAC naming before any branch merge; (2) grant/re-establish Supabase project access and confirm staging migration/RPC; (3) deploy to Staging only and collect HTTP evidence; (4) enable schedule on default branch only after manual test; (5) implement/test wallet transaction RPC; (6) finish MEMBER invite and three-role live tests; (7) sandbox adapters only after merchant sandbox credentials/API docs are supplied.
+
+No Production migration, live payment, payout, or paid provider setup is authorized by this handover.
