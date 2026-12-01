@@ -167,4 +167,56 @@ begin
 end;
 $$;
 
+
+-- Commission posting must wait for a settled order and match the order's currency/class.
+do $
+begin
+  begin
+    insert into public.admin_profit_ledger(
+      source_order_id, currency, work_class, settled_income, commission_rate,
+      commission_amount, idempotency_key, settled_at
+    ) values (
+      '20000000-0000-4000-8000-000000000001', 'BDT', 'STANDARD_BDT',
+      100, 0.20, 20, 'profit-before-settlement-001', now()
+    );
+    raise exception 'Admin profit was posted before order settlement';
+  exception when raise_exception then
+    if sqlerrm = 'Admin profit was posted before order settlement' then
+      raise;
+    end if;
+    if position('only after' in sqlerrm) = 0 then
+      raise;
+    end if;
+  end;
+end;
+$;
+
+insert into public.customer_orders(
+  id, order_code, work_type, work_class, description, currency,
+  customer_amount, status, payment_status
+) values
+(
+  '20000000-0000-4000-8000-000000000002', 'TEST-SETTLED-BDT-001',
+  'document-processing', 'STANDARD_BDT', 'Settled BDT commission test order.',
+  'BDT', 200, 'settled', 'settled'
+),
+(
+  '20000000-0000-4000-8000-000000000003', 'TEST-SETTLED-USD-001',
+  'translation-processing', 'HIGH_VOLUME_USD', 'Settled USD commission test order.',
+  'USD', 50, 'settled', 'settled'
+);
+
+insert into public.admin_profit_ledger(
+  source_order_id, currency, work_class, settled_income, commission_rate,
+  commission_amount, idempotency_key, settled_at
+) values
+(
+  '20000000-0000-4000-8000-000000000002', 'BDT', 'STANDARD_BDT',
+  200, 0.20, 40, 'profit-standard-bdt-001', now()
+),
+(
+  '20000000-0000-4000-8000-000000000003', 'USD', 'HIGH_VOLUME_USD',
+  50, 0.35, 17.5, 'profit-high-volume-usd-001', now()
+);
+
 select 'PASS: RLS/grants, private RPC access, funded-order worker claim, duplicate-claim lease, immutable ledger, idempotency and payment evidence constraints.' as disposable_test_result;
