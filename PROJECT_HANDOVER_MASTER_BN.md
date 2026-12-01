@@ -2266,3 +2266,71 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Edge Function deployment: NOT RUN.
 - Auth provisioning ও live role test: NOT RUN.
 - কোনো production-impacting কাজের আগে encrypted recoverable backup, সফল restore test, dry-run এবং পৃথক explicit approval বাধ্যতামূলক।
+
+
+## ২০২৬-১২-০১ — Worker Runtime সিদ্ধান্ত ও পরবর্তী বাস্তবায়ন
+
+- প্রকল্প-মালিক Worker Runtime নির্বাচন সহকারীর ওপর ছেড়েছেন। সিদ্ধান্ত: **প্রথমে Neon Functions**, কারণ বর্তমান Neon Staging-এই API runtime পরীক্ষা করা যাবে এবং নতুন Hosting Project/সম্ভাব্য Railway hosting cost এড়ানো যাবে। প্রয়োজন হলে পরবর্তী পর্যায়ে Railway বিবেচনা করা হবে।
+- লক্ষ্য Neon Staging: project `bold-leaf-39432729`, branch `br-flat-sky-bi0vszbb`, database `master_world_vip`। Supabase Staging Auth ref `awatzrapqrteybgspqlq`; Production ref `lztbbrzeuyjkuiyzrsxp` সম্পূর্ণ নিষিদ্ধ।
+- ১ ডিসেম্বরের পুনঃযাচাই: Neon branch-এ `list_functions` শূন্য; অর্থাৎ কোনো Neon Function এখনো deploy হয়নি। বর্তমান Postgres role তালিকায় `mwvip_api_ro` এবং `mwvip_app` আছে; আলাদা Migration Owner/নিরাপদ writable Runtime Role এখনো প্রস্তুত নয়।
+- Supabase Staging JWT/JWKS যাচাই, Wallet RLS ও real Credit/Debit/Payout test, Worker API/Scheduler execution এবং Payment Provider sandbox—সবই এখনো NOT VERIFIED / NOT RUN।
+- বিদ্যমান `.github/workflows/validate-staging-supabase.yml` manual-only Staging workflow; এর secret readiness ও তিনটি Owner/Admin/Member test account-এর সফল Auth/RBAC acceptance প্রমাণিত না হওয়া পর্যন্ত JWT trust বা wallet runtime চালু করা যাবে না।
+- পরবর্তী engineering sequence: (১) Staging secrets ও তিন test identity-এর উপস্থিতি non-secret ভাবে যাচাই, (২) JWT issuer/JWKS/audience যাচাই adapter ও tests, (৩) migration-owner/runtime role separation এবং explicit grants, (৪) subject-bound RLS ও Wallet lifecycle tests, (৫) Neon Functions-এ authenticated API, (৬) bounded Worker recovery/Scheduler canary, (৭) SSLCOMMERZ/bKash/Nagad/অন্যান্য অনুমোদিত provider-এর sandbox credentials secure secret store-এ রেখে signed webhook verification।
+- কোনো secret চ্যাটে চাওয়া/লেখা যাবে না। Merchant sandbox credentials না পাওয়া পর্যন্ত payment adapter কেবল প্রস্তুত/পরীক্ষিত mock contract পর্যায়ে থাকবে; real payment/payout নয়।
+- **কোনো Production পরিবর্তন, merge to main, live payment, billing বা Railway resource creation করা হয়নি।**
+
+
+## ১ ডিসেম্বর ২০২৬ — Wallet / Worker / JWT বাস্তব অগ্রগতি (Staging)
+
+### Supabase JWT verifier source + CI
+- Added `runtime/neon-functions/supabase-jwt.mjs`: pinned project URL/ref, Staging-only project guard, JWKS signature validation for RS256/ES256, issuer, audience, exp/nbf/iat, subject UUID and authenticated role checks. User metadata/caller-provided user IDs are not treated as authority.
+- Added `runtime/neon-functions/supabase-jwt.test.mjs` and workflow `.github/workflows/neon-staging-jwt-tests.yml`.
+- GitHub Actions Run #46662486185 (push) and #46662479622 (PR) both completed SUCCESS; all job steps including Node 24 JWT test step passed.
+- This is unit-test proof only. No live Staging login/JWT/JWKS fetch was performed; GitHub Staging secrets were not read. Runtime is not yet deployed.
+
+### Neon Staging rollback-only Wallet tests
+- Target: Neon project `bold-leaf-39432729`, branch `br-flat-sky-bi0vszbb`, database `master_world_vip`.
+- Executed a PL/pgSQL exception-subtransaction test that deliberately rolled back every fixture write after checking: member credit, idempotent duplicate credit, payout hold, insufficient-balance/overdraw rejection, Admin rejection decision and payout hold release.
+- Tool returned success (any failed assertion would have aborted the statement). The test was designed to rollback all test rows; no wallet/payout fixtures were retained.
+- Post-test row counts: `wallet_ledger=0`, `payout_requests=0`, `payment_events=0`, `worker_jobs=0`.
+- This validates database function logic in a rollback-only Staging exercise, not authenticated member access, RLS, provider settlement or live wallet readiness.
+
+### Worker recovery logic check
+- Called `recover_expired_worker_jobs(1)` while the Staging worker queue was empty; it returned zero retry and zero exhausted jobs.
+- Verified invalid batch size 0 is rejected by the 1..500 guard.
+- No job was created/changed. No Neon Function, recurring scheduler, heartbeat, worker process or 24/7 runtime has been deployed.
+
+### Security state and hard blockers
+- RLS remains disabled on all 13 public application tables. Do not enable broad policies or expose direct table access until trusted subject binding and member-isolation policies are integrated and tested.
+- `mwvip_api_ro` remains read-only and cannot run wallet/worker RPCs. `mwvip_app` remains the existing privileged owner; separate migration owner and narrow writable runtime role are not yet established.
+- PUBLIC EXECUTE remains revoked for all 10 `mwvip_private` routines (read-back verified).
+- Live Supabase Staging secrets/account readiness was not confirmed; no Staging JWT was verified against the real JWKS.
+- Payment provider sandbox credentials/signature docs were not available; no SSLCOMMERZ, bKash, Nagad, Trust Wallet or other provider sandbox transaction was executed.
+
+**Current truth:** JWT verifier code + unit tests PASS; rollback-only Wallet function exercise PASS; empty-queue Worker recovery guard PASS. Authenticated Wallet RLS/live API NOT READY; Neon Worker API/Scheduler NOT DEPLOYED; Payment Sandbox NOT CONNECTED. Production unchanged.
+
+
+## ১ ডিসেম্বর ২০২৬ — Staging Auth preflight ফলাফল
+
+- Read-only Staging Auth preflight workflow-কে hardening branch-এও চালানোর trigger যোগ করা হয়েছে।
+- Run ID: `46662812416` — FAILED at first preflight step; কোনো login request পাঠানো হয়নি, কারণ required GitHub Actions secrets অনুপস্থিত ছিল।
+- Log-এ ফাঁকা পাওয়া required values: `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD`। প্রথমে `BASE_URL` অনুপস্থিত থাকায় workflow থেমেছে; পরের login step SKIPPED।
+- এই secret values চ্যাটে পাঠানো যাবে না। মালিক GitHub repository Settings → Secrets and variables → Actions-এ Staging-only values যোগ করবেন; Production secrets ব্যবহার করা যাবে না।
+- JWT unit test PR check SUCCESS; static migration-safety check আলাদা করে FAILED কারণ `scripts/verify-community-live-readiness.py`-তে “production workflow covers every SQL migration exactly once” এবং “all latest database migrations are present” — এই দুই assertion fail করেছে। এটি এই JWT verifier test-এর failure নয়; merge-এর আগে migration inventory/workflow mismatch আলাদাভাবে পর্যালোচনা করতে হবে।
+- PR #49 এখনো open; merge করা হয়নি।
+
+
+## সর্বশেষ CI সংযোজন — ES256 JWT পরীক্ষা
+- JWT verifier test-এ ES256/P-256 signing case যোগ হয়েছে; Node.js 24 GitHub Actions Run `46663041763`-এ JWT test step SUCCESS হয়েছে।
+- JWT verifier-এর RS256 ও ES256 signature verification-এর automated unit coverage এখন আছে; এটি এখনো live Staging JWT verification নয়।
+
+
+## ১ ডিসেম্বর ২০২৬ — Failed CI ঠিক করা ও Payment Provider onboarding
+
+- Failed static readiness CI-র root cause ছিল verifier script-এর migration block extraction ভুল delimiter খুঁজছিল এবং required migration list-এ repository-তে আর না থাকা পুরনো filename ছিল।
+- scripts/verify-community-live-readiness.py-তে workflow list extraction সঠিকভাবে test -f boundary পর্যন্ত করা হয়েছে এবং required migration inventory বর্তমান repository-র migration filename-এর সঙ্গে সামঞ্জস্য করা হয়েছে।
+- নতুন CI Run 46663351370 — SUCCESS; static-migration-safety job-এ কোনো failed step নেই।
+- JWT verifier test run 46663351469 — SUCCESS।
+- docs/PAYMENT_PROVIDER_SANDBOX_ONBOARDING_BN.md তৈরি হয়েছে। প্রথমে SSLCOMMERZ Sandbox, এরপর bKash Merchant/Online Business, তারপর Nagad Merchant onboarding প্রস্তাবিত। Official links, server-side validation/IPN এবং secret-handling নীতি নথিভুক্ত।
+- কোনো Merchant account তৈরি, permission approval, API credential issuance, sandbox transaction, refund বা payout হয়নি।
+- PR #49 Open/Unmerged; Production অপরিবর্তিত।

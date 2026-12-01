@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - neon-staging-auth-wallet-worker-hardening
     paths:
       - '.github/workflows/staging-auth-preflight-only.yml'
 
