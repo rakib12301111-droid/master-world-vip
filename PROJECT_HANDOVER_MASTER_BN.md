@@ -2278,3 +2278,33 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - পরবর্তী engineering sequence: (১) Staging secrets ও তিন test identity-এর উপস্থিতি non-secret ভাবে যাচাই, (২) JWT issuer/JWKS/audience যাচাই adapter ও tests, (৩) migration-owner/runtime role separation এবং explicit grants, (৪) subject-bound RLS ও Wallet lifecycle tests, (৫) Neon Functions-এ authenticated API, (৬) bounded Worker recovery/Scheduler canary, (৭) SSLCOMMERZ/bKash/Nagad/অন্যান্য অনুমোদিত provider-এর sandbox credentials secure secret store-এ রেখে signed webhook verification।
 - কোনো secret চ্যাটে চাওয়া/লেখা যাবে না। Merchant sandbox credentials না পাওয়া পর্যন্ত payment adapter কেবল প্রস্তুত/পরীক্ষিত mock contract পর্যায়ে থাকবে; real payment/payout নয়।
 - **কোনো Production পরিবর্তন, merge to main, live payment, billing বা Railway resource creation করা হয়নি।**
+
+
+## ১ ডিসেম্বর ২০২৬ — Wallet / Worker / JWT বাস্তব অগ্রগতি (Staging)
+
+### Supabase JWT verifier source + CI
+- Added `runtime/neon-functions/supabase-jwt.mjs`: pinned project URL/ref, Staging-only project guard, JWKS signature validation for RS256/ES256, issuer, audience, exp/nbf/iat, subject UUID and authenticated role checks. User metadata/caller-provided user IDs are not treated as authority.
+- Added `runtime/neon-functions/supabase-jwt.test.mjs` and workflow `.github/workflows/neon-staging-jwt-tests.yml`.
+- GitHub Actions Run #46662486185 (push) and #46662479622 (PR) both completed SUCCESS; all job steps including Node 24 JWT test step passed.
+- This is unit-test proof only. No live Staging login/JWT/JWKS fetch was performed; GitHub Staging secrets were not read. Runtime is not yet deployed.
+
+### Neon Staging rollback-only Wallet tests
+- Target: Neon project `bold-leaf-39432729`, branch `br-flat-sky-bi0vszbb`, database `master_world_vip`.
+- Executed a PL/pgSQL exception-subtransaction test that deliberately rolled back every fixture write after checking: member credit, idempotent duplicate credit, payout hold, insufficient-balance/overdraw rejection, Admin rejection decision and payout hold release.
+- Tool returned success (any failed assertion would have aborted the statement). The test was designed to rollback all test rows; no wallet/payout fixtures were retained.
+- Post-test row counts: `wallet_ledger=0`, `payout_requests=0`, `payment_events=0`, `worker_jobs=0`.
+- This validates database function logic in a rollback-only Staging exercise, not authenticated member access, RLS, provider settlement or live wallet readiness.
+
+### Worker recovery logic check
+- Called `recover_expired_worker_jobs(1)` while the Staging worker queue was empty; it returned zero retry and zero exhausted jobs.
+- Verified invalid batch size 0 is rejected by the 1..500 guard.
+- No job was created/changed. No Neon Function, recurring scheduler, heartbeat, worker process or 24/7 runtime has been deployed.
+
+### Security state and hard blockers
+- RLS remains disabled on all 13 public application tables. Do not enable broad policies or expose direct table access until trusted subject binding and member-isolation policies are integrated and tested.
+- `mwvip_api_ro` remains read-only and cannot run wallet/worker RPCs. `mwvip_app` remains the existing privileged owner; separate migration owner and narrow writable runtime role are not yet established.
+- PUBLIC EXECUTE remains revoked for all 10 `mwvip_private` routines (read-back verified).
+- Live Supabase Staging secrets/account readiness was not confirmed; no Staging JWT was verified against the real JWKS.
+- Payment provider sandbox credentials/signature docs were not available; no SSLCOMMERZ, bKash, Nagad, Trust Wallet or other provider sandbox transaction was executed.
+
+**Current truth:** JWT verifier code + unit tests PASS; rollback-only Wallet function exercise PASS; empty-queue Worker recovery guard PASS. Authenticated Wallet RLS/live API NOT READY; Neon Worker API/Scheduler NOT DEPLOYED; Payment Sandbox NOT CONNECTED. Production unchanged.
