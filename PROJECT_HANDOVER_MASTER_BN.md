@@ -3276,3 +3276,16 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - **নিরাপত্তা নির্দেশ:** OWNER/ADMIN-এর invitation ইতিমধ্যে পাঠানো হয়েছে; তাদের invitation পুনরায় পাঠাবেন না। MEMBER-এর জন্য rate-limit reset বা Custom SMTP setup নিশ্চিত না করে বারবার invite retry করবেন না।
 - পরবর্তী অবস্থা যাচাই: retry Run-এর final result পড়ুন; তারপর তিনটি Auth user read-only check করুন; সব UUID ঠিক হলে তবেই exact role mapping লিখুন ও privilege test চালান। Login remains disabled until role-gate deployment and live positive/negative login tests complete.
 
+## ১ ডিসেম্বর ২০২৬ — OWNER/ADMIN mapping verified; MEMBER rate-limited
+
+- Final partial verification Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46603563253
+- Job conclusion: `success`; this success is explicitly **PARTIAL**, not completion of all three roles.
+- Auth step logs: OWNER and ADMIN accounts were reused (their invitations had already been sent in Run `46602917356`); MEMBER invite was deferred after Auth Admin API HTTP `429`.
+- Role mapping step: OWNER and ADMIN mappings were written and read back successfully.
+- Live read-only results: `OWNER|OK`, `ADMIN|OK`, `MEMBER|AUTH_USER_MISSING`.
+- Database privilege boundary: `PERMISSION_CHECK|PASS` — authenticated clients cannot read/insert/update `public.user_roles`; service_role has the required access.
+- **No MEMBER Auth account/invitation or role mapping exists yet.** Do not mark the three-role provisioning task complete.
+- The workflow is idempotent for the two existing accounts. After the built-in email quota resets, or Custom SMTP is configured, run it again; it should reuse OWNER/ADMIN and attempt only the missing MEMBER invitation before mapping and verifying all three.
+- App Login Permission is still pending: invitees must accept invitations and set their own passwords; the `role-gate` Edge Function must be deployed; then live OWNER/ADMIN/MEMBER positive and role-mismatch negative sign-in tests must pass. Keep `authReleaseEnabled` disabled until all of these pass.
+- Latest workflow code includes rate-limit deferral, exact role mapping, and a read-only permission check. Current workflow commit: `73842df2bec8384e023458ab6cf66343c6343771`.
+
