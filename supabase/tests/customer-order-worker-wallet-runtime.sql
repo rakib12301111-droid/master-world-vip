@@ -132,7 +132,7 @@ insert into public.worker_jobs(
 (
   '30000000-0000-4000-8000-000000000008',
   '20000000-0000-4000-8000-000000000008',
-  '10000000-0000-4000-8000-000000000001', 'running', 1, 3, now() - interval '1 minute'
+  '10000000-0000-4000-8000-000000000001', 'running', 1, 3, now() + interval '1 hour'
 ),
 (
   '30000000-0000-4000-8000-000000000009',
@@ -234,6 +234,10 @@ begin
     raise exception 'Maximum-attempt failure did not move the order to dispute';
   end if;
 
+  update public.worker_jobs
+     set lease_expires_at = now() - interval '1 minute'
+   where id = '30000000-0000-4000-8000-000000000008';
+
   select * into second_claim
   from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
   if second_claim.job_id is distinct from '30000000-0000-4000-8000-000000000008'::uuid
@@ -244,7 +248,10 @@ begin
   -- Expire the reclaimed lease again, then exercise the bounded recovery RPC.
   update public.worker_jobs
      set lease_expires_at = now() - interval '1 minute'
-   where id = '30000000-0000-4000-8000-000000000008';
+   where id in (
+     '30000000-0000-4000-8000-000000000008',
+     '30000000-0000-4000-8000-000000000009'
+   );
 
   select * into action_result
   from mwvip_private.recover_expired_worker_jobs(10);
