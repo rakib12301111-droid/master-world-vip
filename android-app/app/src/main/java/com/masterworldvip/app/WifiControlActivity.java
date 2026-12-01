@@ -67,7 +67,7 @@ public class WifiControlActivity extends Activity {
 
         TextView title = text("MW UNIVERSAL WI-FI", 22, 0xFFF1C86B, true);
         root.addView(title);
-        root.addView(text("শুধু MASTER WORLD VIP অ্যাপের নেটওয়ার্ক ব্যবহারের জন্য", 13, 0xFFD0D8E4, false));
+        root.addView(text("MASTER WORLD VIP-এর Wi-Fi Scan ও বর্তমান সংযোগের গতি পরীক্ষা", 13, 0xFFD0D8E4, false));
 
         statusView = text("Wi-Fi অনুমতি যাচাই হচ্ছে…", 14, 0xFFFFD98A, false);
         statusView.setPadding(0, dp(14), 0, dp(8));
@@ -88,7 +88,7 @@ public class WifiControlActivity extends Activity {
         root.addView(speed);
 
         TextView disclosure = text(
-            "গোপনীয়তা: Wi-Fi নাম ও সিগন্যাল এই ফোনেই দেখানো হয়। পাসওয়ার্ড অ্যাপে দেখানো, সংরক্ষণ বা recovery করা হয় না; নিরাপদ নেটওয়ার্কে যোগ করার সময় masked input থেকে Android-এর Wi-Fi সিস্টেমে দেওয়া হয়। Android নিজস্বভাবে credential পরিচালনা করতে পারে। অ্যাপ কোনো পাসওয়ার্ড বের করে না।",
+            "গোপনীয়তা: Wi-Fi নাম ও সিগন্যাল এই ফোনেই দেখানো হয়। এই সংস্করণে অ্যাপ কোনো Wi-Fi password নেয় না, সংরক্ষণ করে না, দেখায় না বা recovery করে না।",
             12, 0xFFB9C6D8, false);
         disclosure.setPadding(0, dp(14), 0, dp(14));
         root.addView(disclosure);
@@ -99,7 +99,7 @@ public class WifiControlActivity extends Activity {
         root.addView(networkList);
 
         TextView footer = text(
-            "Auto-connect: আপনি যেসব নেটওয়ার্ক ব্যবহারের অধিকার রাখেন, সেগুলো Android-এর Wi-Fi Suggestion সিস্টেমে যোগ করা যাবে। প্রথমবার Android-কে MW VIP-এর Wi-Fi suggestions অনুমোদন করতে হতে পারে। কোন নেটওয়ার্কে যুক্ত হবে তা Android নির্ধারণ করে; সবচেয়ে দ্রুত নেটওয়ার্কের 100% নিশ্চয়তা অ্যাপ দিতে পারে না।",
+            "কঠোর app-only শর্ত: Android-এর সাধারণ app API দিয়ে Internet-যুক্ত Wi-Fi-কে শুধু MASTER WORLD VIP-এর জন্য exclusive করা যায় না। Auto-connect করলে Android-এর system Wi-Fi অন্য app-ও ব্যবহার করতে পারে। আপনার শর্ত বজায় রাখতে এই সংস্করণে Auto-connect বন্ধ; এখানে শুধু Wi-Fi scan, signal display ও বর্তমান Wi-Fi speed test আছে।",
             12, 0xFFFFD98A, false);
         footer.setPadding(0, dp(18), 0, 0);
         root.addView(footer);
