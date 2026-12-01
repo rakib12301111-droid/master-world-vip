@@ -24,3 +24,15 @@ Supabase Auth URL Configuration-এ Site URL হিসেবে Production GitHu
 - MEMBER invitation আগের HTTP 429 Auth email rate limit-এর কারণে pending ছিল। Rate limit/SMTP readiness যাচাই ছাড়া বারবার workflow চালাবেন না।
 - Invitation গ্রহণ, password set, email confirmation এবং role-based login tests এখনও আলাদা pending gate।
 - কোনো Production migration, password reset বা secret পরিবর্তন করা হয়নি।
+
+## Latest workflow result — 2026-12-01
+- Workflow run #6: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46606500095
+- Run ID: `46606500095`; commit: `13c89026314794e6877c5a70ecec87e1089ad7fb`
+- GitHub Actions job conclusion: `success`, but the workflow's own output is explicitly `PARTIAL`.
+- OWNER: existing Auth account found and reused; role mapping stored and verified (`OWNER|OK`).
+- ADMIN: existing Auth account found and reused; role mapping stored and verified (`ADMIN|OK`).
+- Database permission boundary: `PERMISSION_CHECK|PASS`.
+- MEMBER: Auth invite request returned HTTP 429 (rate limit); no MEMBER invite sent in this run, no MEMBER mapping verified.
+- Important: workflow job success does not mean all three invitations or logins are complete. Do not rerun repeatedly while Auth email rate limit remains.
+- Still pending: MEMBER invite after quota reset / reliable SMTP; inspect each intended Gmail inbox; each person accepts invitation and sets their own password; test successful login and role permissions for all three roles; keep production login release flag disabled until positive and negative tests pass.
+- User action needed for Gmail/password steps: user must open each mailbox and accept the invitation personally. Assistant cannot set or receive their passwords or claim those login tests passed.
