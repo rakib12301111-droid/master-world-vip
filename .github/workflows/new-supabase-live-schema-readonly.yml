@@ -80,10 +80,8 @@ jobs:
           from pg_policies
           where schemaname = 'public' and tablename in ('profiles','user_roles')
           order by tablename, policyname;
-          select 'MIGRATION_HISTORY' as section, version, name
-          from supabase_migrations.schema_migrations
-          where version in ('20261130120000','20261201090000')
-          order by version;
+          select 'MIGRATION_HISTORY_TABLE' as section,
+                 coalesce(to_regclass('supabase_migrations.schema_migrations')::text, 'MISSING') as object_status;
           rollback;
           SQL
           echo "PASS: live schema inventory completed in read-only transaction; no database writes."
