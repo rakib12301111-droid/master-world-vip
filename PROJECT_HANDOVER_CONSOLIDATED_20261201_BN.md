@@ -104,3 +104,15 @@
 - বিকল্প Hosting account-এ project না থাকায় এবং Supabase project access না থাকায় অন্য Hosting-এ deploy করে Supabase-এর database/RPC/Edge Functions-এর বিকল্প live environment বানানো সম্ভব হয়নি। নতুন project/service তৈরি করা হয়নি; billing বা production-impact এড়ানো হয়েছে।
 - পরবর্তী কাজ: (1) Vercel-এ GitHub Login Connection যোগ হলে existing repository link; deployment disabled রেখে build settings যাচাই; (2) Railway project/service তৈরি কেবল owner cost/plan নিশ্চিত করলে; (3) Supabase project access ফিরে এলে intended Staging-এ Wallet migration/API ও Worker deploy/test। কোনো third-party app-এ secret/password চাওয়া বা কপি করা হয়নি।
 - এই আপডেটে কোনো code migration, schema write, deployment, scheduler activation, payment, payout বা Production change হয়নি।
+
+
+## বিনা খরচের অগ্রগতি ও CI পুনঃযাচাই — ১ ডিসেম্বর ২০২৬
+
+- ব্যবহারকারীর নির্দেশ: নতুন কোনো Paid Hosting, subscription বা billable resource নয়; কেবল যাচাইকৃত free-tier পথ ব্যবহার করতে হবে। এই সীমা পরবর্তী কাজেও বজায় থাকবে।
+- GitHub repository public এবং GitHub Actions-এ বর্তমান PR source/runtime checks চালানো যাচ্ছে। সর্বশেষ দেখা PR #45 head `4e5260e16e9a527098c3a1ebb9b52c9c67e9ea68`: `source-security` এবং `disposable-postgres` — উভয়ই SUCCESS (run `46635419947`)।
+- সর্বশেষ দেখা PR #43 head `c23c314def1436804a9ff700055db6dfdcaca7af`: `source-security`, `disposable-postgres`, এবং Supabase CLI config validation — সব SUCCESS (runs `46631929832`, `46631929817`)।
+- PR #47 সর্বশেষ দৃশ্যমান head `1af0876b9e94f00f4387ab9b87bddd08fe5fc579`; আগের handover-এ নথিভুক্ত config validation ও auth source checks সফল। এই API read-only এবং PR #45 migration dependency ছাড়া live balance পড়তে পারবে না।
+- এই checks GitHub-hosted disposable test database/source validation; এগুলো live Supabase Staging deployment, live Wallet API, scheduled Worker, বা real payment test নয়।
+- Free hosting পুনঃযাচাই: Railway project list empty; Vercel `master-world-vip` project search count 0; Supabase connector project lists empty। তাই এই মুহূর্তে কোনো free external backend target পাওয়া যায়নি। GitHub Pages static frontend/asset hosting হিসেবে থাকতে পারে, কিন্তু persistent PostgreSQL ledger, authenticated server-side Wallet RPC, secrets, অথবা 24/7 Worker runtime-এর বিকল্প নয়।
+- বিনা খরচে পরবর্তী নিরাপদ পথ: GitHub Actions disposable CI-তে migration/RPC/Worker regression tests চালিয়ে যাওয়া; GitHub Pages static frontend কাজ আলাদা রাখা; Supabase free project-এ access ফিরলে Staging migration/function deploy করা। Vercel Free/Railway Free-এ account quota/eligibility এবং connection প্রয়োজন; কোনো free service availability বা unlimited runtime ধরে নেওয়া যাবে না।
+- নতুন hosting project/service তৈরি, Paid plan, billing activation, বা Production change করা হয়নি। বাস্তব Wallet/Worker/Payment completion দাবি করা হয়নি।
