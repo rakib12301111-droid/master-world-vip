@@ -35,6 +35,11 @@ begin
      or not has_function_privilege('service_role', 'mwvip_private.claim_next_worker_job(uuid,integer)', 'EXECUTE') then
     raise exception 'Worker claim RPC grants are incorrect';
   end if;
+  if has_function_privilege('authenticated', 'mwvip_private.recover_expired_worker_jobs(integer)', 'EXECUTE')
+     or has_function_privilege('anon', 'mwvip_private.recover_expired_worker_jobs(integer)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'mwvip_private.recover_expired_worker_jobs(integer)', 'EXECUTE') then
+    raise exception 'Expired lease recovery RPC grants are incorrect';
+  end if;
 end;
 $$;
 
