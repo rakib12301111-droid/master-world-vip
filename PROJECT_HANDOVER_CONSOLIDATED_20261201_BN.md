@@ -128,3 +128,29 @@
 - আগের passing CI evidence কেবল আগের commit-গুলোর জন্য প্রযোজ্য; নতুন code change-এর ফল আলাদা করে যাচাই আবশ্যক।
 - Live Staging access/deploy এখনো নেই। কোনো migration apply, Edge Function deploy, scheduler activation, payment, payout বা billable resource তৈরি হয়নি।
 - পরবর্তী ধাপ: নতুন commit-এ disposable PostgreSQL workflow সফল করা; ব্যর্থ হলে নির্দিষ্ট SQL/test error ঠিক করে পুনরায় চালানো; এরপর Worker Recovery endpoint-এর auth/HTTP tests শক্ত করা। Default branch ও RBAC/schema divergence সমাধান না করে PR #43 scheduler merge/activate করা যাবে না।
+
+
+## পরবর্তী Wallet ও Worker নিরাপত্তা পরীক্ষা — ১ ডিসেম্বর ২০২৬
+
+### Wallet Negative-path regression — PASS
+- PR #47-এর বিদ্যমান branch-এ zero amount, unsupported currency, non-MEMBER target এবং outstanding hold ছাড়া payout release প্রত্যাখ্যানের পরীক্ষা যোগ করা হয়েছে।
+- Test commit a9ff0b44897b791fbbb9f8881955e8c431a80f2b; workflow branch trigger commit 0d747d0abfc5c8b11709aedaa143e4890f93ec72।
+- Disposable PostgreSQL 17 workflow run #46654556647: PASS (job disposable-postgres)।
+- Source Security run #46654567968 এবং Supabase Config Validation run #46654567666: PASS।
+- Run link: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46654556647
+
+### Worker Recovery request-guard tests — PASS
+- PR #43-এর বিদ্যমান branch-এ scheduler secret validation এবং recovery batch-size parsing আলাদা pure helper-এ নেওয়া হয়েছে; invalid/short/mismatched secret, unicode comparison, default batch 100, range 1..500 এবং string/boolean/fractional/NaN/Infinity/null rejection test করা হয়েছে।
+- Helper commit 940f33fef6735e396e05ccabd63248739aa10609; strict input validation commit f6047bd8cda83d664eedabbf2b72ad8930330325; unit test commit abcd3e95c381e56411cd2cabbdb85c46b5e096a1; CI test command commit 6139983272dd2a520c3cb9562ff99a502b6f68f3।
+- Order and Worker Edge Functions Static Type Check + Deno unit tests run #46655320955: PASS।
+- Auth Security Source Checks, including disposable PostgreSQL tests, run #46655333612: PASS।
+- Supabase CLI Config Validation run #46655333730: PASS।
+- Run links: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46655320955 ; https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46655333612 ; https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46655333730
+
+### গুরুত্বপূর্ণ সীমা — এখনো Live নয়
+- উপরোক্ত Wallet SQL এবং Worker helper tests GitHub-hosted disposable/local test context-এ PASS; এগুলো Live Supabase Staging-এর HTTP 200, deployed Edge Function, production data বা real transaction প্রমাণ করে না।
+- Worker Recovery-এর actual Staging HTTP request চালানো হয়নি: Supabase project access/required secrets যাচাই করা যাচ্ছে না। Five-minute scheduler default branch-এ সক্রিয় নয়; RBAC schema divergence (`main` lowercase `app_user_roles` বনাম rebuild uppercase `user_roles`) অমীমাংসিত থাকায় merge/retarget নিরাপদ নয়।
+- Wallet authenticated read API ও atomic RPC PR #47/#45 এখনও open/draft/unmerged; Live Staging migration/function deploy হয়নি।
+- SSLCOMMERZ/bKash/Nagad provider-specific sandbox tests-এর জন্য merchant sandbox credentials/API pack নেই। কোনো registration fee, paid plan বা merchant application করা হয়নি। Trust Wallet/crypto disabled।
+- কোনো paid service, billable resource, project creation, secret write, Staging/Production migration, real payment বা payout করা হয়নি।
+- পরবর্তী নিরাপদ ক্রম: (1) main বনাম rebuild schema/RBAC reconciliation-এর আলাদা reviewed change; (2) Staging owner access পুনরুদ্ধার হলে read-only schema + secret presence check; (3) অনুমোদিত Staging deploy; (4) manual HTTP negative/positive tests; (5) HTTP PASS-এর পরে scheduler activation; (6) sandbox credentials থাকলে provider-specific contract tests।
