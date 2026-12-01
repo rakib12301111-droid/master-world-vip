@@ -3097,3 +3097,17 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Supabase Dashboard-এর আগের screenshot-এ “Last migration: No migrations” এবং “Last backup: No backups” দেখা গিয়েছিল; এই Run backup তৈরি বা Supabase-managed backup নিশ্চিত করেনি।
 - পরবর্তী কাজ: Production-এর বর্তমান schema compatibility যাচাই, recoverable backup ও isolated restore-এর বর্তমান প্রমাণ নিশ্চিত করা, তারপর আলাদা approval gate বিবেচনা। Backup/restore readiness ও live schema compatibility প্রমাণ ছাড়া Production apply নয়।
 - Production migration-এর জন্য exact পৃথক অনুমোদন বাক্য `APPLY-MASTER-WORLD-VIP-MIGRATIONS` বাধ্যতামূলক। এই Run বা সাধারণ “আপডেট করুন” অনুরোধ সেই অনুমোদন নয়।
+
+
+## ১ ডিসেম্বর ২০২৬ — নতুন Project encrypted backup/restore Run শুরু
+
+- Workflow: `.github/workflows/new-supabase-encrypted-backup-restore.yml`
+- Trigger fix: push branch list-এ `clean-rebuild-master-world-vip` যোগ করা হয়েছে; আগে শুধু `main` branch-এ push trigger ছিল।
+- Supabase CLI dump invocation সংশোধন: remote connection-এর জন্য `--remote` বদলে `--db-url "$NEW_SUPABASE_DB_URL"` ব্যবহার।
+- Commit: `eb5659f42cd2fed192a119ce3ee64afd1b0d8db0`
+- Run ID: `46592729144`
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46592729144
+- প্রাথমিক step ফল: protected input/target/passphrase validation PASS; Supabase CLI installation PASS।
+- সর্বশেষ status: `in_progress`; Export roles/schema/data step চলমান। Encryption, isolated restore, artifact upload এখনো PASS নয়।
+- Scope: encrypted backup শুধুমাত্র application `public` schema/data এবং roles dump; Supabase-managed Auth/Realtime/Storage সম্পূর্ণ backup নয়।
+- Production-এ কোনো migration/schema write করা হয়নি। Run শেষ না হওয়া পর্যন্ত backup/restore readiness: NOT VERIFIED।
