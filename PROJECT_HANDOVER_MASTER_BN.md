@@ -3355,3 +3355,16 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Remaining separate gates: member must accept/confirm the account and set a password before password sign-in can be proven; deploy the role-gate Edge Function and run live positive/negative role authorization tests; keep app auth release disabled until those pass. This workflow run does NOT prove end-to-end member login.
 - Evidence: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144
 - Job log: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144/job/142846861961
+
+
+## ১ ডিসেম্বর ২০২৬ — MEMBER Login প্রস্তুতি পুনরায় যাচাই
+
+- নিশ্চিত role assignment অপরিবর্তিত: OWNER `r94043908@gmail.com`; ADMIN `rakib12301111@gmail.com`; MEMBER `r01609066610@gmail.com`।
+- GitHub Actions Run `46704522144`, Job `142846861961` পুনরায় read-back: সব ৯টি step `success`; logs-এ `OWNER|OK`, `ADMIN|OK`, `MEMBER|OK`, `PERMISSION_CHECK|PASS`।
+- MEMBER-এর exact Auth account আগে থেকেই ছিল বলে workflow invitation পাঠায়নি: `MEMBER: existing Auth account confirmed; invitation skipped.` এটি email-confirmed status বা password readiness প্রমাণ করে না।
+- `app/shared/auth.js` source read-back: `authReleaseEnabled === true`, Supabase URL ও anon key না থাকলে Login disabled থাকে; sign-in-এর পর `role-gate`-এ expected role ও user UUID যাচাই ব্যর্থ হলে sign-out করে।
+- `supabase/functions/role-gate/index.ts` source আছে; কিন্তু Supabase connector-এর Edge Function list ও read-only SQL request-এ `permission denied` এসেছে। তাই deployed/live function status এবং MEMBER `email_confirmed_at` এই যাচাইয়ে পড়া যায়নি।
+- **Login release PENDING এবং disabled-ই থাকবে।** এই যাচাইয়ে password reset/invitation resend, Edge Function deployment, production setting change বা live login test করা হয়নি।
+- পরবর্তী ধাপ: Supabase project access পুনরুদ্ধার করে MEMBER email confirmation ও Edge Function deployment status read-only যাচাই; তারপর প্রয়োজন হলে password recovery এবং তিনটি account-এর পৃথক real sign-in, expected-dashboard ও cross-role denial tests। Password/OTP নেওয়া যাবে না।
+- Evidence: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144
+- Job: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144/job/142846861961
