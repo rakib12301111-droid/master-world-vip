@@ -66,3 +66,13 @@ Production changes and real transfers require separate explicit approval.
 - Supabase account link MASTER WORLD VIP returned an empty project list.
 - Supabase account link Primary returned an empty project list.
 - Until the user reauthorizes the Supabase connector with the intended Staging project permission, no live schema inspection, migration, Edge Function deploy, or scheduler activation can be performed.
+
+## Follow-up execution check — 1 December 2026
+
+- Retried the connected Supabase account link `MASTER WORLD VIP` using the available Supabase connector: project list still returned empty (`projects: []`). This confirms the authorization/access blocker remains; no Staging schema read, Edge Function deploy, or database change was performed.
+- Re-checked open PR #45 (wallet RPCs) and PR #43 (Worker Recovery): both remain open and unmerged. The wallet PR still has no authenticated Edge Function wrapper; Worker Recovery still has no Staging deployment or active scheduler.
+- Searched the available app/plugin directory for SSLCOMMERZ, bKash, Nagad, and Bangladesh merchant/payout integrations. No matching payment-provider connector was returned. Stripe was returned, but it is not an appropriate Bangladesh merchant default; no Stripe installation or merchant application was attempted.
+- SSLCOMMERZ Sandbox implementation remains blocked on owner-created Sandbox Store ID/password. No credentials were supplied or stored. The implementation must verify server-side IPN signature/notification and then perform server-side Order Validation before any wallet credit; browser redirect alone must never credit a wallet.
+- Trust Wallet remains unconfigured until the owner chooses the supported network and token; crypto deposits/payouts remain disabled.
+- MEMBER invitation HTTP 429 and three-role live acceptance/password/permission tests remain pending; no repeated invitation was sent.
+- No merchant application was submitted, no fees accepted, no production migration, no real payment or payout, and no secrets changed.
