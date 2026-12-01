@@ -3233,3 +3233,12 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - The workflow performed no Auth create/invite, no role-row insert/update, and no Production database write. A green run confirms the diagnostic completed; it does not mean the three accounts exist.
 - Next operation is the owner-controlled Auth Admin invitation of the three confirmed role emails, followed by role-row assignment using only the returned Auth UUIDs and read-only verification. This is an external account/service change and must not be started until the owner gives separate explicit approval to send the three invitation emails and create the corresponding Auth accounts. Invited users set their own passwords; no passwords are generated or disclosed by ChatGPT.
 - No additional Production migration is needed for this step. The existing four-table/RLS foundation remains applied and verified.
+
+## ১ ডিসেম্বর ২০২৬ — Auth Account Provisioning পরবর্তী নির্দেশ
+
+- প্রকল্প-মালিকের নির্দেশ: OWNER, ADMIN ও MEMBER Auth account তৈরি এবং invitation পাঠানোর পরবর্তী কাজটি এই Handover ফাইলে ধরে রাখতে হবে; পরবর্তী কাজের ধারাবাহিকতা এখান থেকেই চালাতে হবে।
+- Auth Admin credential check Run #7-এ PASS করেছে (Run ID: `46599330743`)।
+- বর্তমান read-only ফল: OWNER, ADMIN ও MEMBER — তিনটিই `AUTH_USER_MISSING`; কোনো account বা invitation এখনো তৈরি হয়নি।
+- পরবর্তী বাস্তব ধাপ: তিনটি নিশ্চিত role email-এ Supabase Auth Admin API দিয়ে invitation পাঠানো, invitation থেকে তৈরি Auth UUID-গুলোর সঙ্গে যথাক্রমে OWNER/ADMIN/MEMBER role mapping তৈরি, তারপর read-only verification।
+- নিরাপত্তা-গেট: এই বার্তার অর্থ Handover-এ কাজটি নথিভুক্ত রাখার নির্দেশ; invitation পাঠানো বা Auth account তৈরি করার অনুমোদন নয়। কারণ এগুলো বাস্তব account/service পরিবর্তন। কাজ শুরু করার আগে প্রকল্প-মালিকের আলাদা স্পষ্ট অনুমোদন নিতে হবে। Password ব্যবহারকারী নিজে invitation গ্রহণের পর সেট করবেন; কোনো password বা secret Handover-এ রাখা যাবে না।
+- কোনো নতুন Production migration প্রয়োজন নেই; বিদ্যমান চারটি foundation table ও RLS ইতিমধ্যে apply এবং verify করা হয়েছে।
