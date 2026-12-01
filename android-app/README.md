@@ -40,3 +40,20 @@ A separate manual workflow `.github/workflows/android-release.yml` can build a s
 - `ANDROID_KEY_PASSWORD`
 
 Then run Actions → **Build signed MASTER WORLD VIP Android release**, select `yes` only after confirming the signing key is the long-term project key, and download the verified artifact. Keep an offline backup of the keystore and passwords; losing them may prevent future updates signed with the same app identity. A successful signed APK build is not a Play Store publication or a physical-device acceptance test.
+
+
+## MW Universal Wi-Fi (native Android module)
+
+The Android APK includes a native Smart Wi-Fi screen opened from the MASTER WORLD VIP workspace through a restricted JavaScript bridge.
+
+- Scans visible SSIDs and displays signal level (RSSI).
+- Auto-connect is intentionally disabled because Android's internet-capable Wi-Fi suggestions may make the system Wi-Fi available to other apps.
+- The app does not collect, display, store or recover Wi-Fi passwords.
+- The app scans SSIDs, displays signal strength, binds its own process to an already validated Wi-Fi network where supported, and runs a user-triggered 1 MB download test.
+- The app process may bind to an already validated Wi-Fi default network while the native Wi-Fi screen is open; Android may still expose that system Wi-Fi to other apps.
+- Strict app-only Internet Wi-Fi isolation is not supported by ordinary Android app APIs; therefore automatic connection is not enabled.
+
+Limitations: Android throttles scans; scan results require runtime permission and Location Services on supported devices. The app does not auto-connect because strict app-only Wi-Fi isolation is not available to ordinary Android apps. Captive portals, OEM behavior and user/system policy may affect the current-network speed test. The web/PWA build cannot use native Wi-Fi APIs. Physical-device testing is required before production.
+
+
+Important isolation note: process binding directs MASTER WORLD VIP's own requests to the selected validated Wi-Fi while the Wi-Fi screen is active. Android may still expose its system-default Wi-Fi network to other apps. A normal app cannot make an Internet-capable Wi-Fi network exclusive to itself; that would require managed-device/device-owner controls or a separately approved managed environment.

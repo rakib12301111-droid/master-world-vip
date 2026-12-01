@@ -6,11 +6,15 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.FrameLayout;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
 
 public class MainActivity extends Activity {
     private static final String APP_URL =
@@ -36,6 +40,7 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         webView.setWebChromeClient(new WebChromeClient());
+        webView.addJavascriptInterface(new NativeWifiBridge(), "MWNativeWifi");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -54,8 +59,36 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        setContentView(webView);
+        FrameLayout appFrame = new FrameLayout(this);
+        appFrame.addView(webView, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        Button wifiShortcut = new Button(this);
+        wifiShortcut.setText("MW Smart Wi-Fi");
+        wifiShortcut.setAllCaps(false);
+        wifiShortcut.setTextColor(Color.rgb(25, 18, 7));
+        wifiShortcut.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(241, 200, 107)));
+        wifiShortcut.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, WifiControlActivity.class)));
+        FrameLayout.LayoutParams wifiParams = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM | Gravity.END);
+        wifiParams.setMargins(0, 0, 18, 22);
+        appFrame.addView(wifiShortcut, wifiParams);
+
+        setContentView(appFrame);
         webView.loadUrl(APP_URL);
+    }
+
+    private final class NativeWifiBridge {
+        @JavascriptInterface
+        public void openWifiManager() {
+            runOnUiThread(() -> {
+                Uri current = Uri.parse(webView.getUrl() == null ? "" : webView.getUrl());
+                if ("https".equalsIgnoreCase(current.getScheme()) && APP_HOST.equalsIgnoreCase(current.getHost())) {
+                    startActivity(new Intent(MainActivity.this, WifiControlActivity.class));
+                }
+            });
+        }
     }
 
     @Override
