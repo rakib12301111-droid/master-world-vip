@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
+import { isValidSchedulerSecret, parseRecoveryBatchSize } from "./security.ts";
 
 const allowedOrigin = "https://rakib12301111-droid.github.io";
 const cors = (origin: string | null) => ({
@@ -7,15 +8,6 @@ const cors = (origin: string | null) => ({
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 });
-
-function constantTimeEqual(a: string, b: string): boolean {
-  const left = new TextEncoder().encode(a);
-  const right = new TextEncoder().encode(b);
-  let difference = left.length ^ right.length;
-  const length = Math.max(left.length, right.length);
-  for (let i = 0; i < length; i++) difference |= (left[i] ?? 0) ^ (right[i] ?? 0);
-  return difference === 0;
-}
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
@@ -31,9 +23,7 @@ Deno.serve(async (req: Request) => {
 
   const configuredSchedulerSecret = Deno.env.get("WORKER_RECOVERY_SCHEDULER_SECRET") ?? "";
   const suppliedSchedulerSecret = req.headers.get("x-worker-scheduler-secret") ?? "";
-  const schedulerAuthorized = configuredSchedulerSecret.length >= 32
-    && suppliedSchedulerSecret.length >= 32
-    && constantTimeEqual(configuredSchedulerSecret, suppliedSchedulerSecret);
+  const schedulerAuthorized = isValidSchedulerSecret(configuredSchedulerSecret, suppliedSchedulerSecret);
 
   let actorId: string | null = null;
   if (!schedulerAuthorized) {
@@ -64,8 +54,8 @@ Deno.serve(async (req: Request) => {
   } catch {
     return Response.json({ error: "Invalid JSON request body" }, { status: 400, headers });
   }
-  const batchSize = input.batch_size === undefined ? 100 : Number(input.batch_size);
-  if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 500) {
+  const batchSize = parseRecoveryBatchSize(input.batch_size);
+  if (batchSize === null) {
     return Response.json({ error: "batch_size must be an integer from 1 to 500" }, { status: 400, headers });
   }
 
