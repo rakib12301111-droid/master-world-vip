@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d19">
-<title>MASTER WORLD VIP — Universal App Connections</title>
+<title>MASTER WORLD VIP — App Connection Center</title>
 <link rel="stylesheet" href="../shared.css"><script src="../shared/config.js"></script><script type="module" src="../shared/integrations.js"></script>
 <style>
 .intro{color:#aeb9cb;line-height:1.7;max-width:760px}.connection-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:22px 0}
@@ -12,22 +12,27 @@
 [hidden]{display:none!important}
 </style></head>
 <body><main class="dashboard">
-<p class="eyebrow">MASTER WORLD VIP · SHARED APP CONTROL</p><h1>Universal App Connection</h1>
-<p class="intro">OWNER, ADMIN ও MEMBER—তিন ধরনের অ্যাকাউন্ট থেকেই এই কেন্দ্র ব্যবহার করা যাবে। প্রত্যেকের অনুমতি আলাদা থাকবে এবং সার্ভার যাচাই করবে।</p>
-<p class="note" data-dashboard-status role="status" aria-live="polite">Checking secure session and role permissions…</p>
+<p class="eyebrow">MASTER WORLD VIP · OWNER CONTROL</p><h1>Universal App Connection Center</h1>
+<p class="intro">OWNER সব সংযোগ ও permission নিয়ন্ত্রণ করবেন। ADMIN কেবল OWNER-বরাদ্দ করা সংযোগ ব্যবহার ও পর্যবেক্ষণ করবেন। MEMBER-এর app-connection permission নেই।</p>
+<p class="note" data-dashboard-status role="status" aria-live="polite">নিরাপদ সেশন ও অনুমতি যাচাই হচ্ছে…</p>
 <p class="module-state">Signed in role: <strong data-role-label>Verifying…</strong></p>
-<section data-owner-only class="dashboard-card" hidden><h2>OWNER Global Control</h2><p>সব provider অনুমোদন, সংযোগের scope, ADMIN access, audit log এবং disconnect/revoke নিয়ন্ত্রণ।</p><span class="module-state">OWNER-only controls · backend implementation pending</span></section>
-<section data-admin-or-owner class="dashboard-card" hidden><h2>ADMIN Assigned Connections</h2><p>OWNER কর্তৃক বরাদ্দ করা অ্যাপ ও অনুমোদিত কাজ ব্যবহার/পর্যবেক্ষণ। ADMIN নিজে global permission বাড়াতে পারবেন না।</p><span class="module-state">Scoped access · backend implementation pending</span><div class="security" style="margin-top:14px"><strong>ADMIN বিশেষ AI সহকারী</strong><p>ADMIN নিজের ভাষায় পরামর্শ বা কাজের নির্দেশ দিতে পারবেন। AI নির্দেশ বিশ্লেষণ করে OWNER-বরাদ্দ করা অ্যাপ ও অনুমতির মধ্যে আপডেট, সেটআপ, পর্যবেক্ষণ ও সমস্যা সমাধানের কাজ করবে। কাজের অবস্থা, ফলাফল ও ত্রুটি ADMIN দেখতে পারবেন।</p><p><strong>নিরাপত্তা:</strong> OWNER-এর সীমা অতিক্রম নয়। পেমেন্ট/অর্থ লেনদেন, ডেটা মুছে ফেলা, production পরিবর্তন বা অন্য সংবেদনশীল কাজে আলাদা অনুমোদন লাগবে।</p><span class="module-state">AI execution backend not connected yet · no task runs from this page</span></div></section>
-<section data-member-or-above class="dashboard-card" hidden><h2>MEMBER Personal Connections</h2><p>নিজের অনুমোদিত অ্যাপ/সার্ভিস যুক্ত ও ব্যবহার করার ব্যবস্থা; OWNER/ADMIN-এর গোপন সংযোগ বা platform control দেখা যাবে না।</p><span class="module-state">Personal access · backend implementation pending</span></section>
-<h2>অ্যাপ ও সার্ভিস ক্যাটাগরি</h2>
+<section data-owner-only class="dashboard-card" hidden><h2>OWNER Global Control</h2><p>Provider অনুমোদন, connection scope, ADMIN permission assignment, revoke/disconnect, security policy ও audit log-এর পূর্ণ নিয়ন্ত্রণ।</p><span class="module-state">OWNER-only · live backend controls pending</span></section>
+<section data-admin-or-owner class="dashboard-card" hidden><h2>ADMIN Assigned Connections</h2><p>শুধু OWNER কর্তৃক বরাদ্দ করা app/service ব্যবহার ও পর্যবেক্ষণ। ADMIN নতুন global provider, secret বা permission নিজে যোগ/বাড়াতে পারবেন না।</p><span class="module-state">Permission-scoped · backend enforcement pending</span></section>
+<section data-owner-or-admin class="dashboard-card" hidden><h2>01 · 24/7 Automatic Work System</h2><p>প্রথম অগ্রাধিকার: task/order intake, AI processing, smart assignment, queue/worker, retry, quota, server health, error log ও automated reporting. OWNER পূর্ণ নিয়ন্ত্রণ; ADMIN বরাদ্দ scope পরিচালনা করবেন।</p><span class="module-state">UI priority set · live execution needs backend verification</span></section>
+<section data-owner-or-admin class="dashboard-card" hidden><h2>02 · App Ads & Revenue System</h2><p>দ্বিতীয় অগ্রাধিকার: ad network integration, placements, policy-safe ad delivery, impression/click validation, conversion ও payout reconciliation. OWNER পূর্ণ নিয়ন্ত্রণ; ADMIN বরাদ্দ scope পরিচালনা করবেন; MEMBER শুধু বিজ্ঞাপন দেখবেন।</p><span class="module-state">Ad provider/backend integration pending</span></section>
+<section data-owner-or-admin class="dashboard-card" hidden><h2>03 · In-App Purchase & Subscription</h2><p>প্যাকেজ, checkout, subscription renewal/cancellation, refund এবং server-verified entitlement. OWNER পূর্ণ নিয়ন্ত্রণ; ADMIN কেবল অনুমোদিত কাজ করবেন।</p><span class="module-state">Payment/subscription backend pending</span></section>
+<section data-owner-or-admin class="dashboard-card" hidden><h2>Role Permission Matrix</h2><p><strong>OWNER:</strong> সব অ্যাপ সংযোগ, Automatic Work, Ads, Revenue ও Payment-এ পূর্ণ নিয়ন্ত্রণ।</p><p><strong>ADMIN:</strong> app connection ও payment-এ OWNER-বরাদ্দ permission; Automatic Work ও Ads পরিচালনা; সীমিত revenue report.</p><p><strong>MEMBER:</strong> app connection নেই; অনুমোদিত Paid Plan থাকলে Automatic Work ব্যবহার; বিজ্ঞাপন দেখা; নিজের revenue/transaction তথ্য দেখা ও নিজের payment করা।</p><span class="module-state">Server-side permission checks mandatory</span></section>
+<h2>অ্যাপ ও সার্ভিস সংযোগ</h2>
 <section class="connection-grid" aria-label="Available connector categories">
-<article class="connection-card"><h2>Developer & Hosting</h2><p>GitHub, Vercel, Replit এবং অন্যান্য code/deployment platform.</p><span class="state">Provider adapter required</span><button type="button" disabled>Connect after secure setup</button></article>
+<article class="connection-card"><h2>Developer & Hosting</h2><p>GitHub, Replit, Vercel এবং code/deployment platform.</p><span class="state">Provider adapter required</span><button type="button" disabled>Connect after secure setup</button></article>
 <article class="connection-card"><h2>Database & Backend</h2><p>Supabase, Neon, PostgreSQL এবং অনুমোদিত backend API.</p><span class="state">Provider adapter required</span><button type="button" disabled>Connect after secure setup</button></article>
 <article class="connection-card"><h2>Payment & Finance</h2><p>SSLCOMMERZ, bKash, Nagad এবং অনুমোদিত payment provider.</p><span class="state">Sandbox adapter required</span><button type="button" disabled>Connect after secure setup</button></article>
+<article class="connection-card"><h2>Ads Networks</h2><p>বিজ্ঞাপন নেটওয়ার্ক, ad placements, policy checks, reporting ও verified payout data.</p><span class="state">Ad network adapter required</span><button type="button" disabled>Connect after secure setup</button></article>
 <article class="connection-card"><h2>Email & Communication</h2><p>Gmail, Microsoft 365, Slack, Telegram এবং messaging services.</p><span class="state">OAuth/API adapter required</span><button type="button" disabled>Connect after secure setup</button></article>
 <article class="connection-card"><h2>Cloud & Storage</h2><p>Google Drive, OneDrive, Cloudflare R2 এবং অন্যান্য storage.</p><span class="state">OAuth/API adapter required</span><button type="button" disabled>Connect after secure setup</button></article>
 <article class="connection-card"><h2>Custom App / API / MCP</h2><p>নিজস্ব HTTPS API, webhook অথবা MCP server—যেখানে provider অনুমতি দেয়।</p><span class="state">Generic adapter planned</span><button type="button" disabled>Connect after secure setup</button></article>
 </section>
-<section class="security"><strong>গুরুত্বপূর্ণ</strong><br>এটি তিনটি role-এর জন্য UI ও permission-aware access scaffold। এখনো বাস্তব provider connection চালু হয়নি। প্রতিটি সংযোগের server-side OAuth/API adapter, encrypted token vault, database access rules, audit log এবং role tests তৈরি না হওয়া পর্যন্ত Connect বোতাম বন্ধ থাকবে। MEMBER কখনো platform-wide credentials বা OWNER-এর গোপন তথ্য পাবে না।</section>
+<section class="security"><strong>Revenue safety</strong><br>কোনো বিজ্ঞাপনের click বা impression নিজে আয় নয়। Ad network-এর invalid-traffic checks, conversion reconciliation এবং settled payout নিশ্চিত হওয়ার পরই revenue ledger-এ আয় ধরা হবে। Member কোনো platform-wide credential বা অন্যের account data দেখতে পারবেন না।</section>
+<section class="security" style="margin-top:12px"><strong>Connection security</strong><br>এটি permission-aware UI scaffold। বাস্তব provider connection চালুর আগে server-side OAuth/API adapter, encrypted token vault, database access rules, audit log, revoke flow এবং OWNER/ADMIN positive-negative role tests সম্পন্ন করতে হবে। তাই Connect বোতাম আপাতত disabled।</section>
 <button type="button" data-sign-out>Sign out</button><a class="back" data-back-dashboard href="../index.html">← Dashboard-এ ফিরে যান</a><p><a href="../index.html">Main site</a></p>
 </main></body></html>
