@@ -729,3 +729,44 @@ grant execute on function mwvip_private.verify_and_record_payment(uuid,text,text
 
 comment on function mwvip_private.verify_and_record_payment(uuid,text,text,text,text,numeric,text,text,text) is
   'Atomically records a provider-signature-verified payment and funds the quoted order. Must only be called after provider-specific signature and transaction verification in a trusted Edge Function.';
+
+
+-- Payment method registry. Provider credentials are NEVER stored in this table;
+-- keep secrets in Supabase Edge Function secrets. Methods stay disabled until
+-- provider-specific sandbox tests and owner production approval are complete.
+create table if not exists public.payment_method_catalog (
+  method_code text primary key check (method_code ~ '^[a-z][a-z0-9_]{1,49}$'),
+  display_name text not null check (length(btrim(display_name)) between 2 and 100),
+  method_kind text not null check (method_kind in ('aggregator','mobile_money','crypto_wallet','bank_transfer','international_gateway')),
+  supported_currencies text[] not null default '{}'::text[],
+  status text not null default 'disabled'
+    check (status in ('disabled','sandbox_pending','sandbox_passed','production_approved')),
+  enabled boolean not null default false,
+  display_order integer not null default 100 check (display_order between 0 and 10000),
+  public_settings jsonb not null default '{}'::jsonb check (jsonb_typeof(public_settings) = 'object'),
+  updated_at timestamptz not null default now(),
+  check (enabled = (status = 'production_approved'))
+);
+
+alter table public.payment_method_catalog enable row level security;
+alter table public.payment_method_catalog force row level security;
+revoke all on public.payment_method_catalog from public, anon, authenticated;
+grant all on public.payment_method_catalog to service_role;
+
+insert into public.payment_method_catalog(
+  method_code, display_name, method_kind, supported_currencies, status, enabled, display_order, public_settings
+) values
+  ('sslcommerz', 'SSLCOMMERZ', 'aggregator', array['BDT']::text[], 'disabled', false, 10, '{"integration":"hosted_checkout_ipn_validation"}'::jsonb),
+  ('bkash_merchant', 'bKash Merchant', 'mobile_money', array['BDT']::text[], 'disabled', false, 20, '{"integration":"merchant_api"}'::jsonb),
+  ('nagad_merchant', 'Nagad Merchant', 'mobile_money', array['BDT']::text[], 'disabled', false, 30, '{"integration":"merchant_api"}'::jsonb),
+  ('trust_wallet', 'Trust Wallet', 'crypto_wallet', '{}'::text[], 'disabled', false, 40, '{"integration":"wallet_connect_onchain","network":"not_selected","token":"not_selected"}'::jsonb),
+  ('bank_transfer', 'Bank Transfer (Manual Verification)', 'bank_transfer', array['BDT','USD']::text[], 'disabled', false, 50, '{"verification":"admin_manual_reconciliation"}'::jsonb)
+on conflict (method_code) do update set
+  display_name = excluded.display_name,
+  method_kind = excluded.method_kind,
+  supported_currencies = excluded.supported_currencies,
+  public_settings = excluded.public_settings,
+  updated_at = now();
+
+comment on table public.payment_method_catalog is
+  'Server-only payment method registry. No provider credentials. Every method disabled until sandbox validation and explicit owner production approval.';
