@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - clean-rebuild-master-world-vip
+      - fix/staging-worker-recovery-scheduler-20261201
     paths:
       - "supabase/functions/worker-claim/**"
       - "supabase/functions/worker-job-action/**"
