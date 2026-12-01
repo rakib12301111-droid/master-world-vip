@@ -1,0 +1,27 @@
+name: Worker Claim Edge Function Static Type Check
+
+on:
+  push:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "supabase/functions/worker-claim/**"
+      - ".github/workflows/worker-claim-edge-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Worker Claim Edge Function
+        run: deno check supabase/functions/worker-claim/index.ts
