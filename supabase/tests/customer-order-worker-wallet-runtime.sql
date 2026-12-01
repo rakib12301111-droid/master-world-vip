@@ -44,10 +44,10 @@ insert into public.user_roles(user_id, role)
 values ('10000000-0000-4000-8000-000000000001', 'MEMBER');
 
 insert into public.customer_orders(
-  id, order_code, work_type, description, currency, customer_amount, status, payment_status
+  id, order_code, work_type, work_class, description, currency, customer_amount, status, payment_status
 ) values (
   '20000000-0000-4000-8000-000000000001', 'TEST-FUNDED-001',
-  'document-processing', 'Disposable test order for worker queue validation.',
+  'document-processing', 'STANDARD_BDT', 'Disposable test order for worker queue validation.',
   'BDT', 1000, 'funded', 'verified'
 );
 
