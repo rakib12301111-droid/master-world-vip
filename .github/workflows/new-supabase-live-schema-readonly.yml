@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 8
     env:
       DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+      OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
+      ADMIN_GMAIL: ${{ secrets.ADMIN_GMAIL }}
+      MEMBER_GMAIL: ${{ secrets.MEMBER_GMAIL }}
     steps:
       - name: Validate target URL without printing credentials
         shell: bash
@@ -55,6 +58,27 @@ jobs:
                  coalesce(to_regclass('public.profiles')::text, 'MISSING') as object_status;
           select 'AUTH_USERS_TABLE' as section,
                  coalesce(to_regclass('auth.users')::text, 'MISSING') as object_status;
+          SQL
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+            -v owner_email="$OWNER_GMAIL" \
+            -v admin_email="$ADMIN_GMAIL" \
+            -v member_email="$MEMBER_GMAIL" <<'SQL'
+          begin transaction read only;
+          with expected(role_name, email) as (
+            values
+              ('OWNER', lower(:'owner_email')),
+              ('ADMIN', lower(:'admin_email')),
+              ('MEMBER', lower(:'member_email'))
+          )
+          select e.role_name,
+                 case when u.id is null then 'AUTH_USER_MISSING' else 'AUTH_USER_EXISTS' end as auth_status,
+                 case when u.email_confirmed_at is null then 'EMAIL_NOT_CONFIRMED' else 'EMAIL_CONFIRMED' end as email_status
+          from expected e
+          left join auth.users u on lower(u.email) = e.email
+          order by case e.role_name when 'OWNER' then 1 when 'ADMIN' then 2 else 3 end;
+          rollback;
+          SQL
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
           select 'PUBLIC_TABLE_COLUMNS' as section, table_name, column_name, data_type, is_nullable
           from information_schema.columns
           where table_schema = 'public'
