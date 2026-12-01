@@ -2,7 +2,7 @@
 
 **আপডেট:** ২ ডিসেম্বর ২০২৬  
 **Development branch:** feature/mw-vip-smart-wifi-autoconnect-20261202  
-**অবস্থা:** Source updated; Android CI build and physical-device acceptance pending.
+**অবস্থা:** PR #52 merged; PR-head Android debug APK build PASS; merged-branch rebuild and physical-device acceptance pending.
 
 ## ব্যবহারকারীর অনুমোদিত আচরণ
 
