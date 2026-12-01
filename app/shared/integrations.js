@@ -25,7 +25,7 @@ async function protectIntegrationCenter() {
   const { data: gate, error: gateError } = await client.functions.invoke("role-gate", {
     headers: { Authorization: `Bearer ${session.access_token}` },
   });
-  if (gateError || gate?.user_id !== session.user.id || !["OWNER", "ADMIN", "MEMBER"].includes(gate?.role)) {
+  if (gateError || gate?.user_id !== session.user.id || !["OWNER", "ADMIN"].includes(gate?.role)) {
     await client.auth.signOut();
     window.location.replace("./index.html");
     return;
