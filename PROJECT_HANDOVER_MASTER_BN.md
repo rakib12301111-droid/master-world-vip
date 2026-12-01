@@ -2308,3 +2308,13 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Payment provider sandbox credentials/signature docs were not available; no SSLCOMMERZ, bKash, Nagad, Trust Wallet or other provider sandbox transaction was executed.
 
 **Current truth:** JWT verifier code + unit tests PASS; rollback-only Wallet function exercise PASS; empty-queue Worker recovery guard PASS. Authenticated Wallet RLS/live API NOT READY; Neon Worker API/Scheduler NOT DEPLOYED; Payment Sandbox NOT CONNECTED. Production unchanged.
+
+
+## ১ ডিসেম্বর ২০২৬ — Staging Auth preflight ফলাফল
+
+- Read-only Staging Auth preflight workflow-কে hardening branch-এও চালানোর trigger যোগ করা হয়েছে।
+- Run ID: `46662812416` — FAILED at first preflight step; কোনো login request পাঠানো হয়নি, কারণ required GitHub Actions secrets অনুপস্থিত ছিল।
+- Log-এ ফাঁকা পাওয়া required values: `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STAGING_OWNER_PASSWORD`, `STAGING_ADMIN_PASSWORD`, `STAGING_MEMBER_PASSWORD`। প্রথমে `BASE_URL` অনুপস্থিত থাকায় workflow থেমেছে; পরের login step SKIPPED।
+- এই secret values চ্যাটে পাঠানো যাবে না। মালিক GitHub repository Settings → Secrets and variables → Actions-এ Staging-only values যোগ করবেন; Production secrets ব্যবহার করা যাবে না।
+- JWT unit test PR check SUCCESS; static migration-safety check আলাদা করে FAILED কারণ `scripts/verify-community-live-readiness.py`-তে “production workflow covers every SQL migration exactly once” এবং “all latest database migrations are present” — এই দুই assertion fail করেছে। এটি এই JWT verifier test-এর failure নয়; merge-এর আগে migration inventory/workflow mismatch আলাদাভাবে পর্যালোচনা করতে হবে।
+- PR #49 এখনো open; merge করা হয়নি।
