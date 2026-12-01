@@ -147,7 +147,7 @@ insert into public.customer_orders(
 );
 
 -- Cross-currency/commission and unverified payment constraints.
-do $
+do $test$
 begin
   begin
     insert into public.payment_events(
@@ -199,7 +199,7 @@ begin
     end if;
   end;
 end;
-$;
+$test$;
 
 insert into public.customer_orders(
   id, order_code, work_type, work_class, description, currency,
