@@ -151,6 +151,48 @@ create table if not exists public.admin_profit_ledger (
   )
 );
 
+
+create or replace function mwvip_private.validate_admin_profit_posting()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+declare
+  source_order record;
+begin
+  select o.currency, o.work_class, o.status, o.payment_status, o.customer_amount
+    into source_order
+    from public.customer_orders o
+   where o.id = new.source_order_id;
+
+  if not found then
+    raise exception 'Profit source order does not exist';
+  end if;
+  if source_order.status <> 'settled' or source_order.payment_status <> 'settled' then
+    raise exception 'Admin profit can be posted only after customer payment and order settlement';
+  end if;
+  if new.currency <> source_order.currency or new.work_class <> source_order.work_class then
+    raise exception 'Profit currency/work class must match the source order';
+  end if;
+  if new.settled_income > source_order.customer_amount then
+    raise exception 'Settled income cannot exceed the verified customer order amount';
+  end if;
+  if new.commission_amount <> round(new.settled_income * new.commission_rate, 4) then
+    raise exception 'Commission amount does not match the configured rate';
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function mwvip_private.validate_admin_profit_posting() from public, anon, authenticated;
+grant execute on function mwvip_private.validate_admin_profit_posting() to service_role;
+
+drop trigger if exists admin_profit_settlement_guard on public.admin_profit_ledger;
+create trigger admin_profit_settlement_guard
+before insert on public.admin_profit_ledger
+for each row execute function mwvip_private.validate_admin_profit_posting();
+
+
 create table if not exists public.refund_reserve_ledger (
   id uuid primary key default gen_random_uuid(),
   source_order_id uuid not null references public.customer_orders(id) on delete restrict,
