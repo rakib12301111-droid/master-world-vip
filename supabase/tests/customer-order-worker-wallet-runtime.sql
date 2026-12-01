@@ -513,4 +513,165 @@ insert into public.admin_profit_ledger(
   50, 0.35, 17.5, 'profit-high-volume-usd-001', now()
 );
 
-select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit, retry/exhaustion and expired-lease recovery, atomic verified-payment/idempotency and quote matching, disabled multi-provider catalog, unquoted-order queue denial, immutable ledger, idempotency, payment evidence and settlement-only profit constraints.' as disposable_test_result;
+-- Atomic Member Wallet RPC acceptance: credits, holds, releases, duplicate replay and no overdraft.
+do $wallet_rpc_grants$
+begin
+  if has_function_privilege('authenticated', 'mwvip_private.post_member_wallet_transaction(uuid,text,numeric,text,text,uuid,text,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'mwvip_private.post_member_wallet_transaction(uuid,text,numeric,text,text,uuid,text,text)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'mwvip_private.post_member_wallet_transaction(uuid,text,numeric,text,text,uuid,text,text)', 'EXECUTE') then
+    raise exception 'Member Wallet posting RPC grants are incorrect';
+  end if;
+  if has_function_privilege('authenticated', 'mwvip_private.get_member_wallet_balances(uuid)', 'EXECUTE')
+     or has_function_privilege('anon', 'mwvip_private.get_member_wallet_balances(uuid)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'mwvip_private.get_member_wallet_balances(uuid)', 'EXECUTE') then
+    raise exception 'Member Wallet balance RPC grants are incorrect';
+  end if;
+end;
+$wallet_rpc_grants$;
+
+set role service_role;
+do $wallet_rpc_test$
+declare
+  posted record;
+  balance_row record;
+  payout_id uuid := '50000000-0000-4000-8000-000000000001';
+begin
+  select * into posted from mwvip_private.post_member_wallet_transaction(
+    '10000000-0000-4000-8000-000000000001', 'BDT', 100, 'task_reward',
+    'worker_order', '20000000-0000-4000-8000-000000000001',
+    'wallet-task-reward-100', 'Verified disposable task reward');
+  if posted.duplicate or posted.signed_amount <> 100 or posted.balance_after <> 125 then
+    raise exception 'Task reward credit did not post the expected balance';
+  end if;
+
+  select * into posted from mwvip_private.post_member_wallet_transaction(
+    '10000000-0000-4000-8000-000000000001', 'BDT', 100, 'task_reward',
+    'worker_order', '20000000-0000-4000-8000-000000000001',
+    'wallet-task-reward-100', 'Verified disposable task reward');
+  if not posted.duplicate or posted.balance_after <> 125 then
+    raise exception 'Exact reward replay was not idempotent';
+  end if;
+
+  select * into posted from mwvip_private.post_member_wallet_transaction(
+    '10000000-0000-4000-8000-000000000001', 'BDT', 60, 'payout_hold',
+    'member_payout', payout_id, 'wallet-payout-hold-60', 'Hold funds pending payout review');
+  if posted.duplicate or posted.signed_amount <> -60 or posted.balance_after <> 65 then
+    raise exception 'Payout hold did not debit available balance';
+  end if;
+
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000001', 'BDT', 70, 'payout_hold',
+      'member_payout', '50000000-0000-4000-8000-000000000002',
+      'wallet-payout-overdraw-70', 'Must fail due to insufficient balance');
+    raise exception 'Wallet accepted a payout hold larger than the available balance';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet accepted a payout hold larger than the available balance' then raise; end if;
+    if position('Insufficient available' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  select * into posted from mwvip_private.post_member_wallet_transaction(
+    '10000000-0000-4000-8000-000000000001', 'BDT', 20, 'payout_release',
+    'member_payout', payout_id, 'wallet-payout-release-20', 'Release part of rejected payout hold');
+  if posted.duplicate or posted.signed_amount <> 20 or posted.balance_after <> 85 then
+    raise exception 'Payout hold release did not credit available balance';
+  end if;
+
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000001', 'BDT', 50, 'payout_release',
+      'member_payout', payout_id, 'wallet-payout-release-over-50', 'Must fail beyond remaining held amount');
+    raise exception 'Wallet released more than the outstanding payout hold';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet released more than the outstanding payout hold' then raise; end if;
+    if position('exceeds the outstanding hold' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  select * into posted from mwvip_private.post_member_wallet_transaction(
+    '10000000-0000-4000-8000-000000000001', 'BDT', 10, 'refund_credit',
+    'customer_refund', '20000000-0000-4000-8000-000000000001',
+    'wallet-refund-credit-10', 'Approved refund credit');
+  if posted.duplicate or posted.signed_amount <> 10 or posted.balance_after <> 95 then
+    raise exception 'Refund credit did not post correctly';
+  end if;
+
+  select * into balance_row from mwvip_private.get_member_wallet_balances(
+    '10000000-0000-4000-8000-000000000001') where currency = 'BDT';
+  if balance_row.ledger_balance <> 95 then raise exception 'BDT balance read RPC returned an incorrect balance'; end if;
+
+  select * into balance_row from mwvip_private.get_member_wallet_balances(
+    '10000000-0000-4000-8000-000000000001') where currency = 'USD';
+  if balance_row.ledger_balance <> 0 then raise exception 'USD balance read RPC should return zero when no USD ledger entries exist'; end if;
+
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000001', 'BDT', 101, 'task_reward',
+      'worker_order', '20000000-0000-4000-8000-000000000001',
+      'wallet-task-reward-100', 'Conflicting replay must be rejected');
+    raise exception 'Wallet accepted conflicting reuse of an idempotency key';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet accepted conflicting reuse of an idempotency key' then raise; end if;
+    if position('idempotency key conflicts' in sqlerrm) = 0 then raise; end if;
+  end;
+end;
+$wallet_rpc_test$;
+reset role;
+
+select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit, retry/exhaustion and expired-lease recovery, atomic verified-payment/idempotency and quote matching, disabled multi-provider catalog, unquoted-order queue denial, immutable ledger, atomic Member Wallet reward/refund credit, payout hold/release, overdraft rejection, balance read and idempotent replay, payment evidence and settlement-only profit constraints.' as disposable_test_result;
+
+
+-- Negative-path Member Wallet checks: invalid amounts/currency, non-member targets and unbacked releases.
+insert into auth.users(id, email)
+values ('10000000-0000-4000-8000-000000000099', 'admin-fixture@example.invalid');
+insert into public.user_roles(user_id, role)
+values ('10000000-0000-4000-8000-000000000099', 'ADMIN');
+
+set role service_role;
+do $wallet_negative_tests$
+begin
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000001', 'BDT', 0, 'task_reward',
+      'worker_order', '20000000-0000-4000-8000-000000000001',
+      'wallet-invalid-zero-amount', 'Zero amount must be rejected');
+    raise exception 'Wallet accepted a zero-value transaction';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet accepted a zero-value transaction' then raise; end if;
+    if position('Invalid Member Wallet transaction input' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000001', 'EUR', 1, 'task_reward',
+      'worker_order', '20000000-0000-4000-8000-000000000001',
+      'wallet-invalid-currency', 'Unsupported currency must be rejected');
+    raise exception 'Wallet accepted an unsupported currency';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet accepted an unsupported currency' then raise; end if;
+    if position('Invalid Member Wallet transaction input' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000099', 'BDT', 1, 'task_reward',
+      'worker_order', '20000000-0000-4000-8000-000000000001',
+      'wallet-nonmember-credit', 'Admin must not receive a member wallet credit');
+    raise exception 'Wallet accepted a non-MEMBER target';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet accepted a non-MEMBER target' then raise; end if;
+    if position('mapped MEMBER' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  begin
+    perform * from mwvip_private.post_member_wallet_transaction(
+      '10000000-0000-4000-8000-000000000001', 'BDT', 1, 'payout_release',
+      'member_payout', '50000000-0000-4000-8000-000000000099',
+      'wallet-release-without-hold', 'Cannot release funds never held');
+    raise exception 'Wallet released funds without an outstanding hold';
+  exception when raise_exception then
+    if sqlerrm = 'Wallet released funds without an outstanding hold' then raise; end if;
+    if position('exceeds the outstanding hold' in sqlerrm) = 0 then raise; end if;
+  end;
+end;
+$wallet_negative_tests$;
+reset role;

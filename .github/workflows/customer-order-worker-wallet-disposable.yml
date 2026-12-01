@@ -4,8 +4,11 @@ on:
   push:
     branches:
       - clean-rebuild-master-world-vip
+      - feat/member-wallet-atomic-rpcs-clean-20261201
+      - feat/member-wallet-balance-read-api-20261201
     paths:
       - "supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
+      - "supabase/migrations/20261201150000_member_wallet_atomic_transactions.sql"
       - "supabase/tests/customer-order-worker-wallet-runtime.sql"
       - "supabase/functions/worker-claim/**"
       - "supabase/config.toml"
@@ -71,17 +74,25 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mwvip-migration-scaffold/supabase/migrations"
           cd "$RUNNER_TEMP/mwvip-migration-scaffold"
           supabase migration new customer_order_worker_wallet
-          generated="$(find supabase/migrations -maxdepth 1 -type f -name '*_customer_order_worker_wallet.sql' -print -quit)"
-          test -n "$generated"
-          cp "$GITHUB_WORKSPACE/supabase/migrations/20261201120000_customer_order_worker_wallet.sql" "$generated"
-          echo "CLI-generated migration scaffold created; applying its reviewed SQL only to disposable PostgreSQL."
+          base_generated="$(find supabase/migrations -maxdepth 1 -type f -name '*_customer_order_worker_wallet.sql' -print -quit)"
+          test -n "$base_generated"
+          cp "$GITHUB_WORKSPACE/supabase/migrations/20261201120000_customer_order_worker_wallet.sql" "$base_generated"
+          supabase migration new member_wallet_atomic_transactions
+          wallet_generated="$(find supabase/migrations -maxdepth 1 -type f -name '*_member_wallet_atomic_transactions.sql' -print -quit)"
+          test -n "$wallet_generated"
+          cp "$GITHUB_WORKSPACE/supabase/migrations/20261201150000_member_wallet_atomic_transactions.sql" "$wallet_generated"
+          echo "CLI-generated migration scaffolds created; applying both reviewed SQL files only to disposable PostgreSQL."
 
       - name: Apply migration to disposable PostgreSQL only
         shell: bash
         run: |
           set -euo pipefail
-          generated="$(find "$RUNNER_TEMP/mwvip-migration-scaffold/supabase/migrations" -maxdepth 1 -type f -name '*_customer_order_worker_wallet.sql' -print -quit)"
-          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$generated"
+          migration_dir="$RUNNER_TEMP/mwvip-migration-scaffold/supabase/migrations"
+          base_generated="$(find "$migration_dir" -maxdepth 1 -type f -name '*_customer_order_worker_wallet.sql' -print -quit)"
+          wallet_generated="$(find "$migration_dir" -maxdepth 1 -type f -name '*_member_wallet_atomic_transactions.sql' -print -quit)"
+          test -n "$base_generated" && test -n "$wallet_generated"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$base_generated"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$wallet_generated"
 
       - name: Run RLS, grants, worker lease, payment and immutable ledger tests
         shell: bash
