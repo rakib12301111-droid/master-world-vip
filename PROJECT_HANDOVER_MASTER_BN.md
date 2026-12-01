@@ -3395,3 +3395,13 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Login release বন্ধ/PENDING থাকবে। ADMIN ও MEMBER-এর confirmation/password প্রস্তুতি, Role Gate deployment/readiness এবং তিনটি account-এর positive/negative live authorization tests সম্পন্ন না হওয়া পর্যন্ত Login চালু করা যাবে না।
 - Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46706247413
 - Job logs: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46706247413/job/142853067572
+
+
+## ১ ডিসেম্বর ২০২৬ — Role Gate deployment read-only audit workflow যোগ
+
+- নতুন workflow: `.github/workflows/role-gate-deployment-audit.yml`। Source commit: `884282a737951889044b46bb16d030fca391533a`।
+- Workflow Supabase Management API-তে GET-only function-list request করে `role-gate` deployed কি না পরীক্ষা করবে; কোনো deploy, update, secret read-back, বা login release করবে না।
+- প্রয়োজনীয় GitHub Actions secret-এর নাম: `NEW_SUPABASE_ACCESS_TOKEN`। Secret না থাকলে workflow `ROLE_GATE_STATUS=NOT_CHECKED` জানাবে; deployment সম্পর্কে কোনো অনুমান করবে না। Token value কখনো chat/log-এ দেওয়া যাবে না।
+- Workflow URL: https://github.com/rakib12301111-droid/master-world-vip/blob/clean-rebuild-master-world-vip/.github/workflows/role-gate-deployment-audit.yml
+- Workflow source commit তৈরি হয়েছে; live run result এখনো যাচাই হয়নি।
+- ADMIN ও MEMBER email confirmation/password setup এখনো বাকি; এই workflow সেগুলো পরিবর্তন করে না। Login release disabled/PENDING থাকবে যতক্ষণ না confirmation, Role Gate deployment, এবং positive/negative live authorization tests পাস করে।
