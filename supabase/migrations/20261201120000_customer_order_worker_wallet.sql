@@ -359,7 +359,6 @@ begin
   );
 
   return query
-  return query
   select claimed.id, claimed.order_id, claimed.assigned_member_id,
          claimed.attempt_count, claimed.lease_expires_at,
          o.work_type, o.description, o.currency, o.customer_amount
