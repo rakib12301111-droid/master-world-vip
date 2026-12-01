@@ -35,3 +35,8 @@
 - Suggestion removal শুধু MASTER WORLD VIP-এর suggestion সরায় কি না যাচাই।
 
 কোনো Production deployment, database migration, secret change বা Play Store release এই update-এর অংশ নয়।
+
+
+## App-only isolation clarification
+
+The module binds the MASTER WORLD VIP process to a validated Wi-Fi network when available. This controls this app's own network requests, but Android may continue to expose the system-default Wi-Fi connection to other apps. A normal third-party Android app cannot guarantee that an Internet-capable Wi-Fi network is exclusive to itself. Do not advertise strict device-wide exclusivity unless a managed-device/device-owner design is separately approved and tested.
