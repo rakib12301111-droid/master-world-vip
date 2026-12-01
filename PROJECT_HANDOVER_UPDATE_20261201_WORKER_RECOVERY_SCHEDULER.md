@@ -97,3 +97,26 @@ Base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
 7. Provider sandbox credentials/API version পাওয়া গেলে পৃথক SSLCOMMERZ, bKash, Nagad adapter implement ও sandbox test।
 
 Production migration এবং real payment চালু করার জন্য আলাদা, স্পষ্ট OWNER approval বাধ্যতামূলক।
+
+
+## ১ ডিসেম্বর ২০২৬ — সর্বশেষ পুনঃযাচাই (PR head 96e137b4660b823df5dc4cc2da9122329553a48b)
+
+- Auth Security Source Check: **PASS**, run #46630503286.
+- Disposable PostgreSQL Auth/RLS/Auto Work entitlement tests: **PASS**, run #46630503286.
+- Supabase CLI Config Validation: **PASS**, run #46630503241.
+- Latest test run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46630503286
+- Config validation: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46630503241
+
+## Default-branch safety review
+
+- Repository default branch is `main`.
+- `clean-rebuild-master-world-vip` and `main` are **diverged**: clean-rebuild is 297 commits ahead and 31 behind main.
+- Directly retargeting/merging PR #43 to `main` would include a very large unrelated rebuild diff; this is not a safe scheduler-only activation path.
+- Main currently does not contain `supabase/functions/worker-recover-expired/index.ts`, the new customer-order/worker migration, or the new recovery scheduler workflow. Copying only the cron workflow would therefore call an endpoint that is not deployed from main and may lack its required RPC.
+- PR #43 remains open and unmerged against `clean-rebuild-master-world-vip`. No merge or branch retarget was performed.
+
+## Live status — unchanged
+
+- No Staging deployment, no live scheduler HTTP response, no secret changes, and no database migration.
+- The five-minute cron is **not active** because the workflow is not on the default branch.
+- Next safe technical step: reconcile the rebuild branch with `main` deliberately (preserving the new app and required migrations), then re-run checks before enabling the scheduled workflow. Until then, keep scheduler disabled.
