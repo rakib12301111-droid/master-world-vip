@@ -5,6 +5,7 @@ on:
     branches:
       - clean-rebuild-master-world-vip
       - feat/member-wallet-atomic-rpcs-clean-20261201
+      - feat/member-wallet-balance-read-api-20261201
     paths:
       - "supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
       - "supabase/migrations/20261201150000_member_wallet_atomic_transactions.sql"
