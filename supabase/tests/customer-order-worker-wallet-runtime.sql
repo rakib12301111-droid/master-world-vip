@@ -40,6 +40,11 @@ begin
      or not has_function_privilege('service_role', 'mwvip_private.recover_expired_worker_jobs(integer)', 'EXECUTE') then
     raise exception 'Expired lease recovery RPC grants are incorrect';
   end if;
+  if has_function_privilege('authenticated', 'mwvip_private.verify_and_record_payment(uuid,text,text,text,text,numeric,text,text,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'mwvip_private.verify_and_record_payment(uuid,text,text,text,text,numeric,text,text,text)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'mwvip_private.verify_and_record_payment(uuid,text,text,text,text,numeric,text,text,text)', 'EXECUTE') then
+    raise exception 'Verified payment RPC grants are incorrect';
+  end if;
 end;
 $$;
 
@@ -115,6 +120,20 @@ insert into public.customer_orders(
   '20000000-0000-4000-8000-000000000009', 'TEST-LEASE-EXHAUST-009',
   'document-processing', 'STANDARD_BDT', 'Expired lease after maximum attempts.',
   'BDT', 500, 'in_progress', 'verified'
+);
+insert into public.customer_orders(
+  id, order_code, work_type, work_class, description, currency,
+  customer_amount, status, payment_status
+) values
+(
+  '20000000-0000-4000-8000-000000000010', 'TEST-PAYMENT-010',
+  'document-processing', 'STANDARD_BDT', 'Awaiting first verified payment fixture.',
+  'BDT', 250, 'awaiting_payment', 'unpaid'
+),
+(
+  '20000000-0000-4000-8000-000000000011', 'TEST-PAYMENT-MISMATCH-011',
+  'document-processing', 'STANDARD_BDT', 'Payment amount mismatch must be rejected.',
+  'BDT', 500, 'awaiting_payment', 'unpaid'
 );
 
 insert into public.worker_jobs(
@@ -261,6 +280,57 @@ begin
   from mwvip_private.recover_expired_worker_jobs(10);
   if action_result.recovered_retry <> 1 or action_result.exhausted_failed <> 1 then
     raise exception 'Expired lease recovery counts were not correct';
+  end if;
+
+  select * into action_result
+  from mwvip_private.verify_and_record_payment(
+    '20000000-0000-4000-8000-000000000010',
+    'sandbox-provider', 'sandbox-event-010', 'sandbox-txn-010',
+    'payment.success', 250, 'BDT', 'payment-idem-010',
+    repeat('a', 64)
+  );
+  if action_result.duplicate is distinct from false
+     or action_result.order_status <> 'funded'
+     or action_result.payment_status <> 'verified' then
+    raise exception 'First verified payment did not atomically fund the order';
+  end if;
+
+  select * into action_result
+  from mwvip_private.verify_and_record_payment(
+    '20000000-0000-4000-8000-000000000010',
+    'sandbox-provider', 'sandbox-event-010', 'sandbox-txn-010',
+    'payment.success', 250, 'BDT', 'payment-idem-010',
+    repeat('a', 64)
+  );
+  if action_result.duplicate is distinct from true
+     or action_result.order_status <> 'funded'
+     or action_result.payment_status <> 'verified' then
+    raise exception 'Exact duplicate payment callback was not idempotent';
+  end if;
+
+  begin
+    perform * from mwvip_private.verify_and_record_payment(
+      '20000000-0000-4000-8000-000000000011',
+      'sandbox-provider', 'sandbox-event-wrong-011', 'sandbox-txn-wrong-011',
+      'payment.success', 501, 'BDT', 'payment-idem-wrong-011',
+      repeat('b', 64)
+    );
+    raise exception 'Mismatched payment amount unexpectedly funded an order';
+  exception when raise_exception then
+    if sqlerrm = 'Mismatched payment amount unexpectedly funded an order' then
+      raise;
+    end if;
+    if position('does not match the approved quote' in sqlerrm) = 0 then
+      raise;
+    end if;
+  end;
+
+  if not exists (
+    select 1 from public.customer_orders
+    where id = '20000000-0000-4000-8000-000000000011'
+      and status = 'awaiting_payment' and payment_status = 'unpaid'
+  ) then
+    raise exception 'Mismatched payment changed the order state';
   end if;
 end;
 $worker_test$;
@@ -432,4 +502,4 @@ insert into public.admin_profit_ledger(
   50, 0.35, 17.5, 'profit-high-volume-usd-001', now()
 );
 
-select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit, retry/exhaustion and expired-lease recovery, unquoted-order queue denial, immutable ledger, idempotency, payment evidence and settlement-only profit constraints.' as disposable_test_result;
+select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit, retry/exhaustion and expired-lease recovery, atomic verified-payment/idempotency and quote matching, unquoted-order queue denial, immutable ledger, idempotency, payment evidence and settlement-only profit constraints.' as disposable_test_result;
