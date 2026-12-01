@@ -26,6 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${DATABASE_URL:-}" || { echo "::error::NEW_SUPABASE_DB_URL is missing"; exit 1; }
+          test -n "${OWNER_GMAIL:-}" && test -n "${ADMIN_GMAIL:-}" && test -n "${MEMBER_GMAIL:-}" || { echo "::error::One or more role Gmail secrets are missing"; exit 1; }
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse, unquote
@@ -79,6 +80,7 @@ jobs:
           rollback;
           SQL
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          begin transaction read only;
           select 'PUBLIC_TABLE_COLUMNS' as section, table_name, column_name, data_type, is_nullable
           from information_schema.columns
           where table_schema = 'public'
