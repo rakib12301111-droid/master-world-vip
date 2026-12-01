@@ -20,3 +20,9 @@ verify_jwt = true
 
 [functions.worker-job-action]
 verify_jwt = true
+
+[functions.customer-order-intake]
+verify_jwt = true
+
+[functions.admin-order-review]
+verify_jwt = true
