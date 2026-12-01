@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing SUPABASE_ACCESS_TOKEN"; exit 1; }
-          test "$STAGING_PROJECT_REF" = "arjgfuerunsxkonfkord" || { echo "Refusing non-approved Staging project target"; exit 1; }
+          test "$STAGING_PROJECT_REF" = "awatzrapqrteybgspqlq" || { echo "Refusing non-approved Staging project target"; exit 1; }
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
