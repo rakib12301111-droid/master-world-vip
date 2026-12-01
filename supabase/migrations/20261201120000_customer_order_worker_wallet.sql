@@ -640,7 +640,7 @@ begin
      or p_provider_event_id is null or length(btrim(p_provider_event_id)) not between 1 and 200
      or p_event_type is null or length(btrim(p_event_type)) not between 2 and 100
      or p_amount is null or p_amount <= 0
-     or p_currency not in ('BDT','USD')
+     or p_currency is null or p_currency not in ('BDT','USD')
      or p_idempotency_key is null or length(btrim(p_idempotency_key)) not between 1 and 200
      or p_payload_sha256 is null or p_payload_sha256 !~ '^[0-9a-f]{64}$' then
     raise exception 'Invalid verified payment evidence';
