@@ -157,8 +157,8 @@ CREATE OR REPLACE FUNCTION mwvip_private.post_member_wallet_transaction(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,mwvip_private AS $$
 DECLARE old public.wallet_ledger%ROWTYPE; signed numeric(20,4); bal numeric(20,4); hold numeric(20,4); new_id uuid;
 BEGIN
- IF p_member_user_id IS NULL OR p_currency NOT IN ('BDT','USD') OR p_amount IS NULL OR p_amount<=0
- OR p_entry_type NOT IN ('task_reward','refund_credit','payout_hold','payout_release')
+ IF p_member_user_id IS NULL OR p_currency IS NULL OR p_currency NOT IN ('BDT','USD') OR p_amount IS NULL OR p_amount<=0
+ OR p_entry_type IS NULL OR p_entry_type NOT IN ('task_reward','refund_credit','payout_hold','payout_release')
  OR p_source_id IS NULL OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 180
  THEN RAISE EXCEPTION 'Invalid wallet transaction'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.user_roles r WHERE r.user_id=p_member_user_id AND r.role='MEMBER')
@@ -214,7 +214,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=p_member_user_id AND role='MEMBER') THEN RAISE EXCEPTION 'Member role required'; END IF;
  SELECT * INTO existing FROM public.payout_requests WHERE idempotency_key=p_idempotency_key;
  IF FOUND THEN
-  IF existing.member_user_id<>p_member_user_id OR existing.currency<>p_currency OR existing.amount<>p_amount THEN RAISE EXCEPTION 'Payout idempotency conflict'; END IF;
+  IF existing.member_user_id<>p_member_user_id OR existing.currency<>p_currency OR existing.amount<>p_amount OR existing.method_code<>p_method_code OR existing.destination_reference IS DISTINCT FROM p_destination_reference THEN RAISE EXCEPTION 'Payout idempotency conflict'; END IF;
   SELECT coalesce(sum(amount),0) INTO posted.balance_after FROM public.wallet_ledger WHERE account_user_id=p_member_user_id AND currency=p_currency;
   RETURN QUERY SELECT existing.id,existing.status,posted.balance_after; RETURN;
  END IF;
@@ -368,3 +368,19 @@ BEGIN
  END IF;
  RETURN QUERY SELECT new_id,o.currency,amount,rate;
 END $$;
+
+
+CREATE OR REPLACE FUNCTION mwvip_private.get_member_wallet_balances(p_member_user_id uuid)
+RETURNS TABLE(currency text,ledger_balance numeric)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,mwvip_private AS $$
+BEGIN
+ IF p_member_user_id IS NULL OR NOT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=p_member_user_id AND role='MEMBER') THEN
+  RAISE EXCEPTION 'Mapped MEMBER required';
+ END IF;
+ RETURN QUERY SELECT c.currency,coalesce(sum(w.amount),0)::numeric
+ FROM (VALUES('BDT'::text),('USD'::text)) c(currency)
+ LEFT JOIN public.wallet_ledger w ON w.account_user_id=p_member_user_id AND w.currency=c.currency
+ GROUP BY c.currency ORDER BY c.currency;
+END $$;
+
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mwvip_private FROM PUBLIC;
