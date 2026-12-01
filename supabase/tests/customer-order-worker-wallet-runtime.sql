@@ -122,7 +122,7 @@ insert into public.worker_jobs(
 ) values (
   '30000000-0000-4000-8000-000000000007',
   '20000000-0000-4000-8000-000000000007',
-  '10000000-0000-4000-8000-000000000001', 'queued', 2
+  '10000000-0000-4000-8000-000000000001', 'failed', 2
 );
 
 insert into public.worker_jobs(
@@ -192,6 +192,10 @@ begin
   if second_claim.job_id is not null then
     raise exception 'Unquoted and unpaid order entered the worker queue';
   end if;
+
+  update public.worker_jobs
+     set status = 'queued', available_at = now()
+   where id = '30000000-0000-4000-8000-000000000007';
 
   select * into claimed
   from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
