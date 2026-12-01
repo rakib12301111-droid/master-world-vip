@@ -1,0 +1,57 @@
+name: Neon Staging Compatibility Checks
+
+on:
+  push:
+    branches:
+      - feat/neon-free-staging-wallet-worker-20261201
+    paths:
+      - "neon-backend/**"
+      - "supabase/migrations/20261201170000_neon_auth_wallet_worker_compat.sql"
+      - ".github/workflows/neon-staging-compatibility.yml"
+  pull_request:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "neon-backend/**"
+      - "supabase/migrations/20261201170000_neon_auth_wallet_worker_compat.sql"
+      - ".github/workflows/neon-staging-compatibility.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-and-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mwvip_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mwvip_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check API JavaScript syntax
+        run: node --check neon-backend/index.mjs
+      - name: Check migration on disposable PostgreSQL 17
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d mwvip_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261201170000_neon_auth_wallet_worker_compat.sql
+      - name: Verify required tables and RPCs
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d mwvip_test -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public.user_roles') IS NOT NULL AND to_regclass('public.wallet_ledger') IS NOT NULL AND to_regclass('public.payout_requests') IS NOT NULL AND to_regclass('public.worker_jobs') IS NOT NULL"
+          psql -h 127.0.0.1 -U postgres -d mwvip_test -v ON_ERROR_STOP=1 -Atc "SELECT to_regprocedure('mwvip_private.get_member_wallet_balances(uuid)') IS NOT NULL AND to_regprocedure('mwvip_private.post_member_wallet_transaction(uuid,text,numeric,text,text,uuid,text,text)') IS NOT NULL AND to_regprocedure('mwvip_private.request_member_payout(uuid,text,numeric,text,text,text)') IS NOT NULL AND to_regprocedure('mwvip_private.recover_expired_worker_jobs(integer)') IS NOT NULL AND to_regprocedure('mwvip_private.claim_next_worker_job(uuid,integer)') IS NOT NULL"
