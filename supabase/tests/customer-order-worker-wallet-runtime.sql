@@ -71,6 +71,25 @@ begin
 end;
 $$;
 
+insert into public.customer_orders(
+  id, order_code, customer_request_id, customer_user_id, work_type, work_class,
+  description, currency, customer_amount, status, payment_status
+) values (
+  '20000000-0000-4000-8000-000000000005', 'TEST-UNQUOTED-005',
+  '40000000-0000-4000-8000-000000000005',
+  '10000000-0000-4000-8000-000000000001',
+  'document-processing', null, 'Unquoted request must not enter the funded worker queue.',
+  null, null, 'submitted', 'unpaid'
+);
+
+insert into public.worker_jobs(
+  id, order_id, assigned_member_id, status
+) values (
+  '30000000-0000-4000-8000-000000000005',
+  '20000000-0000-4000-8000-000000000005',
+  '10000000-0000-4000-8000-000000000001', 'queued'
+);
+
 -- Service-only RPC atomically claims one assigned funded job.
 set role service_role;
 do $worker_test$
@@ -116,6 +135,12 @@ begin
      or action_result.order_status <> 'submitted_for_review'
      or action_result.lease_expires_at is not null then
     raise exception 'Worker submit did not move the order to review safely';
+  end if;
+
+  select * into second_claim
+  from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
+  if second_claim.job_id is not null then
+    raise exception 'Unquoted and unpaid order entered the worker queue';
   end if;
 end;
 $worker_test$;
@@ -172,6 +197,37 @@ insert into public.customer_orders(
   'document-processing', 'STANDARD_BDT', 'Settled BDT commission constraint fixture.',
   'BDT', 100, 'settled', 'settled'
 );
+
+insert into public.customer_orders(
+  id, order_code, work_type, work_class, description, currency,
+  customer_amount, status, payment_status
+) values (
+  '20000000-0000-4000-8000-000000000006', 'TEST-UNQUOTED-SETTLED-006',
+  'document-processing', null, 'Unquoted order cannot produce Admin profit.',
+  null, null, 'settled', 'settled'
+);
+
+do $unquoted_profit_test$
+begin
+  begin
+    insert into public.admin_profit_ledger(
+      source_order_id, currency, work_class, settled_income, commission_rate,
+      commission_amount, idempotency_key, settled_at
+    ) values (
+      '20000000-0000-4000-8000-000000000006', 'BDT', 'STANDARD_BDT',
+      100, 0.20, 20, 'profit-unquoted-order-006', now()
+    );
+    raise exception 'Admin profit accepted for an order without an approved quote';
+  exception when raise_exception then
+    if sqlerrm = 'Admin profit accepted for an order without an approved quote' then
+      raise;
+    end if;
+    if position('without an approved quote' in sqlerrm) = 0 then
+      raise;
+    end if;
+  end;
+end;
+$unquoted_profit_test$;
 
 -- Cross-currency/commission and unverified payment constraints.
 do $test$
@@ -256,4 +312,4 @@ insert into public.admin_profit_ledger(
   50, 0.35, 17.5, 'profit-high-volume-usd-001', now()
 );
 
-select 'PASS: RLS/grants, private RPC access, funded-order worker claim, duplicate-claim lease, immutable ledger, idempotency and payment evidence constraints.' as disposable_test_result;
+select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit lifecycle, unquoted-order queue denial, immutable ledger, idempotency, payment evidence and settlement-only profit constraints.' as disposable_test_result;
