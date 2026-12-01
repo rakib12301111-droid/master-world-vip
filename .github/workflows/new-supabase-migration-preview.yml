@@ -1,4 +1,5 @@
 # Re-triggered for a fresh owner-requested, read-only Supabase connectivity and migration preview.
+# Fresh pre-apply dry-run requested on 2026-12-01; still never applies migrations.
 name: New Supabase Migration Preview (No Apply)
 
 on:
