@@ -2,7 +2,6 @@ package com.masterworldvip.app;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -14,18 +13,14 @@ import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiManager;
-import android.net.wifi.WifiNetworkSuggestion;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -91,10 +86,6 @@ public class WifiControlActivity extends Activity {
         Button speed = button("বর্তমান Wi-Fi-এর 1 MB Speed Test");
         speed.setOnClickListener(v -> runSpeedTest());
         root.addView(speed);
-
-        Button remove = button("MW VIP-এর Wi-Fi Auto-Connect তালিকা মুছুন");
-        remove.setOnClickListener(v -> removeSuggestions());
-        root.addView(remove);
 
         TextView disclosure = text(
             "গোপনীয়তা: Wi-Fi নাম ও সিগন্যাল এই ফোনেই দেখানো হয়। পাসওয়ার্ড অ্যাপে দেখানো, সংরক্ষণ বা recovery করা হয় না; নিরাপদ নেটওয়ার্কে যোগ করার সময় masked input থেকে Android-এর Wi-Fi সিস্টেমে দেওয়া হয়। Android নিজস্বভাবে credential পরিচালনা করতে পারে। অ্যাপ কোনো পাসওয়ার্ড বের করে না।",
@@ -212,8 +203,9 @@ public class WifiControlActivity extends Activity {
         card.addView(text(ssid, 15, 0xFFFFE4A0, true));
         card.addView(text("Signal: " + bars + "/4  ·  " + result.level + " dBm  ·  " + security,
             12, 0xFFD0D8E4, false));
-        Button add = button("আমার ব্যবহারের অনুমতিপ্রাপ্ত Wi-Fi হিসেবে যোগ করুন");
-        add.setOnClickListener(v -> confirmAndAddSuggestion(result, ssid, security));
+        Button add = button("Strict app-only connect: Android-এ সমর্থিত নয়");
+        add.setEnabled(false);
+        add.setAlpha(0.62f);
         card.addView(add);
         networkList.addView(card);
     }
@@ -226,84 +218,6 @@ public class WifiControlActivity extends Activity {
         if (value.contains("WEP")) return "WEP (অনিরাপদ/সমর্থিত নয়)";
         if (value.contains("OWE")) return "Enhanced Open";
         return "Open";
-    }
-
-    private void confirmAndAddSuggestion(ScanResult result, String ssid, String security) {
-        if (Build.VERSION.SDK_INT < 29) {
-            new AlertDialog.Builder(this)
-                .setTitle("Android সংস্করণ সীমাবদ্ধতা")
-                .setMessage("স্বয়ংক্রিয় Wi-Fi suggestion-এর জন্য Android 10 (API 29) বা পরবর্তী সংস্করণ প্রয়োজন।")
-                .setPositiveButton("ঠিক আছে", null).show();
-            return;
-        }
-        if (security.contains("Enterprise") || security.contains("WEP")) {
-            new AlertDialog.Builder(this)
-                .setTitle("এই Wi-Fi সমর্থিত নয়")
-                .setMessage("Enterprise বা WEP নেটওয়ার্ক এই প্রাথমিক সংস্করণে যোগ করা হবে না।")
-                .setPositiveButton("ঠিক আছে", null).show();
-            return;
-        }
-
-        String disclosure = "শুধু তখনই যোগ করুন, যদি এই Wi-Fi ব্যবহারের অনুমতি আপনার থাকে। " +
-            "পাসওয়ার্ড MASTER WORLD VIP-এ দেখানো বা পুনরুদ্ধার করা হবে না। Android-এর সিস্টেমে সংযোগের তথ্য পাঠানো হবে।";
-        new AlertDialog.Builder(this)
-            .setTitle("অনুমতিপ্রাপ্ত Wi-Fi নিশ্চিত করুন")
-            .setMessage(disclosure)
-            .setNegativeButton("বাতিল", null)
-            .setPositiveButton("আমার অনুমতি আছে", (dialog, which) -> {
-                if (security.equals("Open") || security.equals("Enhanced Open")) {
-                    addSuggestion(ssid, security, null);
-                } else {
-                    askForHiddenPassword(ssid, security);
-                }
-            }).show();
-    }
-
-    private void askForHiddenPassword(String ssid, String security) {
-        EditText password = new EditText(this);
-        password.setSingleLine(true);
-        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        password.setHint("Wi-Fi password (লুকানো থাকবে)");
-        new AlertDialog.Builder(this)
-            .setTitle("Wi-Fi password")
-            .setMessage("পাসওয়ার্ডটি শুধু Android-এর Wi-Fi suggestion-এ পাঠানো হবে। অ্যাপে দেখানো বা recovery করা হবে না।")
-            .setView(password)
-            .setNegativeButton("বাতিল", null)
-            .setPositiveButton("নিরাপদে যোগ করুন", (dialog, which) -> {
-                String value = password.getText().toString();
-                if (value.length() < 8) {
-                    Toast.makeText(this, "Wi-Fi password সঠিক নয় বা খুব ছোট।", Toast.LENGTH_LONG).show();
-                    return;
-                }
-                addSuggestion(ssid, security, value);
-                password.setText("");
-            }).show();
-    }
-
-    private void addSuggestion(String ssid, String security, String password) {
-        try {
-            WifiNetworkSuggestion.Builder builder = new WifiNetworkSuggestion.Builder().setSsid(ssid);
-            if (password != null) {
-                if ("WPA3".equals(security)) builder.setWpa3Passphrase(password);
-                else builder.setWpa2Passphrase(password);
-            } else if ("Enhanced Open".equals(security) && Build.VERSION.SDK_INT >= 29) {
-                builder.setIsEnhancedOpen(true);
-            }
-            if (Build.VERSION.SDK_INT >= 30) builder.setIsInitialAutojoinEnabled(true);
-            builder.setIsAppInteractionRequired(false);
-            WifiNetworkSuggestion suggestion = builder.build();
-            int status = wifiManager.addNetworkSuggestions(Collections.singletonList(suggestion));
-            if (status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS) {
-                statusView.setText("Wi-Fi suggestion যোগ হয়েছে। Android প্রথমবার MW VIP-এর Wi-Fi ব্যবস্থাপনা অনুমোদন চাইতে পারে; এরপর eligible network auto-join হতে পারে।");
-                Toast.makeText(this, "Wi-Fi suggestion Android-এ জমা হয়েছে।", Toast.LENGTH_LONG).show();
-            } else if (status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED) {
-                statusView.setText("Android Settings-এ MASTER WORLD VIP-এর Wi-Fi Control অনুমোদন প্রয়োজন।");
-            } else {
-                statusView.setText("Android Wi-Fi suggestion যোগ করতে পারেনি। Error code: " + status);
-            }
-        } catch (Exception error) {
-            statusView.setText("Wi-Fi suggestion যোগ করা যায়নি। Android permission বা network security পরীক্ষা করুন।");
-        }
     }
 
     private void monitorAppNetwork() {
@@ -340,7 +254,7 @@ public class WifiControlActivity extends Activity {
                 connectivityManager.registerNetworkCallback(request, networkCallback);
             }
         } catch (Exception error) {
-            connectionView.setText("App-only network binding এই ফোনে পাওয়া যায়নি।");
+            connectionView.setText("App process network binding এই ফোনে পাওয়া যায়নি।");
         }
     }
 
@@ -351,7 +265,7 @@ public class WifiControlActivity extends Activity {
             && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
             boundWifiNetwork = network;
             connectivityManager.bindProcessToNetwork(network);
-            runOnUiThread(() -> connectionView.setText("App-only Wi-Fi: connected · অন্য অ্যাপ Android-এর default network ব্যবহার করতে পারে"));
+            runOnUiThread(() -> connectionView.setText("App process bound to Wi-Fi · Android default may remain shared with other apps"));
         }
     }
 
@@ -389,20 +303,6 @@ public class WifiControlActivity extends Activity {
                 if (connection != null) connection.disconnect();
             }
         }, "mwvip-wifi-speed-test").start();
-    }
-
-    private void removeSuggestions() {
-        if (Build.VERSION.SDK_INT < 29) return;
-        new AlertDialog.Builder(this)
-            .setTitle("Wi-Fi তালিকা মুছবেন?")
-            .setMessage("MASTER WORLD VIP-এর যোগ করা সব Wi-Fi suggestions Android থেকে সরানো হবে। এটি অন্য অ্যাপের saved Wi-Fi মুছবে না।")
-            .setNegativeButton("না", null)
-            .setPositiveButton("হ্যাঁ, সরান", (dialog, which) -> {
-                int status = wifiManager.removeNetworkSuggestions(new ArrayList<>());
-                statusView.setText(status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS
-                    ? "MASTER WORLD VIP-এর Wi-Fi suggestions সরানো হয়েছে।"
-                    : "Wi-Fi suggestions সরানো যায়নি। Error code: " + status);
-            }).show();
     }
 
     @Override
