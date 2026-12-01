@@ -3316,3 +3316,15 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - PR #50 এখনো Draft/Open; merge হয়নি এবং আগের GitHub PR metadata `mergeable=false` দেখিয়েছে। নিরাপত্তা ও base branch reconciliation ছাড়া merge করা হয়নি।
 - OWNER/ADMIN/MEMBER live permission test এখনো করা হয়নি। README অনুযায়ী fresh project-এ OWNER/ADMIN mapping আগে verified, MEMBER Auth invitation/mapping pending; role-gate deployment ও invite acceptance-ও pending। Cloudflare gateway বর্তমানে identity-only session-check দেয়; role authorization false রেখেছে।
 - Provider integrations (GitHub/GitLab/Vercel/Replit/payment providers) কেবল নাম হিসেবে status schema-তে তালিকাভুক্ত; কোনো OAuth/API credential সংযুক্ত বা live test করা হয়নি।
+
+
+## ১ ডিসেম্বর ২০২৬ — Cloudflare account connection verified
+
+- TinyFish browser profile-এর saved sign-in list-এ `cloudflare.com` এখন সংযুক্ত; user-visible connection status: **Signed in**, captured ১ ডিসেম্বর ২০২৬।
+- Signed-in Cloudflare Dashboard read-only inspection সম্পন্ন: Account Name `Default account`; Account ID `edf6db635dddacf27ed02a9688d1307b`।
+- Workers & Pages dashboard accessible: https://dash.cloudflare.com/edf6db635dddacf27ed02a9688d1307b/workers-and-pages
+- Assigned Workers subdomain: `rakib12301111.workers.dev`।
+- Dashboard-এ “No projects found”; MASTER WORLD VIP নামে কোনো existing Worker/Pages project পাওয়া যায়নি।
+- **এই যাচাই শুধু Cloudflare account sign-in ও Workers & Pages access নিশ্চিত করে। Worker এখনো create/deploy হয়নি; কোনো secret, custom route/domain, R2 bucket বা production integration configure হয়নি।**
+- পরবর্তী নিরাপদ ধাপ: Worker deploy করার আগে account/project target পুনরায় যাচাই, বর্তমান source ও Wrangler configuration review, প্রয়োজনীয় Supabase public URL/anon key-এর মতো non-secret config ও server-side secrets আলাদা করা; কোনো live deployment বা paid feature চালুর আগে প্রযোজ্য অনুমোদন ও safety check মানা।
+- Read-only dashboard inspection run: TinyFish run `4c18733c-9b73-41d9-aaa7-51193abbe942` (completed)।
