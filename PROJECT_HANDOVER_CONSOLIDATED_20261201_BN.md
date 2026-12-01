@@ -92,3 +92,15 @@
 - এটি project ID ভুল—এমন প্রমাণ নয়; connector authorization/access scope অপর্যাপ্ত। Dashboard-এ project Active থাকার আগের ব্যবহারকারী-প্রদত্ত তথ্য অপরিবর্তিত।
 - কোনো SQL, migration, Edge Function deployment, scheduler, project setting, secret, payment বা payout পরিবর্তন করা হয়নি।
 - পরবর্তী পদক্ষেপের জন্য Supabase Dashboard/ChatGPT connector-এ owner-কে Staging project `awatzrapqrteybgspqlq`-এ connector access পুনরায় authorize করতে হবে। Access সফল না হওয়া পর্যন্ত deploy ও live activation বন্ধ থাকবে।
+
+
+## বিকল্প Hosting/connector পুনঃযাচাই — ১ ডিসেম্বর ২০২৬ (ব্যবহারকারীর বিকল্প অনুমতির পর)
+
+- ব্যবহারকারী MASTER WORLD VIP-এর বাকি কাজ সম্পন্ন করতে বিকল্প অ্যাপ/Hosting ব্যবহারের স্পষ্ট অনুমতি দিয়েছেন। এই অনুমতি Supabase project-level authorization বা third-party credential-এর বিকল্প নয়।
+- Supabase-এর উপলভ্য দুই account link (MASTER WORLD VIP, Primary) দিয়ে project listing পুনরায় পরীক্ষা: উভয় ক্ষেত্রেই projects: []।
+- Railway authenticated connector-এর project listing: projects: []; কোনো Railway project/service পাওয়া যায়নি। কোনো billable resource তৈরি করা হয়নি।
+- Vercel connector-এ master-world-vip নামে project search: count: 0; কোনো Vercel project/deployment নেই। পূর্বে নথিভুক্ত GitHub Login Connection বাধা এখনও প্রযোজ্য।
+- GitHub repository accessible; PR #43 Worker Recovery, PR #45 Wallet Atomic RPC, PR #46 Manual Bank Deposit/Withdrawal, PR #47 authenticated read-only Member Wallet API—কোনোটিই এই যাচাইয়ে live Staging deployment হিসেবে প্রমাণিত হয়নি। PR #47 এখনও Draft/Open/Unmerged; সর্বশেষ দৃশ্যমান head 1af0876b9e94f00f4387ab9b87bddd08fe5fc579।
+- বিকল্প Hosting account-এ project না থাকায় এবং Supabase project access না থাকায় অন্য Hosting-এ deploy করে Supabase-এর database/RPC/Edge Functions-এর বিকল্প live environment বানানো সম্ভব হয়নি। নতুন project/service তৈরি করা হয়নি; billing বা production-impact এড়ানো হয়েছে।
+- পরবর্তী কাজ: (1) Vercel-এ GitHub Login Connection যোগ হলে existing repository link; deployment disabled রেখে build settings যাচাই; (2) Railway project/service তৈরি কেবল owner cost/plan নিশ্চিত করলে; (3) Supabase project access ফিরে এলে intended Staging-এ Wallet migration/API ও Worker deploy/test। কোনো third-party app-এ secret/password চাওয়া বা কপি করা হয়নি।
+- এই আপডেটে কোনো code migration, schema write, deployment, scheduler activation, payment, payout বা Production change হয়নি।
