@@ -3289,3 +3289,120 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - App Login Permission is still pending: invitees must accept invitations and set their own passwords; the `role-gate` Edge Function must be deployed; then live OWNER/ADMIN/MEMBER positive and role-mismatch negative sign-in tests must pass. Keep `authReleaseEnabled` disabled until all of these pass.
 - Latest workflow code includes rate-limit deferral, exact role mapping, and a read-only permission check. Current workflow commit: `73842df2bec8384e023458ab6cf66343c6343771`.
 
+
+## ১ ডিসেম্বর ২০২৬ — Cloudflare Workers API Hub foundation (source-only)
+
+- Owner-এর নির্দেশে বিদ্যমান MASTER WORLD VIP repository-তেই clean-rebuild branch থেকে আলাদা integration branch তৈরি: `feature/cloudflare-workers-hub`। Base: `clean-rebuild-master-world-vip`; কোনো নতুন repository/app তৈরি হয়নি।
+- Worker source: `cloudflare/worker.mjs`; Wrangler config: `cloudflare/wrangler.toml`; বাংলা setup/security guide: `cloudflare/README_BN.md`।
+- API surface: `GET /health`, `GET /api/v1/status`, `GET /api/v1/auth/session-check`; unknown API routes fail-closed। Supabase session endpoint Supabase Auth `/auth/v1/user` দিয়ে Bearer token যাচাই করে এবং শুধু user ID ফেরত দেয়।
+- Security: HTTPS-only Supabase URL validation, explicit browser-origin allowlist, no-store responses, no generic proxy, no secret echo/logging। `workers_dev=false`; Wrangler route/domain না দেওয়া পর্যন্ত public deployment configured নয়।
+- Integration status endpoint স্পষ্টভাবে বলে configured credentials মানেই live connection নয়। GitHub, GitLab, Vercel, Replit, SSLCOMMERZ, bKash, Nagad ও Google AdSense এখনো connected নয়।
+- Unit tests: Node.js 22-এ স্থানীয় source validation — **6/6 PASS**, syntax check PASS। Test file: `tests/cloudflare-worker.test.mjs`। GitHub Actions workflow `.github/workflows/cloudflare-worker-source-check.yml` যোগ করা হয়েছে; GitHub Actions-এর বাস্তব run result এখনো read-back/verified নয়।
+- Source commits: Worker `00fe618a4534405d7ad493a6739bf7ecd206ddb3`; Wrangler `fa29be80e9359c020d0eb03a0eae936337c61903`; docs `8df3606b91b3938dd0609e2f40fc04dd37b15140`; tests `dcd7b0d256404618d7fc6a896a0798ff44c37440`; CI workflow `a9bb709143ed553924ff86e9caa0e0db8d6ea590`।
+- **এখনো করা হয়নি:** Cloudflare account-এ Worker create/deploy, custom domain/route, secrets configure, Supabase live session check, OWNER/ADMIN/MEMBER role lookup, R2 bucket/credentials/read-back, অন্যান্য provider OAuth/API integration, order/queue/worker/payment/wallet/commission implementation বা live activation।
+- Supabase-এর exact fresh schema/role model ও staging acceptance না দেখে role authorization বা privileged DB access যোগ করা হয়নি। কোনো Production DB write/migration, payment বা paid service চালু করা হয়নি।
+- পরবর্তী ধাপ: source-check workflow-এর GitHub Actions run result যাচাই; তারপর PR-এ এই feature branch-কে clean-rebuild branch-এর সঙ্গে review/reconcile করা। Cloudflare account-side deploy ও secret setup আলাদা deployment gate; কোনো secret chat বা repository file-এ দেওয়া যাবে না।
+
+### PR tracking update — ১ ডিসেম্বর ২০২৬
+- Draft PR #50: https://github.com/rakib12301111-droid/master-world-vip/pull/50 — `feature/cloudflare-workers-hub` → `clean-rebuild-master-world-vip`।
+- GitHub compare: base-এর চেয়ে ৭ commit ahead, ০ behind; merge base `87b7504442aacb0bd887e096747a3e83efe8b189`; changed files ৭টি।
+- PR এখনো Draft/Open, merge হয়নি। GitHub PR metadata-তে `mergeable=false` ফেরত এসেছে; তাই merge করা হয়নি।
+- Commit `645a3e3b65cf26f9b42464d3ffc042bd711cd09a`-এর জন্য connector combined-status endpoint কোনো status ফেরত দেয়নি এবং PR workflow-run lookup-এ run পাওয়া যায়নি। তাই GitHub Actions CI **NOT VERIFIED**; স্থানীয় 6/6 test result-ই বর্তমানে যাচাইকৃত test evidence।
+
+### ১ ডিসেম্বর ২০২৬ — account-side completion attempt
+- Cloudflare Dashboard sign-in handoff শুরু করা হয়েছে; Cloudflare account connection এখনো save/confirm হয়নি। তাই Worker deploy, custom route, secrets, R2 ও live health/auth verification করা হয়নি। ChatGPT-এর দৃশ্যমান Cloudflare sign-in card থেকে Cloudflare-এ sign in করে save করতে হবে; password/API token chat-এ দেওয়া যাবে না।
+- GitHub Actions workflow dispatch browser task তৈরি হয়েছিল, কিন্তু user-side cancellation-এর কারণে run cancelled হওয়ার আগেই কোনো browser step সম্পন্ন হয়নি। তাই GitHub Actions CI result এখনো **NOT VERIFIED**; workflow URL: https://github.com/rakib12301111-droid/master-world-vip/actions/workflows/cloudflare-worker-source-check.yml
+- সর্বশেষ source commit `a0634a20a1206b662caaad637a6e384f846b53fb`; commit workflow-run lookup-এ কোনো run পাওয়া যায়নি।
+- PR #50 এখনো Draft/Open; merge হয়নি এবং আগের GitHub PR metadata `mergeable=false` দেখিয়েছে। নিরাপত্তা ও base branch reconciliation ছাড়া merge করা হয়নি।
+- OWNER/ADMIN/MEMBER live permission test এখনো করা হয়নি। README অনুযায়ী fresh project-এ OWNER/ADMIN mapping আগে verified, MEMBER Auth invitation/mapping pending; role-gate deployment ও invite acceptance-ও pending। Cloudflare gateway বর্তমানে identity-only session-check দেয়; role authorization false রেখেছে।
+- Provider integrations (GitHub/GitLab/Vercel/Replit/payment providers) কেবল নাম হিসেবে status schema-তে তালিকাভুক্ত; কোনো OAuth/API credential সংযুক্ত বা live test করা হয়নি।
+
+
+## ১ ডিসেম্বর ২০২৬ — Cloudflare account connection verified
+
+- TinyFish browser profile-এর saved sign-in list-এ `cloudflare.com` এখন সংযুক্ত; user-visible connection status: **Signed in**, captured ১ ডিসেম্বর ২০২৬।
+- Signed-in Cloudflare Dashboard read-only inspection সম্পন্ন: Account Name `Default account`; Account ID `edf6db635dddacf27ed02a9688d1307b`।
+- Workers & Pages dashboard accessible: https://dash.cloudflare.com/edf6db635dddacf27ed02a9688d1307b/workers-and-pages
+- Assigned Workers subdomain: `rakib12301111.workers.dev`।
+- Dashboard-এ “No projects found”; MASTER WORLD VIP নামে কোনো existing Worker/Pages project পাওয়া যায়নি।
+- **এই যাচাই শুধু Cloudflare account sign-in ও Workers & Pages access নিশ্চিত করে। Worker এখনো create/deploy হয়নি; কোনো secret, custom route/domain, R2 bucket বা production integration configure হয়নি।**
+- পরবর্তী নিরাপদ ধাপ: Worker deploy করার আগে account/project target পুনরায় যাচাই, বর্তমান source ও Wrangler configuration review, প্রয়োজনীয় Supabase public URL/anon key-এর মতো non-secret config ও server-side secrets আলাদা করা; কোনো live deployment বা paid feature চালুর আগে প্রযোজ্য অনুমোদন ও safety check মানা।
+- Read-only dashboard inspection run: TinyFish run `4c18733c-9b73-41d9-aaa7-51193abbe942` (completed)।
+
+
+## ১ ডিসেম্বর ২০২৬ — Cloudflare deployment workflow ও CI পুনরায় যাচাই
+
+### Cloudflare Dashboard inspection (read-only)
+- TinyFish saved profile `prof_1bca82c88a1d4498` দিয়ে Cloudflare Workers & Pages dashboard-এ প্রবেশ সফল।
+- GitHub account `rakib12301111-droid` connected এবং repository `master-world-vip` selection list-এ পাওয়া গেছে।
+- Create application → Workers → From Git repository workflow পরিদর্শন করা হয়েছে।
+- Advanced settings-এ source/root path `/cloudflare` নির্ধারণের field আছে; Deploy command default `npx wrangler deploy`।
+- **Dashboard flow-তে non-default branch `feature/cloudflare-workers-hub` বেছে নেওয়ার কোনো selector পাওয়া যায়নি; default branch ব্যবহৃত হবে।** তাই ভুল branch/source deploy এড়াতে Worker create/deploy করা হয়নি।
+- কোনো Cloudflare project, Git connection, settings, token, secret বা deployment তৈরি/পরিবর্তন করা হয়নি।
+- Inspection run IDs: `dabde572-7dbb-424f-a6b9-e41dd1e8919f`, `19a329a6-aa61-4c53-a593-4728439a50fb` (completed).
+
+### GitHub Actions CI — verified PASS
+- Workflow: `MASTER WORLD VIP Cloudflare Worker Source Check`
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46699054025
+- Run ID: `46699054025`; run number: `7`; status: `completed`; conclusion: `success`।
+- Job `source-check` completed successfully.
+- `JavaScript syntax check`: success.
+- `Worker unit tests`: success.
+- Commit checked: `932897f822069fd9adab2e2793fdfa9ac3d0d592`.
+- This verifies source syntax and the six unit tests only; it does **not** verify a live Cloudflare deployment, production secrets, role authorization, or third-party API connectivity.
+
+### Remaining blockers / next safe steps
+1. Worker deployment: blocked until deployment source can be pinned to `feature/cloudflare-workers-hub` without changing the repository default branch unexpectedly. Preferred path: deploy via a dedicated GitHub Actions workflow after adding a narrowly scoped Cloudflare API token as a GitHub Actions secret; do not expose token in chat or repository.
+2. Cloudflare runtime secrets: not configured. Need the correct clean-rebuild Supabase project URL and publishable/anon key for this Worker. Do not use the old project values unless the user confirms the new rebuild project uses them. Privileged service-role/database/payment keys must remain server-side and be scoped separately.
+3. Three-role permission test: not run. The current Worker only validates Supabase identity; `role_verified:false`. OWNER/ADMIN/MEMBER server-side role source and policy must be confirmed before authorization tests.
+4. Other API integrations: GitLab, Vercel, Replit, SSLCOMMERZ, bKash, Nagad and AdSense remain unconfigured/unverified. Each needs provider-specific credentials, webhook validation and sandbox tests; no credentials were invented or added.
+5. No production migrations, payment activation, repository default-branch change, or live Worker deployment performed.
+
+
+### Supabase connector availability check — ১ ডিসেম্বর ২০২৬
+- Connected Supabase account links checked read-only: `Primary` and `MASTER WORLD VIP`; both returned an empty project list.
+- Therefore the correct clean-rebuild project's API URL and publishable key could not be retrieved through the connected Supabase tool account. No Supabase key was guessed, copied from the older project, or added to Cloudflare.
+- User context from earlier today identifies the dashboard project display name as `rakib12301111-droid's Project`, but its project ref/API URL has not been confirmed by the connected Supabase project list.
+- Do not use the remembered publishable key alone to configure Worker: the matching project URL and current key must be verified together. The Worker currently expects `SUPABASE_URL` and `SUPABASE_ANON_KEY`; update naming to `SUPABASE_PUBLISHABLE_KEY` if standardizing on the current `sb_publishable_...` key format before deployment.
+
+
+## ১ ডিসেম্বর ২০২৬ — Worker role-check ও bKash/Nagad প্রস্তুতি update
+
+### Source implementation — GitHub branch feature/cloudflare-workers-hub
+- Worker source updated: cloudflare/worker.mjs; নতুন endpoint GET /api/v1/auth/role-check।
+- Endpoint Supabase Auth Bearer token দিয়ে user UUID যাচাই করে; এরপর server-side Supabase Secret Key দিয়ে public.user_roles থেকে role পড়ে। Client-supplied role/user ID authorization হিসেবে গ্রহণ করে না।
+- অনুমোদিত role কেবল একক OWNER, ADMIN, অথবা MEMBER; role missing/unknown হলে 403, duplicate mapping হলে 409, server secret/config missing হলে 503।
+- আধুনিক key naming: SUPABASE_PUBLISHABLE_KEY (public) এবং SUPABASE_SECRET_KEY (Worker-only secret); legacy anon/service_role fallback সাময়িক compatibility-এর জন্য রাখা হয়েছে।
+- Updated tests: tests/cloudflare-worker.test.mjs; role success, no mapping, unknown role, duplicate mapping, missing server secret এবং existing session behavior পরীক্ষা করে।
+- Bengali security/setup guide: cloudflare/README_BN.md; bKash/Nagad payment plan: cloudflare/PAYMENTS_BN.md; root README-তেও source status ও limitation লেখা হয়েছে।
+
+### GitHub commit ও CI evidence
+- Worker source commit: 3442894f87edd1d7e8a012f9955f0be06e41212b
+- Unit tests commit: b85ede824dbc87c23746add49278fd61ee07a896
+- Worker guide commit: 12c4cf4b39432171453ed00083ade6b0a45dae50
+- Payment plan commit: 53ffd6944028d9fd10c93fb46703a1b1b07f4f5c
+- Root README commit: 7e6712bf8ee75a97692c9ae46b039680d775f5ec
+- GitHub Actions Run #11: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46701465671 — completed/success.
+- Job source-check: success; JavaScript syntax check PASS; Worker unit tests PASS.
+- Run #11 tests mocked Supabase responses only. এটি live Supabase permission, live Cloudflare Worker, real OWNER/ADMIN/MEMBER accounts বা payment gateway পরীক্ষা নয়।
+- Draft PR #50: https://github.com/rakib12301111-droid/master-world-vip/pull/50 — open/draft, base clean-rebuild-master-world-vip; merge করা হয়নি। PR check Run #12 তখন in progress ছিল।
+
+### Supabase URL/Key retrieval blocker — rechecked
+- Supabase connected accounts Primary ও MASTER WORLD VIP-এর project list দুটিই empty ফেরত দিয়েছে।
+- Handover-এ নতুন project ref arjgfuerunsxkonfkord (MASTER-WORLD-VIP-NEW) নথিভুক্ত আছে; তবে connector দিয়ে ওই ref-এর API URL বা Publishable Key পড়ার চেষ্টা permission denied হয়েছে।
+- তাই কোনো URL/key অনুমান করে, পুরোনো project থেকে কপি করে, Cloudflare Worker-এ বসানো হয়নি।
+- পরবর্তী প্রয়োজন: সঠিক Supabase project-এ Dashboard/Connect থেকে URL এবং sb_publishable_... key যাচাই করে নিরাপদ secret/config store-এ bind করা; sb_secret_... কেবল Cloudflare Worker Secret হিসেবে রাখা। Secret value chat বা source control-এ দেওয়া যাবে না।
+
+### bKash ও Nagad
+- bKash-এর official developer overview পর্যালোচনা: Tokenized Checkout নতুন integration-এর recommended redirect-based flow; merchant onboarding/KYC দরকার, sandbox service URL ও credentials developer portal থেকে নিতে হয়, production credentials onboarding শেষে দেওয়া হয়। TLS 1.2+ প্রয়োজন। Reference: https://developer.bka.sh/docs/product-overview
+- Nagad-এর public official developer API reference এই পর্যালোচনায় পাওয়া যায়নি। তাই community SDK/পুরোনো endpoint থেকে production API অনুমান করা হয়নি; merchant onboarding-এর মাধ্যমে current specification ও sandbox credentials নিতে হবে।
+- Payment safety plan cloudflare/PAYMENTS_BN.md-এ যোগ করা হয়েছে: server-side order pricing, provider validation/query, amount/currency/order matching, idempotent callback settlement, separate refund/payout ledger।
+- bKash/Nagad এখনো code-level live checkout, sandbox transaction, webhook validation বা live integration নয়। Merchant credentials/specification ছাড়া payment activation করা হবে না।
+
+### Release state
+- Source-level OWNER/ADMIN/MEMBER role-check implementation: ADDED + CI PASS।
+- Live role permission test: PENDING (Worker deploy + verified Supabase URL/keys + all three accounts and real positive/negative tests required)।
+- Cloudflare Worker deployment/secrets: PENDING।
+- bKash/Nagad live/sandbox payment: PENDING।
+- GitLab/Vercel/Replit/SSLCOMMERZ/AdSense live API verification: PENDING।
+- কোনো Production migration, payment charge/payout, live Worker deployment বা public release এই update-এ করা হয়নি।

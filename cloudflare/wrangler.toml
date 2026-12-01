@@ -1,0 +1,7 @@
+name = "master-world-vip-api"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[vars]
+APP_ALLOWED_ORIGINS = "https://rakib12301111-droid.github.io"
