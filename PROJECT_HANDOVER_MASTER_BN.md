@@ -2189,9 +2189,9 @@ Owner নিশ্চিত করেছেন যে নতুন MASTER WORLD 
 - MainActivity-তে trusted MASTER WORLD VIP HTTPS page-এর জন্য সীমিত `openWifiManager()` bridge।
 - `www/index.html`-এ MW Smart Wi-Fi page যুক্ত; PWA/Chrome-তে native API না থাকার বার্তা।
 - Android APK workflow feature branch push-এ build trigger করবে।
-- SSID ও signal local display; ব্যবহারকারীর অনুমতিপ্রাপ্ত Wi-Fi Android Suggestion API-তে যোগ হয়; password masked, app-এ display/recovery/store নেই।
+- SSID ও signal local display; app কোনো Wi-Fi password নেয় না, সংরক্ষণ করে না, দেখায় না বা recovery করে না।
 - Validated Wi-Fi-তে app-process binding; user-triggered 1 MB Cloudflare download test।
-- Android approval, scan throttling ও system network selection-এর কারণে 100% connection বা fastest AP guarantee নেই।
+- Strict app-only requirement বজায় রাখতে Android Wi-Fi auto-connect disabled; Android system Wi-Fi অন্য app-ও ব্যবহার করতে পারে।
 - Status: Source added; CI build and physical Android acceptance pending. কোনো live deployment, database migration বা Play Store release হয়নি।
 
 - Isolation correction: process binding steers MASTER WORLD VIP's own requests; it does not stop Android from making the system-default Wi-Fi available to other apps. Strict app-exclusive Wi-Fi is not claimed for a normal Android app.
