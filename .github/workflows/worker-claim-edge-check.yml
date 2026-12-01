@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - clean-rebuild-master-world-vip
+      - fix/staging-worker-recovery-scheduler-20261201
     paths:
       - "supabase/functions/worker-claim/**"
       - "supabase/functions/worker-job-action/**"
@@ -34,3 +35,5 @@ jobs:
           deno check supabase/functions/customer-order-intake/index.ts
           deno check supabase/functions/admin-order-review/index.ts
           deno check supabase/functions/worker-recover-expired/index.ts
+          deno check supabase/functions/worker-recover-expired/security.ts
+          deno test supabase/functions/worker-recover-expired/security_test.ts

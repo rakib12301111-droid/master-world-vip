@@ -28,4 +28,5 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.worker-recover-expired]
-verify_jwt = true
+# Handler validates a dedicated scheduler secret or a valid OWNER/ADMIN session.
+verify_jwt = false

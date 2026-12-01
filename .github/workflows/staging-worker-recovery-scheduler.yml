@@ -1,0 +1,65 @@
+name: MASTER WORLD VIP Staging Worker Recovery Scheduler
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mwvip-staging-worker-recovery
+  cancel-in-progress: false
+
+jobs:
+  recover-expired-leases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: staging
+    steps:
+      - name: Validate Staging scheduler secrets
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_WORKER_RECOVERY_SCHEDULER_SECRET: ${{ secrets.STAGING_WORKER_RECOVERY_SCHEDULER_SECRET }}
+          STAGING_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$STAGING_SUPABASE_URL" || { echo "Missing STAGING_SUPABASE_URL"; exit 1; }
+          test -n "$STAGING_SUPABASE_ANON_KEY" || { echo "Missing STAGING_SUPABASE_ANON_KEY"; exit 1; }
+          test "${#STAGING_WORKER_RECOVERY_SCHEDULER_SECRET}" -ge 32 || { echo "Scheduler secret must contain at least 32 characters"; exit 1; }
+          case "$STAGING_SUPABASE_URL" in
+            https://awatzrapqrteybgspqlq.supabase.co) ;;
+            *) echo "Refusing a non-Staging Supabase URL"; exit 1 ;;
+          esac
+      - name: Recover expired worker leases
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_WORKER_RECOVERY_SCHEDULER_SECRET: ${{ secrets.STAGING_WORKER_RECOVERY_SCHEDULER_SECRET }}
+          STAGING_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+          status="$(curl --silent --show-error --max-time 30 \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST \
+            --header "content-type: application/json" \
+            --header "apikey: $STAGING_SUPABASE_ANON_KEY" \
+            --header "x-worker-scheduler-secret: $STAGING_WORKER_RECOVERY_SCHEDULER_SECRET" \
+            --data '{"batch_size":100}' \
+            "$STAGING_SUPABASE_URL/functions/v1/worker-recover-expired")"
+          if [ "$status" != "200" ]; then
+            echo "Worker recovery endpoint returned HTTP $status"
+            exit 1
+          fi
+          python - "$response_file" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              result = json.load(f)
+          if result.get("success") is not True or result.get("trigger") != "scheduler":
+              raise SystemExit("Worker recovery response did not confirm scheduler execution")
+          print("Scheduler PASS: recovered_retry=%s exhausted_failed=%s" % (
+              result.get("recovered_retry", 0), result.get("exhausted_failed", 0)
+          ))
+          PY
