@@ -91,6 +91,50 @@ insert into public.worker_jobs(
   '10000000-0000-4000-8000-000000000001', 'queued'
 );
 
+-- Retry exhaustion and expired-lease recovery fixtures.
+insert into public.customer_orders(
+  id, order_code, work_type, work_class, description, currency,
+  customer_amount, status, payment_status
+) values
+(
+  '20000000-0000-4000-8000-000000000007', 'TEST-RETRY-007',
+  'document-processing', 'STANDARD_BDT', 'Retry backoff and maximum attempts fixture.',
+  'BDT', 300, 'funded', 'verified'
+),
+(
+  '20000000-0000-4000-8000-000000000008', 'TEST-LEASE-RECOVER-008',
+  'document-processing', 'STANDARD_BDT', 'Expired lease with attempts remaining.',
+  'BDT', 400, 'in_progress', 'verified'
+),
+(
+  '20000000-0000-4000-8000-000000000009', 'TEST-LEASE-EXHAUST-009',
+  'document-processing', 'STANDARD_BDT', 'Expired lease after maximum attempts.',
+  'BDT', 500, 'in_progress', 'verified'
+);
+
+insert into public.worker_jobs(
+  id, order_id, assigned_member_id, status, max_attempts
+) values (
+  '30000000-0000-4000-8000-000000000007',
+  '20000000-0000-4000-8000-000000000007',
+  '10000000-0000-4000-8000-000000000001', 'queued', 2
+);
+
+insert into public.worker_jobs(
+  id, order_id, assigned_member_id, status, attempt_count, max_attempts,
+  lease_expires_at
+) values
+(
+  '30000000-0000-4000-8000-000000000008',
+  '20000000-0000-4000-8000-000000000008',
+  '10000000-0000-4000-8000-000000000001', 'running', 1, 3, now() - interval '1 minute'
+),
+(
+  '30000000-0000-4000-8000-000000000009',
+  '20000000-0000-4000-8000-000000000009',
+  '10000000-0000-4000-8000-000000000001', 'running', 3, 3, now() - interval '1 minute'
+);
+
 -- Service-only RPC atomically claims one assigned funded job.
 set role service_role;
 do $worker_test$
@@ -142,6 +186,65 @@ begin
   from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
   if second_claim.job_id is not null then
     raise exception 'Unquoted and unpaid order entered the worker queue';
+  end if;
+
+  select * into claimed
+  from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
+  if claimed.job_id is distinct from '30000000-0000-4000-8000-000000000007'::uuid
+     or claimed.attempt_count <> 1 then
+    raise exception 'Retry fixture first claim failed';
+  end if;
+
+  select * into action_result
+  from mwvip_private.worker_job_action(
+    '10000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000007',
+    'fail', 300, 'TEMPORARY_FAILURE', null
+  );
+  if action_result.job_status <> 'retry'
+     or action_result.order_status <> 'queued'
+     or action_result.lease_expires_at is not null then
+    raise exception 'Worker fail did not schedule a retry safely';
+  end if;
+
+  update public.worker_jobs set available_at = now()
+   where id = '30000000-0000-4000-8000-000000000007';
+
+  select * into claimed
+  from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
+  if claimed.job_id is distinct from '30000000-0000-4000-8000-000000000007'::uuid
+     or claimed.attempt_count <> 2 then
+    raise exception 'Retry fixture second claim failed';
+  end if;
+
+  select * into action_result
+  from mwvip_private.worker_job_action(
+    '10000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000007',
+    'fail', 300, 'REPEATED_FAILURE', null
+  );
+  if action_result.job_status <> 'failed'
+     or action_result.order_status <> 'disputed'
+     or action_result.lease_expires_at is not null then
+    raise exception 'Maximum-attempt failure did not move the order to dispute';
+  end if;
+
+  select * into second_claim
+  from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
+  if second_claim.job_id is distinct from '30000000-0000-4000-8000-000000000008'::uuid
+     or second_claim.attempt_count <> 2 then
+    raise exception 'Expired lease with attempts remaining was not reclaimed';
+  end if;
+
+  -- Expire the reclaimed lease again, then exercise the bounded recovery RPC.
+  update public.worker_jobs
+     set lease_expires_at = now() - interval '1 minute'
+   where id = '30000000-0000-4000-8000-000000000008';
+
+  select * into action_result
+  from mwvip_private.recover_expired_worker_jobs(10);
+  if action_result.recovered_retry <> 1 or action_result.exhausted_failed <> 1 then
+    raise exception 'Expired lease recovery counts were not correct';
   end if;
 end;
 $worker_test$;
@@ -313,4 +416,4 @@ insert into public.admin_profit_ledger(
   50, 0.35, 17.5, 'profit-high-volume-usd-001', now()
 );
 
-select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit lifecycle, unquoted-order queue denial, immutable ledger, idempotency, payment evidence and settlement-only profit constraints.' as disposable_test_result;
+select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit, retry/exhaustion and expired-lease recovery, unquoted-order queue denial, immutable ledger, idempotency, payment evidence and settlement-only profit constraints.' as disposable_test_result;
