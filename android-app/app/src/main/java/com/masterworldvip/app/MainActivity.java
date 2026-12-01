@@ -11,6 +11,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
 
 public class MainActivity extends Activity {
     private static final String APP_URL =
@@ -36,6 +37,7 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         webView.setWebChromeClient(new WebChromeClient());
+        webView.addJavascriptInterface(new NativeWifiBridge(), "MWNativeWifi");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -56,6 +58,18 @@ public class MainActivity extends Activity {
         });
         setContentView(webView);
         webView.loadUrl(APP_URL);
+    }
+
+    private final class NativeWifiBridge {
+        @JavascriptInterface
+        public void openWifiManager() {
+            runOnUiThread(() -> {
+                Uri current = Uri.parse(webView.getUrl() == null ? "" : webView.getUrl());
+                if ("https".equalsIgnoreCase(current.getScheme()) && APP_HOST.equalsIgnoreCase(current.getHost())) {
+                    startActivity(new Intent(MainActivity.this, WifiControlActivity.class));
+                }
+            });
+        }
     }
 
     @Override
