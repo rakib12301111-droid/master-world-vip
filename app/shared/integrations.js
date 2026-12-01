@@ -35,10 +35,10 @@ async function protectIntegrationCenter() {
   if (backDashboard) backDashboard.href = `../${gate.role.toLowerCase()}/dashboard.html`;
   const owner = document.querySelector("[data-owner-only]");
   const admin = document.querySelector("[data-admin-or-owner]");
-  const member = document.querySelector("[data-member-or-above]");
+  const ownerOrAdmin = document.querySelectorAll("[data-owner-or-admin]");
   if (owner) owner.hidden = gate.role !== "OWNER";
   if (admin) admin.hidden = !["OWNER", "ADMIN"].includes(gate.role);
-  if (member) member.hidden = !["OWNER", "ADMIN", "MEMBER"].includes(gate.role);
+  ownerOrAdmin.forEach((section) => { section.hidden = !["OWNER", "ADMIN"].includes(gate.role); });
   show(`Secure session verified · ${gate.role}`);
   if (signOutButton) {
     signOutButton.addEventListener("click", async () => {
