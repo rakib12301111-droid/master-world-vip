@@ -73,16 +73,31 @@ $$;
 
 -- Service-only RPC atomically claims one assigned funded job.
 set role service_role;
-do $$
+do $worker_test$
 declare
   claimed record;
   second_claim record;
+  action_result record;
 begin
   select * into claimed
   from mwvip_private.claim_next_worker_job('10000000-0000-4000-8000-000000000001', 300);
   if claimed.job_id is distinct from '30000000-0000-4000-8000-000000000001'::uuid
-     or claimed.attempt_count <> 1 then
-    raise exception 'First worker claim did not return expected job';
+     or claimed.attempt_count <> 1
+     or claimed.work_type <> 'document-processing'
+     or claimed.currency <> 'BDT' then
+    raise exception 'First worker claim did not return expected assigned task';
+  end if;
+
+  select * into action_result
+  from mwvip_private.worker_job_action(
+    '10000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000001',
+    'heartbeat', 300, null, null
+  );
+  if action_result.job_status <> 'running'
+     or action_result.order_status <> 'in_progress'
+     or action_result.lease_expires_at is null then
+    raise exception 'Worker heartbeat did not renew the lease';
   end if;
 
   select * into second_claim
@@ -90,8 +105,20 @@ begin
   if second_claim.job_id is not null then
     raise exception 'Active lease allowed duplicate job claim';
   end if;
+
+  select * into action_result
+  from mwvip_private.worker_job_action(
+    '10000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000001',
+    'submit', 300, null, 'Disposable task result submitted for review.'
+  );
+  if action_result.job_status <> 'completed'
+     or action_result.order_status <> 'submitted_for_review'
+     or action_result.lease_expires_at is not null then
+    raise exception 'Worker submit did not move the order to review safely';
+  end if;
 end;
-$$;
+$worker_test$;
 reset role;
 
 -- Append-only wallet ledger and unique idempotency key.
