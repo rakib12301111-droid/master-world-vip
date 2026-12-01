@@ -1,0 +1,26 @@
+# MASTER WORLD VIP — Auth Invitation Redirect Fix
+
+তারিখ: ১ ডিসেম্বর ২০২৬
+Branch: `clean-rebuild-master-world-vip`
+
+## সম্পন্ন source update
+- Workflow: `.github/workflows/provision-new-supabase-role-accounts.yml`
+- Fix commit: `13c89026314794e6877c5a70ecec87e1089ad7fb`
+- Commit URL: https://github.com/rakib12301111-droid/master-world-vip/commit/13c89026314794e6877c5a70ecec87e1089ad7fb
+- Workflow URL: https://github.com/rakib12301111-droid/master-world-vip/blob/clean-rebuild-master-world-vip/.github/workflows/provision-new-supabase-role-accounts.yml
+- নতুন Auth user invite করার সময় এখন নির্দিষ্ট Production redirect পাঠানো হয়:
+  `https://rakib12301111-droid.github.io/master-world-vip/`
+- API call-এ `redirect_to` query parameter URL-encode করা হয়েছে।
+- Existing Auth user পাওয়া গেলে duplicate invitation পাঠানো হয় না; OWNER/ADMIN mapping-এর existing reuse behavior অপরিবর্তিত।
+
+## Configuration
+Supabase Auth URL Configuration-এ Site URL হিসেবে Production GitHub Pages URL এবং Redirect URL allow-list-এ `https://rakib12301111-droid.github.io/**` যোগ করে Save করা হয়েছে—ব্যবহারকারীর স্ক্রিনশট/নিশ্চিতকরণ অনুযায়ী।
+
+## Verification boundary
+- GitHub file পুনরায় fetch করে যাচাই: Production redirect constant আছে; encoded `redirect_to` query আছে; পুরোনো redirect-বিহীন invite call নেই।
+- এই source edit নিজে থেকে পুরোনো invitation link পরিবর্তন করে না।
+- এই নথি লেখার সময় নতুন invitation পাঠানো হয়েছে বা নতুন invitation link কাজ করেছে—এমন দাবি করা হচ্ছে না।
+- পুরোনো invitation link `localhost`-এ গেলে সেটি আর ব্যবহার না করে corrected workflow থেকে নতুন invitation পাঠাতে হবে।
+- MEMBER invitation আগের HTTP 429 Auth email rate limit-এর কারণে pending ছিল। Rate limit/SMTP readiness যাচাই ছাড়া বারবার workflow চালাবেন না।
+- Invitation গ্রহণ, password set, email confirmation এবং role-based login tests এখনও আলাদা pending gate।
+- কোনো Production migration, password reset বা secret পরিবর্তন করা হয়নি।
