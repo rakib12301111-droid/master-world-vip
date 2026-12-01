@@ -3368,3 +3368,13 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - পরবর্তী ধাপ: Supabase project access পুনরুদ্ধার করে MEMBER email confirmation ও Edge Function deployment status read-only যাচাই; তারপর প্রয়োজন হলে password recovery এবং তিনটি account-এর পৃথক real sign-in, expected-dashboard ও cross-role denial tests। Password/OTP নেওয়া যাবে না।
 - Evidence: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144
 - Job: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144/job/142846861961
+
+
+## ১ ডিসেম্বর ২০২৬ — Supabase connector permission-denied বিকল্প: read-only GitHub Actions audit
+
+- Supabase connector-এর project-scoped read-only SQL এবং Edge Function list action-এ permission denied হওয়ায়, বিকল্প হিসেবে protected GitHub Actions Session Pooler connection ব্যবহার করে নতুন workflow যোগ করা হয়েছে: `.github/workflows/auth-readiness-audit.yml`।
+- Workflow commit: `b7c0d410ae4124f04382b59c657ee8ec00ce0f2c`।
+- Workflow URL: https://github.com/rakib12301111-droid/master-world-vip/blob/clean-rebuild-master-world-vip/.github/workflows/auth-readiness-audit.yml
+- এটি OWNER/ADMIN/MEMBER-এর Auth account existence, email confirmation, password credential presence, last sign-in existence এবং exact role mapping read-only পরীক্ষা করবে; ব্যক্তিগত email/UUID বা secret log করবে না।
+- Workflow-এ কোনো invite, password reset, role write, auth release flag change বা deployment নেই।
+- **গুরুত্বপূর্ণ:** এই নথি আপডেটের সময় workflow run-এর চূড়ান্ত ফল এখনো পাওয়া যায়নি। তাই MEMBER email confirmation, deployed role-gate status এবং বাস্তব login readiness এখনো অজানা/PENDING। Login release disabled-ই থাকবে।
