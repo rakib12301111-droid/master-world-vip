@@ -85,6 +85,9 @@ Deno.serve(async (req: Request) => {
       order_id: job.order_id,
       attempt_count: job.attempt_count,
       lease_expires_at: job.lease_expires_at,
+      work_type: job.work_type,
+      task_description: job.task_description,
+      currency: job.currency,
     } : null,
   }, { headers: { ...corsHeaders, "Cache-Control": "no-store" } });
 });
