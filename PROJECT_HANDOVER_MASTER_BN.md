@@ -3264,3 +3264,15 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - invitation গ্রহণ করে প্রত্যেক ব্যবহারকারী নিজে password সেট না করা পর্যন্ত password sign-in-এর end-to-end পরীক্ষা সম্ভব নয়।
 - পরবর্তী login release gate: Edge Function deploy ও live positive/negative role tests; OWNER/ADMIN/MEMBER-এর invite acceptance-এর পর প্রত্যেকের আলাদা sign-in ও role mismatch denial পরীক্ষা। এগুলো না হওয়া পর্যন্ত Login Permission **PENDING**।
 
+## ১ ডিসেম্বর ২০২৬ — Auth invitation আংশিক ফলাফল ও rate-limit বাধা
+
+- Provisioning workflow প্রথম Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46602917356
+- প্রথম Run-এর live log নিশ্চিত করেছে: OWNER এবং ADMIN-এর Auth account তৈরি হয়েছে এবং invitation পাঠানো হয়েছে।
+- MEMBER invitation request-এ Supabase Auth API HTTP `429` দিয়েছে। Error body log-এ প্রকাশ করা হয়নি।
+- প্রথম Run-এর invite step ব্যর্থ হওয়ায় role-mapping এবং permission-verification steps **SKIPPED** হয়েছে। তাই এখনো তিনটি role mapping সম্পন্ন হয়নি।
+- Retry-safe workflow পরিবর্তন: commit `92445ebcae09471b0b4601fcf0f9b2f9217c3ae7`; 429 হলে bounded backoff retry যোগ করা হয়েছে। এটি আগে তৈরি OWNER/ADMIN account পুনরায় invite না করে বিদ্যমান matching Auth user reuse করে।
+- Retry Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46603137986 — সর্বশেষ handover update-এর সময় invite step `in_progress`; চূড়ান্ত ফলাফল এখনো পাওয়া যায়নি।
+- Supabase official Auth testing guidance অনুযায়ী hosted built-in email service-এর project-wide hourly email limit আছে; limit শেষ হলে 429 ফেরত আসে। Built-in email service কেবল organization team-member email-এ পাঠাতে পারে। সব role email-এ নির্ভরযোগ্য invitation পাঠাতে Custom SMTP প্রয়োজন হতে পারে। Reference: https://supabase.com/docs/guides/auth/testing-auth-flows
+- **নিরাপত্তা নির্দেশ:** OWNER/ADMIN-এর invitation ইতিমধ্যে পাঠানো হয়েছে; তাদের invitation পুনরায় পাঠাবেন না। MEMBER-এর জন্য rate-limit reset বা Custom SMTP setup নিশ্চিত না করে বারবার invite retry করবেন না।
+- পরবর্তী অবস্থা যাচাই: retry Run-এর final result পড়ুন; তারপর তিনটি Auth user read-only check করুন; সব UUID ঠিক হলে তবেই exact role mapping লিখুন ও privilege test চালান। Login remains disabled until role-gate deployment and live positive/negative login tests complete.
+
