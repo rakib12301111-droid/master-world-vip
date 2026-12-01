@@ -3,7 +3,8 @@
 তারিখ: ১ ডিসেম্বর ২০২৬  
 Branch: clean-rebuild-master-world-vip  
 Project ref: arjgfuerunsxkonfkord  
-Branch head at update start: 080219beab359553d7611eda16cd1389607169cb
+Validated code commit: 080219beab359553d7611eda16cd1389607169cb
+Handover document commit: 6b829512ca265cb1665372e1ea63fa0e54ed6378
 
 ## ১. নতুন Order API
 
@@ -38,7 +39,9 @@ Schema update:
 
 All following run IDs refer to the new clean rebuild branch.
 
-- Disposable Order/Worker/Wallet Runtime: Run 46624722466 — SUCCESS.
+- Latest Disposable Order/Worker/Wallet Runtime: Run 46624769893 — SUCCESS (same validated code commit; test comment-only commit after the full guard fix).
+  https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46624769893
+- Previous full runtime/guard validation: Run 46624722466 — SUCCESS.
   https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46624722466
   Confirms migration application in disposable PostgreSQL, RLS/grants, worker claim, heartbeat/submit lifecycle, unquoted/unpaid order exclusion from worker queue, immutable ledgers, idempotency, payment evidence and settlement-only profit guard.
 
@@ -62,10 +65,10 @@ All following run IDs refer to the new clean rebuild branch.
 ## ৩. Failed-run audit
 
 Audited the latest 100 workflow runs visible for this branch at the time of review:
-- 76 SUCCESS
+- 77 SUCCESS
 - 22 FAILURE
 - 1 CANCELLED
-- 1 still in progress at the time of count
+- 0 currently in progress
 
 The 22 historical failures group as:
 - 13 Customer Order/Worker/Wallet disposable tests. These were iterative failures during SQL delimiter repairs, a PL/pgSQL syntax error near Server, and the missing NULL-safe approved-quote profit guard. The latest corrected disposable run 46624722466 now passes.
