@@ -91,3 +91,21 @@ The current `auth_identity_links` table is only a mapping structure; its existen
 **Production changes: NONE.**
 
 This report records verified facts and blockers; it does not claim end-to-end completion.
+
+
+## 7. Follow-up Staging hardening (1 December 2026)
+
+Actions completed after the initial audit, on the existing Neon Staging branch only:
+
+- Created dedicated login role `mwvip_api_ro` using Neon role API with `read_only` access scoped to database `master_world_vip` and schema `mwvip_private`.
+- Verified `mwvip_api_ro`: `rolsuper=false`, `rolcreaterole=false`, `rolcreatedb=false`, `rolbypassrls=false`.
+- Verified it cannot directly SELECT or INSERT `public.wallet_ledger`, cannot SELECT `public.auth_identity_links`, and cannot execute wallet balance, wallet posting, or worker recovery functions. This is a fail-closed staging role, not yet a usable application runtime.
+- Revoked PUBLIC schema privileges on `mwvip_private`, revoked PUBLIC EXECUTE on all functions in that schema, and changed default privileges for future functions created by `mwvip_app` so EXECUTE is not granted to PUBLIC.
+- Read-back verification: no PUBLIC routine grants remain in `mwvip_private`; schema ACL lists only `mwvip_app` and `mwvip_api_ro`.
+
+Still unresolved:
+- Existing `mwvip_app` remains privileged (`CREATEROLE`, `CREATEDB`, `BYPASSRLS`) and must be split into a protected migration/owner identity and a restricted runtime before application deployment.
+- The new `mwvip_api_ro` is intentionally not granted identity-table reads or privileged RPC execution until JWT verification and per-member authorization are implemented. Do not put its password in source control, browser code, or chat.
+- RLS policies are not yet enabled: doing so without correct Supabase-subject-based policies could break trusted backend operations; adding broad policies would weaken isolation. Keep live wallet operations blocked until policy tests exist.
+- Supabase JWT/JWKS verification, Worker runtime, scheduler, payment sandbox and payout lifecycle remain unverified/not deployed.
+- No production system or production data was changed. No Staging ledger rows or payment/payout events were created.
