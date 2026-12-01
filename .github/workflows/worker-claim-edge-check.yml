@@ -1,4 +1,4 @@
-name: Worker Claim Edge Function Static Type Check
+name: Order and Worker Edge Functions Static Type Check
 
 on:
   push:
@@ -7,6 +7,8 @@ on:
     paths:
       - "supabase/functions/worker-claim/**"
       - "supabase/functions/worker-job-action/**"
+      - "supabase/functions/customer-order-intake/**"
+      - "supabase/functions/admin-order-review/**"
       - ".github/workflows/worker-claim-edge-check.yml"
   workflow_dispatch:
 
@@ -24,7 +26,9 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Worker Claim and Job Action Edge Functions
+      - name: Type-check Order Intake, Admin Review and Worker Edge Functions
         run: |
           deno check supabase/functions/worker-claim/index.ts
           deno check supabase/functions/worker-job-action/index.ts
+          deno check supabase/functions/customer-order-intake/index.ts
+          deno check supabase/functions/admin-order-review/index.ts
