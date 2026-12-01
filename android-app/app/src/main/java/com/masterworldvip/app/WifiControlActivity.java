@@ -157,9 +157,14 @@ public class WifiControlActivity extends Activity {
     }
 
     private void updateConnectState() {
-        connectionView.setText(isAutoConnectEnabled()
-            ? "Smart Wi-Fi: Auto Connect চালু · অ্যাপে প্রবেশ করলে পুনরায় চেষ্টা করবে"
-            : "Smart Wi-Fi: Disconnect");
+        String mode = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_MODE, MODE_WIFI);
+        if (MODE_VIP.equals(mode)) {
+            connectionView.setText("MASTER WORLD VIP Smart Connection: Mobile Data mode নির্বাচিত");
+        } else {
+            connectionView.setText(isAutoConnectEnabled()
+                ? "Phone Wi-Fi Mode: Auto Connect চালু · অ্যাপে প্রবেশ করলে পুনরায় চেষ্টা করবে"
+                : "Phone Wi-Fi Mode: Disconnect");
+        }
     }
 
     private void requestWifiPermissionsAndScan() {
@@ -427,7 +432,10 @@ public class WifiControlActivity extends Activity {
         super.onResume();
         String mode = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_MODE, MODE_WIFI);
         if (MODE_VIP.equals(mode)) connectVipMobileDataMode();
-        else if (isAutoConnectEnabled()) bindCurrentValidatedWifi();
+        else {
+            if (networkCallback == null) monitorWifiNetworks();
+            if (isAutoConnectEnabled()) bindCurrentValidatedWifi();
+        }
     }
 
     @Override
