@@ -154,3 +154,12 @@
 - SSLCOMMERZ/bKash/Nagad provider-specific sandbox tests-এর জন্য merchant sandbox credentials/API pack নেই। কোনো registration fee, paid plan বা merchant application করা হয়নি। Trust Wallet/crypto disabled।
 - কোনো paid service, billable resource, project creation, secret write, Staging/Production migration, real payment বা payout করা হয়নি।
 - পরবর্তী নিরাপদ ক্রম: (1) main বনাম rebuild schema/RBAC reconciliation-এর আলাদা reviewed change; (2) Staging owner access পুনরুদ্ধার হলে read-only schema + secret presence check; (3) অনুমোদিত Staging deploy; (4) manual HTTP negative/positive tests; (5) HTTP PASS-এর পরে scheduler activation; (6) sandbox credentials থাকলে provider-specific contract tests।
+
+
+## বিনামূল্যের বিকল্প Backend অনুসন্ধান — Neon (১ ডিসেম্বর ২০২৬)
+
+- Supabase connector permission বাধা এড়াতে Neon Postgres একটি সম্ভাব্য বিকল্প হিসেবে চিহ্নিত; Neon plugin connection প্রস্তাব করা হয়েছে, কিন্তু ব্যবহারকারী এখনো account connection নিশ্চিত করেননি। কোনো Neon project/database তৈরি বা data migration করা হয়নি।
+- Neon-এর প্রকাশিত Free plan (Nov 2026 update): সর্বোচ্চ 100 projects, প্রতি project-এ 100 CU-hours/month এবং 1 GB storage; quota অতিক্রম করলে paid plan-এ স্বয়ংক্রিয় upgrade ধরে নেওয়া যাবে না—ব্যবহার বন্ধ/সীমাবদ্ধ রেখে owner confirmation ছাড়া upgrade নয়।
+- Neon Postgres একটি database বিকল্প; এটি নিজে থেকে বর্তমান Supabase Auth, Edge Functions, secrets, বা 24/7 scheduler-এর drop-in replacement নয়। Neon compute idle অবস্থায় scale-to-zero করতে পারে; তাই continuous 24/7 Worker নিশ্চয়তা দেয় না।
+- কোনো Supabase data Neon-এ copy করা, schema migration, connection string/secret লেখা, বা application runtime বদলানো হবে না যতক্ষণ না Neon account/project access এবং exact free-tier limits যাচাই করে isolated Staging plan অনুমোদিত হয়।
+- Neon account connection pending; পরবর্তী পদক্ষেপ: owner ChatGPT-তে Neon app connect করলে read-only account/project/quota check, তারপর শুধু free-tier staging branch বিবেচনা। কোনো card/billing/paid upgrade অনুমোদিত নয়।
