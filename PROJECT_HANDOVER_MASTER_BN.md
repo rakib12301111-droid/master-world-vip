@@ -2177,3 +2177,19 @@ Owner নিশ্চিত করেছেন যে নতুন MASTER WORLD 
 6. পুরোনো system-এর requirements/নীতিমালা archive থেকে বিবেচনা করা যাবে; কিন্তু পুরোনো code, schema, policies, migrations বা authentication implementation নতুন app-এ reuse/continue করা যাবে না—আগের নতুন করে তৈরির নির্দেশই কার্যকর থাকবে।
 
 **Current status:** এই section-এ long-term scale vision নথিভুক্ত হয়েছে মাত্র। নতুন Project-এর GitHub integration, database architecture এবং OWNER/ADMIN/MEMBER implementation এখনো pending; 24/7 worker ও customer order system এখনো শুরু হয়নি।
+
+
+---
+
+## ২ ডিসেম্বর ২০২৬ — MW Universal Wi-Fi Native Android Module
+
+- Feature branch: `feature/mw-universal-wifi-20261202`; legacy `main` ও Production অপরিবর্তিত।
+- Native screen: `android-app/app/src/main/java/com/masterworldvip/app/WifiControlActivity.java`।
+- AndroidManifest-এ Wi-Fi scan/change/network-state permissions যুক্ত।
+- MainActivity-তে trusted MASTER WORLD VIP HTTPS page-এর জন্য সীমিত `openWifiManager()` bridge।
+- `www/index.html`-এ MW Smart Wi-Fi page যুক্ত; PWA/Chrome-তে native API না থাকার বার্তা।
+- Android APK workflow feature branch push-এ build trigger করবে।
+- SSID ও signal local display; ব্যবহারকারীর অনুমতিপ্রাপ্ত Wi-Fi Android Suggestion API-তে যোগ হয়; password masked, app-এ display/recovery/store নেই।
+- Validated Wi-Fi-তে app-process binding; user-triggered 1 MB Cloudflare download test।
+- Android approval, scan throttling ও system network selection-এর কারণে 100% connection বা fastest AP guarantee নেই।
+- Status: Source added; CI build and physical Android acceptance pending. কোনো live deployment, database migration বা Play Store release হয়নি।
