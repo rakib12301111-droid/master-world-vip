@@ -156,3 +156,15 @@ Production migration এবং real payment চালু করার জন্�
 - Safe next sequence: (1) agree on one canonical schema/project and reconcile RBAC naming before any branch merge; (2) grant/re-establish Supabase project access and confirm staging migration/RPC; (3) deploy to Staging only and collect HTTP evidence; (4) enable schedule on default branch only after manual test; (5) implement/test wallet transaction RPC; (6) finish MEMBER invite and three-role live tests; (7) sandbox adapters only after merchant sandbox credentials/API docs are supplied.
 
 No Production migration, live payment, payout, or paid provider setup is authorized by this handover.
+
+
+## ১ ডিসেম্বর ২০২৬ — Scheduler security helper regression tests
+
+- `supabase/functions/worker-recover-expired/security.ts` নতুন pure helper: constant-time secret comparison, minimum 32-character matching scheduler secret, এবং strict integer batch-size validation (default 100; 1..500)।
+- `security_test.ts` Deno tests invalid/missing/short/mismatched secret, Unicode comparison, batch boundaries, fractional/NaN/Infinity/string/boolean/null/object values reject করে।
+- Worker Recovery handler এখন shared helper ব্যবহার করে; batch_size boolean বা numeric string-কে integer হিসেবে silently accept করবে না।
+- CI workflow-এ `deno test supabase/functions/worker-recover-expired/security_test.ts` যোগ হয়েছে।
+- Latest Worker Edge Functions Static Type Check + unit tests: PASS, run #46655320955.
+- Auth Security + disposable PostgreSQL checks: PASS, run #46655333612.
+- Supabase CLI config validation: PASS, run #46655333730.
+- These are code/unit/disposable DB checks, not a live Staging HTTP request. No Staging deploy, secret write, migration, scheduler activation or payment occurred.
