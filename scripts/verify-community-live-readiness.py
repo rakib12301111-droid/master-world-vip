@@ -28,7 +28,7 @@ helpdesk_sql = Path("supabase/migrations/20261121180000_member_verification_help
 location_sql = Path("supabase/migrations/20261121190000_member_live_location.sql").read_text(encoding="utf-8")
 server_code_staging = Path("supabase/functions/stage-server-code/index.ts").read_text(encoding="utf-8")
 migration_block_start = migration_workflow.find("for migration in ")
-migration_block_end = migration_workflow.find("; do", migration_block_start)
+migration_block_end = migration_workflow.find("test -f \"supabase/migrations/$migration\"", migration_block_start)
 migration_block = (
     migration_workflow[migration_block_start:migration_block_end]
     if migration_block_start >= 0 and migration_block_end > migration_block_start
@@ -48,9 +48,9 @@ required_migrations = [
     "20261121180000_member_verification_helpdesk.sql",
     "20261121190000_member_live_location.sql",
     "20261122100000_messaging_realtime.sql",
-    "20261123100000_work_earn_job_board.sql",
-    "20261126100000_earning_project_registry.sql",
-    "20261126110000_project_automation_engine.sql",
+    "202611240001_member_referrals.sql",
+    "202611240007_referral_payout_reference_hardening.sql",
+    "20261125120000_anti_theft_device_recovery.sql",
     "20261126120000_free_paid_plan_customer_order_gates.sql",
     "20261126130000_member_loss_prevention_hardening.sql",
     "20261126140000_append_only_double_entry_finance_ledger.sql",
