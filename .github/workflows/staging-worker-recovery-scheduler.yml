@@ -44,8 +44,8 @@ jobs:
           status="$(curl --silent --show-error --max-time 30 \
             --output "$response_file" --write-out "%{http_code}" \
             --request POST \
-            --header "content-type: application/json" \\
-            --header "apikey: $STAGING_SUPABASE_ANON_KEY" \\
+            --header "content-type: application/json" \
+            --header "apikey: $STAGING_SUPABASE_ANON_KEY" \
             --header "x-worker-scheduler-secret: $STAGING_WORKER_RECOVERY_SCHEDULER_SECRET" \
             --data '{"batch_size":100}' \
             "$STAGING_SUPABASE_URL/functions/v1/worker-recover-expired")"
