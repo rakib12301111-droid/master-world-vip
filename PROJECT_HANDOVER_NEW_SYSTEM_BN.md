@@ -140,3 +140,20 @@
 - পরবর্তী যাচাই: GitHub → Actions → “MASTER WORLD VIP Role Gate Deployment Audit” → সর্বশেষ run → job log। সেখানকার `ROLE_GATE_STATUS=` এবং `REASON=` লাইন নথিভুক্ত করতে হবে।
 - যদি `NOT_CHECKED` হয়, `NEW_SUPABASE_ACCESS_TOKEN` secret GitHub Settings → Secrets and variables → Actions-এ নিরাপদে যোগ করতে হবে। Token কখনো chat-এ পাঠানো যাবে না।
 - Login এখনো বন্ধ থাকবে; deployment listing সফল হলেও বাস্তব positive/negative authorization tests না হওয়া পর্যন্ত release অনুমোদিত নয়।
+
+
+## ৯. Role Gate Deployment Audit — বাস্তব Run ফলাফল (2026-12-01)
+- Workflow: **MASTER WORLD VIP Role Gate Deployment Audit**
+- Run ID: `46708098794`
+- Run URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46708098794
+- Job: `inspect-role-gate`, Job ID: `142859736680`
+- Run conclusion: SUCCESS; Job conclusion: SUCCESS।
+- Source commit: `a9f9379a59452b75f9c09e4491b7bc16d5f7ee97`
+- Job log-এ প্রকৃত ফল:
+  - `ROLE_GATE_STATUS=NOT_CHECKED`
+  - `REASON=NEW_SUPABASE_ACCESS_TOKEN secret is not configured.`
+  - `No deployment or project change was attempted.`
+- ব্যাখ্যা: GitHub Actions workflow সফলভাবে চলেছে, কিন্তু Supabase Access Token secret অনুপস্থিত থাকায় deployed Edge Function list পরীক্ষা করা হয়নি। সুতরাং Role Gate deployed কি না **এখনো অজানা**; SUCCESS মানে deployment PASS নয়।
+- কোনো deployment, database/configuration পরিবর্তন বা login release হয়নি।
+- পরবর্তী প্রয়োজনীয় কাজ: GitHub repository Settings → Secrets and variables → Actions-এ `NEW_SUPABASE_ACCESS_TOKEN` secret নিরাপদে যোগ করতে হবে; token chat-এ দেওয়া যাবে না। এরপর একই read-only audit workflow পুনরায় চালিয়ে `DEPLOYED` বা `NOT_FOUND` ফল নিতে হবে।
+- এই ফলের পরেও OWNER/ADMIN/MEMBER বাস্তব login এবং positive/negative permission tests আলাদাভাবে আবশ্যক। Login বন্ধ থাকবে।
