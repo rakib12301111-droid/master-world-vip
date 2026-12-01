@@ -8,7 +8,7 @@ declare
 begin
   foreach t in array array[
     'customer_orders','payment_events','worker_jobs','worker_assignments',
-    'wallet_ledger','admin_profit_ledger','refund_reserve_ledger','business_audit_events'
+    'wallet_ledger','admin_profit_ledger','refund_reserve_ledger','business_audit_events','payment_method_catalog'
   ] loop
     if not coalesce((select relrowsecurity and relforcerowsecurity
                      from pg_class where oid = format('public.%I', t)::regclass), false) then
@@ -44,6 +44,17 @@ begin
      or has_function_privilege('anon', 'mwvip_private.verify_and_record_payment(uuid,text,text,text,text,numeric,text,text,text)', 'EXECUTE')
      or not has_function_privilege('service_role', 'mwvip_private.verify_and_record_payment(uuid,text,text,text,text,numeric,text,text,text)', 'EXECUTE') then
     raise exception 'Verified payment RPC grants are incorrect';
+  end if;
+  if (select count(*) from public.payment_method_catalog) < 5 then
+    raise exception 'Expected multiple payment methods in the registry';
+  end if;
+  if exists (select 1 from public.payment_method_catalog where enabled or status <> 'disabled') then
+    raise exception 'A payment method was enabled before sandbox and owner approval';
+  end if;
+  if has_table_privilege('anon', 'public.payment_method_catalog', 'SELECT')
+     or has_table_privilege('authenticated', 'public.payment_method_catalog', 'SELECT')
+     or not has_table_privilege('service_role', 'public.payment_method_catalog', 'SELECT') then
+    raise exception 'Payment method catalog grants are incorrect';
   end if;
 end;
 $$;
@@ -502,4 +513,4 @@ insert into public.admin_profit_ledger(
   50, 0.35, 17.5, 'profit-high-volume-usd-001', now()
 );
 
-select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit, retry/exhaustion and expired-lease recovery, atomic verified-payment/idempotency and quote matching, unquoted-order queue denial, immutable ledger, idempotency, payment evidence and settlement-only profit constraints.' as disposable_test_result;
+select 'PASS: RLS/grants, private RPC access, funded-order worker claim, heartbeat/submit, retry/exhaustion and expired-lease recovery, atomic verified-payment/idempotency and quote matching, disabled multi-provider catalog, unquoted-order queue denial, immutable ledger, idempotency, payment evidence and settlement-only profit constraints.' as disposable_test_result;
