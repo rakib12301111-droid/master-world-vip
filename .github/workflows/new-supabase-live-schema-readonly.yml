@@ -1,4 +1,5 @@
 name: New Supabase Live Schema Compatibility (Read Only)
+# Trigger a fresh read-only credential check after secret provisioning.
 
 on:
   push:
