@@ -1,0 +1,316 @@
+-- MASTER WORLD VIP: customer orders, payment evidence, worker queue and financial ledgers
+-- Source migration only. Apply to disposable PostgreSQL for validation first.
+-- Production target: arjgfuerunsxkonfkord. Never target the legacy project.
+-- All operational writes are server-owned; browser roles receive no table privileges.
+
+create schema if not exists mwvip_private;
+revoke all on schema mwvip_private from public, anon, authenticated;
+grant usage on schema mwvip_private to service_role;
+
+create table if not exists public.customer_orders (
+  id uuid primary key default gen_random_uuid(),
+  order_code text not null unique,
+  customer_user_id uuid references auth.users(id) on delete set null,
+  customer_email text,
+  customer_display_name text,
+  work_type text not null check (length(btrim(work_type)) between 2 and 120),
+  description text not null check (length(btrim(description)) between 10 and 12000),
+  currency text not null check (currency in ('BDT','USD')),
+  customer_amount numeric(20,4) not null check (customer_amount > 0),
+  status text not null default 'submitted'
+    check (status in ('submitted','awaiting_payment','payment_review','funded','queued','assigned','in_progress','submitted_for_review','accepted','settled','rejected','cancelled','refunded','disputed')),
+  payment_status text not null default 'unpaid'
+    check (payment_status in ('unpaid','pending','verified','settled','failed','refunded','disputed')),
+  assigned_member_id uuid references auth.users(id) on delete restrict,
+  created_by uuid references auth.users(id) on delete set null,
+  metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(metadata) = 'object'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (customer_email is null or length(customer_email) <= 320)
+);
+
+create index if not exists customer_orders_status_created_idx
+  on public.customer_orders(status, created_at);
+create index if not exists customer_orders_customer_idx
+  on public.customer_orders(customer_user_id, created_at desc);
+create index if not exists customer_orders_assigned_member_idx
+  on public.customer_orders(assigned_member_id, status);
+
+create table if not exists public.payment_events (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.customer_orders(id) on delete restrict,
+  provider text not null check (length(btrim(provider)) between 2 and 80),
+  provider_event_id text not null check (length(btrim(provider_event_id)) between 1 and 200),
+  provider_transaction_ref text,
+  event_type text not null check (length(btrim(event_type)) between 2 and 100),
+  event_status text not null check (event_status in ('received','verified','failed','refunded','disputed','rejected')),
+  amount numeric(20,4) not null check (amount > 0),
+  currency text not null check (currency in ('BDT','USD')),
+  signature_verified boolean not null default false,
+  idempotency_key text not null unique,
+  payload_sha256 text check (payload_sha256 is null or payload_sha256 ~ '^[0-9a-f]{64}$'),
+  occurred_at timestamptz,
+  received_at timestamptz not null default now(),
+  verified_at timestamptz,
+  unique(provider, provider_event_id),
+  check (event_status <> 'verified' or (signature_verified and verified_at is not null))
+);
+
+create unique index if not exists payment_events_provider_txn_unique
+  on public.payment_events(provider, provider_transaction_ref)
+  where provider_transaction_ref is not null;
+
+create index if not exists payment_events_order_received_idx
+  on public.payment_events(order_id, received_at desc);
+
+create table if not exists public.worker_jobs (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null unique references public.customer_orders(id) on delete restrict,
+  assigned_member_id uuid not null references auth.users(id) on delete restrict,
+  status text not null default 'queued'
+    check (status in ('queued','running','retry','completed','failed','cancelled')),
+  priority smallint not null default 100 check (priority between 0 and 1000),
+  attempt_count integer not null default 0 check (attempt_count >= 0),
+  max_attempts integer not null default 5 check (max_attempts between 1 and 20),
+  available_at timestamptz not null default now(),
+  lease_expires_at timestamptz,
+  last_heartbeat_at timestamptz,
+  started_at timestamptz,
+  completed_at timestamptz,
+  last_error_code text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check ((status = 'running') = (lease_expires_at is not null))
+);
+
+create index if not exists worker_jobs_claim_idx
+  on public.worker_jobs(status, available_at, priority desc, created_at)
+  where status in ('queued','retry','running');
+
+create table if not exists public.worker_assignments (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid not null references public.worker_jobs(id) on delete restrict,
+  order_id uuid not null references public.customer_orders(id) on delete restrict,
+  member_user_id uuid not null references auth.users(id) on delete restrict,
+  assigned_by uuid references auth.users(id) on delete set null,
+  assignment_status text not null default 'assigned'
+    check (assignment_status in ('assigned','accepted','declined','revoked','completed')),
+  assigned_at timestamptz not null default now(),
+  ended_at timestamptz
+);
+
+create index if not exists worker_assignments_member_idx
+  on public.worker_assignments(member_user_id, assignment_status, assigned_at desc);
+
+create table if not exists public.wallet_ledger (
+  id uuid primary key default gen_random_uuid(),
+  account_type text not null
+    check (account_type in ('MEMBER_WALLET','MEMBER_REWARD','CUSTOMER_REFUND_PAYABLE')),
+  account_user_id uuid references auth.users(id) on delete restrict,
+  currency text not null check (currency in ('BDT','USD')),
+  amount numeric(20,4) not null check (amount <> 0),
+  entry_type text not null
+    check (entry_type in ('task_reward','refund_credit','payout_hold','payout_release','adjustment','reversal')),
+  source_type text not null check (length(btrim(source_type)) between 2 and 80),
+  source_id uuid not null,
+  idempotency_key text not null unique,
+  description text,
+  created_at timestamptz not null default now(),
+  check (
+    (account_type = 'CUSTOMER_REFUND_PAYABLE' and account_user_id is null)
+    or (account_type <> 'CUSTOMER_REFUND_PAYABLE' and account_user_id is not null)
+  )
+);
+
+create index if not exists wallet_ledger_account_idx
+  on public.wallet_ledger(account_type, account_user_id, currency, created_at desc);
+
+create table if not exists public.admin_profit_ledger (
+  id uuid primary key default gen_random_uuid(),
+  owner_user_id uuid references auth.users(id) on delete restrict,
+  source_order_id uuid not null references public.customer_orders(id) on delete restrict,
+  currency text not null check (currency in ('BDT','USD')),
+  settled_income numeric(20,4) not null check (settled_income > 0),
+  commission_rate numeric(6,5) not null check (commission_rate in (0.20,0.35)),
+  commission_amount numeric(20,4) not null check (commission_amount > 0),
+  idempotency_key text not null unique,
+  settled_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  unique(source_order_id, currency),
+  check (commission_amount <= settled_income)
+);
+
+create table if not exists public.refund_reserve_ledger (
+  id uuid primary key default gen_random_uuid(),
+  source_order_id uuid not null references public.customer_orders(id) on delete restrict,
+  currency text not null check (currency in ('BDT','USD')),
+  amount numeric(20,4) not null check (amount > 0),
+  entry_type text not null check (entry_type in ('reserve','release','refund_paid','adjustment')),
+  idempotency_key text not null unique,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.business_audit_events (
+  id bigint generated always as identity primary key,
+  actor_user_id uuid references auth.users(id) on delete set null,
+  actor_kind text not null check (actor_kind in ('OWNER','ADMIN','MEMBER','CUSTOMER','SYSTEM','PAYMENT_PROVIDER')),
+  entity_type text not null,
+  entity_id uuid,
+  action text not null,
+  before_state jsonb,
+  after_state jsonb,
+  reason_code text,
+  correlation_id uuid,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists business_audit_entity_idx
+  on public.business_audit_events(entity_type, entity_id, created_at desc);
+
+-- Every public operational table is server-only. RLS is defense in depth.
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'customer_orders','payment_events','worker_jobs','worker_assignments',
+    'wallet_ledger','admin_profit_ledger','refund_reserve_ledger','business_audit_events'
+  ] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('alter table public.%I force row level security', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+  end loop;
+end;
+$$;
+
+grant usage, select on sequence public.business_audit_events_id_seq to service_role;
+
+-- Payment evidence, financial ledgers and audit records are append-only.
+create or replace function mwvip_private.reject_immutable_row_change()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $$
+begin
+  raise exception 'This record is append-only; write a compensating event instead';
+end;
+$$;
+
+revoke all on function mwvip_private.reject_immutable_row_change() from public, anon, authenticated;
+grant execute on function mwvip_private.reject_immutable_row_change() to service_role;
+
+drop trigger if exists payment_events_immutable on public.payment_events;
+create trigger payment_events_immutable
+before update or delete on public.payment_events
+for each row execute function mwvip_private.reject_immutable_row_change();
+
+drop trigger if exists wallet_ledger_immutable on public.wallet_ledger;
+create trigger wallet_ledger_immutable
+before update or delete on public.wallet_ledger
+for each row execute function mwvip_private.reject_immutable_row_change();
+
+drop trigger if exists admin_profit_ledger_immutable on public.admin_profit_ledger;
+create trigger admin_profit_ledger_immutable
+before update or delete on public.admin_profit_ledger
+for each row execute function mwvip_private.reject_immutable_row_change();
+
+drop trigger if exists refund_reserve_ledger_immutable on public.refund_reserve_ledger;
+create trigger refund_reserve_ledger_immutable
+before update or delete on public.refund_reserve_ledger
+for each row execute function mwvip_private.reject_immutable_row_change();
+
+drop trigger if exists business_audit_events_immutable on public.business_audit_events;
+create trigger business_audit_events_immutable
+before update or delete on public.business_audit_events
+for each row execute function mwvip_private.reject_immutable_row_change();
+
+-- Atomically lease one funded job assigned to the authenticated Member UUID.
+-- Only service_role may call this private RPC; the Edge Function validates the caller's JWT and role first.
+create or replace function mwvip_private.claim_next_worker_job(
+  p_worker_id uuid,
+  p_lease_seconds integer default 300
+)
+returns table (
+  job_id uuid,
+  order_id uuid,
+  assigned_member_id uuid,
+  attempt_count integer,
+  lease_expires_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, mwvip_private
+as $$
+declare
+  claimed public.worker_jobs%rowtype;
+begin
+  if p_worker_id is null or p_lease_seconds < 30 or p_lease_seconds > 1800 then
+    raise exception 'Invalid worker identity or lease duration';
+  end if;
+
+  if not exists (
+    select 1 from public.user_roles r
+    where r.user_id = p_worker_id and r.role = 'MEMBER'
+  ) then
+    raise exception 'Only a mapped MEMBER may claim an assigned job';
+  end if;
+
+  with candidate as (
+    select j.id
+    from public.worker_jobs j
+    join public.customer_orders o on o.id = j.order_id
+    where j.assigned_member_id = p_worker_id
+      and j.attempt_count < j.max_attempts
+      and j.available_at <= now()
+      and (
+        j.status in ('queued','retry')
+        or (j.status = 'running' and j.lease_expires_at < now())
+      )
+      and o.payment_status in ('verified','settled')
+      and o.status in ('funded','queued','assigned','in_progress')
+    order by j.priority desc, j.available_at, j.created_at
+    for update of j skip locked
+    limit 1
+  )
+  update public.worker_jobs j
+     set status = 'running',
+         attempt_count = j.attempt_count + 1,
+         lease_expires_at = now() + make_interval(secs => p_lease_seconds),
+         last_heartbeat_at = now(),
+         started_at = coalesce(j.started_at, now()),
+         updated_at = now()
+    from candidate c
+   where j.id = c.id
+  returning j.* into claimed;
+
+  if claimed.id is null then
+    return;
+  end if;
+
+  update public.customer_orders
+     set status = 'in_progress', updated_at = now()
+   where id = claimed.order_id;
+
+  insert into public.business_audit_events(
+    actor_user_id, actor_kind, entity_type, entity_id, action, after_state
+  ) values (
+    p_worker_id, 'MEMBER', 'worker_job', claimed.id, 'job_claimed',
+    jsonb_build_object('attempt_count', claimed.attempt_count, 'lease_expires_at', claimed.lease_expires_at)
+  );
+
+  return query
+  select claimed.id, claimed.order_id, claimed.assigned_member_id,
+         claimed.attempt_count, claimed.lease_expires_at;
+end;
+$$;
+
+revoke all on function mwvip_private.claim_next_worker_job(uuid, integer) from public, anon, authenticated;
+grant execute on function mwvip_private.claim_next_worker_job(uuid, integer) to service_role;
+
+comment on table public.customer_orders is 'Server-managed real customer orders; no browser role may create or alter order/payment state directly.';
+comment on table public.payment_events is 'Append-only provider event evidence; provider signature verification must happen before event_status=verified.';
+comment on table public.worker_jobs is 'Server-managed queue; claim is atomic and requires verified/settled customer payment.';
+comment on table public.wallet_ledger is 'Append-only member wallet/refund ledger; no browser balance mutation.';
+comment on table public.admin_profit_ledger is 'Append-only Admin commission ledger, posted only after real settled customer income.';
+comment on table public.refund_reserve_ledger is 'Append-only refund reserve liability ledger; separate from Admin profit.';
+comment on function mwvip_private.claim_next_worker_job(uuid, integer) is 'Atomic skip-locked claim restricted to a mapped MEMBER assigned to a funded order; service_role only.';
