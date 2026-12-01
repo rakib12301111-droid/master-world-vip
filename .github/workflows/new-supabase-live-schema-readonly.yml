@@ -20,6 +20,9 @@ jobs:
       OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
       ADMIN_GMAIL: ${{ secrets.ADMIN_GMAIL }}
       MEMBER_GMAIL: ${{ secrets.MEMBER_GMAIL }}
+      NEW_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NEW_SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_URL: "https://arjgfuerunsxkonfkord.supabase.co"
     steps:
       - name: Validate target URL without printing credentials
         shell: bash
@@ -38,6 +41,25 @@ jobs:
           assert u.port == 5432 and u.path == "/postgres", "unexpected pooler endpoint"
           print("PASS: connection target guard matches MASTER-WORLD-VIP-NEW; credentials suppressed.")
           PY
+
+      - name: Check new-project Auth Admin API credential (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          key="${NEW_SUPABASE_SERVICE_ROLE_KEY:-${SUPABASE_SERVICE_ROLE_KEY:-}}"
+          if [[ -z "$key" ]]; then
+            echo "AUTH_ADMIN_CREDENTIAL_MISSING: add NEW_SUPABASE_SERVICE_ROLE_KEY for project arjgfuerunsxkonfkord; no Auth writes attempted."
+            exit 0
+          fi
+          code="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' \
+            --header "apikey: $key" \
+            --header "Authorization: Bearer $key" \
+            "$SUPABASE_URL/auth/v1/admin/users?page=1&per_page=1")"
+          if [[ "$code" == "200" ]]; then
+            echo "PASS: project-scoped Auth Admin API credential accepted; no user data fetched or printed."
+          else
+            echo "AUTH_ADMIN_CREDENTIAL_REJECTED: Auth Admin API returned HTTP $code for the new project; no writes attempted."
+          fi
 
       - name: Install PostgreSQL client
         run: |
@@ -72,10 +94,14 @@ jobs:
               ('MEMBER', lower(:'member_email'))
           )
           select e.role_name,
-                 case when u.id is null then 'AUTH_USER_MISSING' else 'AUTH_USER_EXISTS' end as auth_status,
+                 case when u.id is null then 'AUTH_USER_MISSING'
+                      when r.user_id is null then 'ROLE_ROW_MISSING'
+                      when r.role <> e.role_name then 'ROLE_MISMATCH'
+                      else 'OK' end as role_status,
                  case when u.email_confirmed_at is null then 'EMAIL_NOT_CONFIRMED' else 'EMAIL_CONFIRMED' end as email_status
           from expected e
           left join auth.users u on lower(u.email) = e.email
+          left join public.user_roles r on r.user_id = u.id
           order by case e.role_name when 'OWNER' then 1 when 'ADMIN' then 2 else 3 end;
           rollback;
           SQL
