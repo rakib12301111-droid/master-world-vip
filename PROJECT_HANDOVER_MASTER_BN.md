@@ -3215,3 +3215,21 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Consumed one-time approval marker and removed the superseded standalone apply workflow after successful run.
 - The primary migration workflow is now named `New Supabase Migration Preview and Approved Apply`; its apply job is gated by the exact approval phrase in the triggering commit message and the marker file, and by successful dry-run/disposable validation.
 - No further Production migrations should be applied without a fresh separate owner approval.
+
+
+## ১ ডিসেম্বর ২০২৬ — Read-only Auth Admin Credential PASS (Run #7)
+
+- Workflow: `.github/workflows/new-supabase-live-schema-readonly.yml`
+- Commit: `3582ac10ca60d2b7383d4cba339660eecc7a1548`
+- Run #7 ID: `46599330743`; conclusion: `success`.
+- Run URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46599330743
+- Job ID: `142476278992`; job conclusion: `success`.
+- Auth Admin credential result: `PASS: project-scoped Auth Admin API credential accepted; no user data fetched or printed.`
+- This confirms the GitHub Actions secret `NEW_SUPABASE_SECRET_KEY` is accepted by the new project's Auth Admin API. Secret value was not read into this handover or printed.
+- Read-only role status remains:
+  - OWNER: `AUTH_USER_MISSING`
+  - ADMIN: `AUTH_USER_MISSING`
+  - MEMBER: `AUTH_USER_MISSING`
+- The workflow performed no Auth create/invite, no role-row insert/update, and no Production database write. A green run confirms the diagnostic completed; it does not mean the three accounts exist.
+- Next operation is the owner-controlled Auth Admin invitation of the three confirmed role emails, followed by role-row assignment using only the returned Auth UUIDs and read-only verification. This is an external account/service change and must not be started until the owner gives separate explicit approval to send the three invitation emails and create the corresponding Auth accounts. Invited users set their own passwords; no passwords are generated or disclosed by ChatGPT.
+- No additional Production migration is needed for this step. The existing four-table/RLS foundation remains applied and verified.
