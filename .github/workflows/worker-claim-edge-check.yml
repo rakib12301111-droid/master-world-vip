@@ -6,6 +6,7 @@ on:
       - clean-rebuild-master-world-vip
     paths:
       - "supabase/functions/worker-claim/**"
+      - "supabase/functions/worker-job-action/**"
       - ".github/workflows/worker-claim-edge-check.yml"
   workflow_dispatch:
 
@@ -23,5 +24,7 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Worker Claim Edge Function
-        run: deno check supabase/functions/worker-claim/index.ts
+      - name: Type-check Worker Claim and Job Action Edge Functions
+        run: |
+          deno check supabase/functions/worker-claim/index.ts
+          deno check supabase/functions/worker-job-action/index.ts
