@@ -3302,3 +3302,9 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - **এখনো করা হয়নি:** Cloudflare account-এ Worker create/deploy, custom domain/route, secrets configure, Supabase live session check, OWNER/ADMIN/MEMBER role lookup, R2 bucket/credentials/read-back, অন্যান্য provider OAuth/API integration, order/queue/worker/payment/wallet/commission implementation বা live activation।
 - Supabase-এর exact fresh schema/role model ও staging acceptance না দেখে role authorization বা privileged DB access যোগ করা হয়নি। কোনো Production DB write/migration, payment বা paid service চালু করা হয়নি।
 - পরবর্তী ধাপ: source-check workflow-এর GitHub Actions run result যাচাই; তারপর PR-এ এই feature branch-কে clean-rebuild branch-এর সঙ্গে review/reconcile করা। Cloudflare account-side deploy ও secret setup আলাদা deployment gate; কোনো secret chat বা repository file-এ দেওয়া যাবে না।
+
+### PR tracking update — ১ ডিসেম্বর ২০২৬
+- Draft PR #50: https://github.com/rakib12301111-droid/master-world-vip/pull/50 — `feature/cloudflare-workers-hub` → `clean-rebuild-master-world-vip`।
+- GitHub compare: base-এর চেয়ে ৭ commit ahead, ০ behind; merge base `87b7504442aacb0bd887e096747a3e83efe8b189`; changed files ৭টি।
+- PR এখনো Draft/Open, merge হয়নি। GitHub PR metadata-তে `mergeable=false` ফেরত এসেছে; তাই merge করা হয়নি।
+- Commit `645a3e3b65cf26f9b42464d3ffc042bd711cd09a`-এর জন্য connector combined-status endpoint কোনো status ফেরত দেয়নি এবং PR workflow-run lookup-এ run পাওয়া যায়নি। তাই GitHub Actions CI **NOT VERIFIED**; স্থানীয় 6/6 test result-ই বর্তমানে যাচাইকৃত test evidence।
