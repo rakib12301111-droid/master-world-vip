@@ -116,3 +116,15 @@
 - Free hosting পুনঃযাচাই: Railway project list empty; Vercel `master-world-vip` project search count 0; Supabase connector project lists empty। তাই এই মুহূর্তে কোনো free external backend target পাওয়া যায়নি। GitHub Pages static frontend/asset hosting হিসেবে থাকতে পারে, কিন্তু persistent PostgreSQL ledger, authenticated server-side Wallet RPC, secrets, অথবা 24/7 Worker runtime-এর বিকল্প নয়।
 - বিনা খরচে পরবর্তী নিরাপদ পথ: GitHub Actions disposable CI-তে migration/RPC/Worker regression tests চালিয়ে যাওয়া; GitHub Pages static frontend কাজ আলাদা রাখা; Supabase free project-এ access ফিরলে Staging migration/function deploy করা। Vercel Free/Railway Free-এ account quota/eligibility এবং connection প্রয়োজন; কোনো free service availability বা unlimited runtime ধরে নেওয়া যাবে না।
 - নতুন hosting project/service তৈরি, Paid plan, billing activation, বা Production change করা হয়নি। বাস্তব Wallet/Worker/Payment completion দাবি করা হয়নি।
+
+
+## Wallet regression coverage বৃদ্ধি — ১ ডিসেম্বর ২০২৬
+
+- PR #47-এর বিদ্যমান branch feat/member-wallet-balance-read-api-20261201-এ নতুন negative-path SQL tests যোগ করা হয়েছে; আলাদা project/repository বা নতুন application তৈরি হয়নি।
+- নতুন tests যাচাই করে: zero amount প্রত্যাখ্যান, unsupported currency প্রত্যাখ্যান, ADMIN/non-MEMBER wallet target প্রত্যাখ্যান, এবং কোনো outstanding payout hold না থাকলে payout release প্রত্যাখ্যান।
+- Test commit: a9ff0b44897b791fbbb9f8881955e8c431a80f2b।
+- Disposable PostgreSQL workflow-এ PR #47 branch trigger যোগ করা হয়েছে, যাতে পরবর্তী branch push-এ Wallet runtime test workflow চালু হয়। Workflow commit: 0d747d0abfc5c8b11709aedaa143e4890f93ec72।
+- এই দুই নতুন commit-এর জন্য যাচাইয়ের সময় GitHub combined status-এ কোনো check result ফেরত আসেনি; তাই নতুন negative-path tests-কে এখনো PASS বলা হচ্ছে না। CI run সম্পন্ন হলে ফল পুনরায় যাচাই করতে হবে।
+- আগের passing CI evidence কেবল আগের commit-গুলোর জন্য প্রযোজ্য; নতুন code change-এর ফল আলাদা করে যাচাই আবশ্যক।
+- Live Staging access/deploy এখনো নেই। কোনো migration apply, Edge Function deploy, scheduler activation, payment, payout বা billable resource তৈরি হয়নি।
+- পরবর্তী ধাপ: নতুন commit-এ disposable PostgreSQL workflow সফল করা; ব্যর্থ হলে নির্দিষ্ট SQL/test error ঠিক করে পুনরায় চালানো; এরপর Worker Recovery endpoint-এর auth/HTTP tests শক্ত করা। Default branch ও RBAC/schema divergence সমাধান না করে PR #43 scheduler merge/activate করা যাবে না।
