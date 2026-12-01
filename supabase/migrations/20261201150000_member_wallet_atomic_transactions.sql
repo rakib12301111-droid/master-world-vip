@@ -32,9 +32,9 @@ declare
   v_released numeric(20,4);
 begin
   if p_member_user_id is null
-     or p_currency not in ('BDT','USD')
+     or p_currency is null or p_currency not in ('BDT','USD')
      or p_amount is null or p_amount <= 0
-     or p_entry_type not in ('task_reward','refund_credit','payout_hold','payout_release')
+     or p_entry_type is null or p_entry_type not in ('task_reward','refund_credit','payout_hold','payout_release')
      or p_source_type is null or length(btrim(p_source_type)) not between 2 and 80
      or p_source_id is null
      or p_idempotency_key is null or length(btrim(p_idempotency_key)) not between 1 and 200
