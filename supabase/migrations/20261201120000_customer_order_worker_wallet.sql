@@ -603,3 +603,125 @@ grant execute on function mwvip_private.recover_expired_worker_jobs(integer) to 
 comment on function mwvip_private.recover_expired_worker_jobs(integer) is
   'Bounded service_role-only recovery of expired leases; retry eligible jobs or mark exhausted jobs failed/disputed. Requires a trusted scheduler.';
 
+
+
+-- Provider-neutral payment finalization core.
+-- A provider-specific Edge Function must validate the real signature and transaction
+-- with the provider before calling this service_role-only RPC.
+create or replace function mwvip_private.verify_and_record_payment(
+  p_order_id uuid,
+  p_provider text,
+  p_provider_event_id text,
+  p_provider_transaction_ref text,
+  p_event_type text,
+  p_amount numeric,
+  p_currency text,
+  p_idempotency_key text,
+  p_payload_sha256 text
+)
+returns table (
+  event_id uuid,
+  order_id uuid,
+  order_status text,
+  payment_status text,
+  duplicate boolean
+)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, mwvip_private
+as $payment$
+declare
+  target_order public.customer_orders%rowtype;
+  existing_event public.payment_events%rowtype;
+  inserted_event public.payment_events%rowtype;
+begin
+  if p_order_id is null
+     or p_provider is null or length(btrim(p_provider)) not between 2 and 80
+     or p_provider_event_id is null or length(btrim(p_provider_event_id)) not between 1 and 200
+     or p_event_type is null or length(btrim(p_event_type)) not between 2 and 100
+     or p_amount is null or p_amount <= 0
+     or p_currency not in ('BDT','USD')
+     or p_idempotency_key is null or length(btrim(p_idempotency_key)) not between 1 and 200
+     or p_payload_sha256 is null or p_payload_sha256 !~ '^[0-9a-f]{64}$' then
+    raise exception 'Invalid verified payment evidence';
+  end if;
+
+  select o.* into target_order
+    from public.customer_orders o
+   where o.id = p_order_id
+   for update;
+
+  if not found then
+    raise exception 'Payment order does not exist';
+  end if;
+
+  -- Return a safe duplicate response only when the exact same verified provider event
+  -- or idempotency key already belongs to this same order and same amount/currency.
+  select e.* into existing_event
+    from public.payment_events e
+   where (e.provider = p_provider and e.provider_event_id = p_provider_event_id)
+      or e.idempotency_key = p_idempotency_key
+   limit 1;
+
+  if found then
+    if existing_event.order_id <> p_order_id
+       or existing_event.amount <> p_amount
+       or existing_event.currency <> p_currency
+       or existing_event.event_status <> 'verified'
+       or not existing_event.signature_verified then
+      raise exception 'Payment event conflicts with previously recorded evidence';
+    end if;
+    return query select existing_event.id, p_order_id,
+      target_order.status, target_order.payment_status, true;
+    return;
+  end if;
+
+  if target_order.status <> 'awaiting_payment'
+     or target_order.payment_status not in ('unpaid','pending') then
+    raise exception 'Order is not awaiting a first verified payment';
+  end if;
+  if target_order.customer_amount is null
+     or target_order.currency is null
+     or target_order.customer_amount <> p_amount
+     or target_order.currency <> p_currency then
+    raise exception 'Verified payment amount or currency does not match the approved quote';
+  end if;
+
+  insert into public.payment_events(
+    order_id, provider, provider_event_id, provider_transaction_ref,
+    event_type, event_status, amount, currency, signature_verified,
+    idempotency_key, payload_sha256, verified_at
+  ) values (
+    p_order_id, p_provider, p_provider_event_id, p_provider_transaction_ref,
+    p_event_type, 'verified', p_amount, p_currency, true,
+    p_idempotency_key, p_payload_sha256, now()
+  ) returning * into inserted_event;
+
+  update public.customer_orders
+     set status = 'funded', payment_status = 'verified', updated_at = now()
+   where id = p_order_id
+  returning * into target_order;
+
+  insert into public.business_audit_events(
+    actor_user_id, actor_kind, entity_type, entity_id, action, after_state
+  ) values (
+    null, 'PAYMENT_PROVIDER', 'customer_order', p_order_id, 'payment_verified',
+    jsonb_build_object(
+      'provider', p_provider,
+      'provider_event_id', p_provider_event_id,
+      'amount', p_amount,
+      'currency', p_currency,
+      'payment_event_id', inserted_event.id
+    )
+  );
+
+  return query select inserted_event.id, target_order.id,
+    target_order.status, target_order.payment_status, false;
+end;
+$payment$;
+
+revoke all on function mwvip_private.verify_and_record_payment(uuid,text,text,text,text,numeric,text,text,text) from public, anon, authenticated;
+grant execute on function mwvip_private.verify_and_record_payment(uuid,text,text,text,text,numeric,text,text,text) to service_role;
+
+comment on function mwvip_private.verify_and_record_payment(uuid,text,text,text,text,numeric,text,text,text) is
+  'Atomically records a provider-signature-verified payment and funds the quoted order. Must only be called after provider-specific signature and transaction verification in a trusted Edge Function.';
