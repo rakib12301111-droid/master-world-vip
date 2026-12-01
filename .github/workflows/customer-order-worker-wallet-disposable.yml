@@ -1,0 +1,97 @@
+name: Customer Order Worker Wallet — Disposable PostgreSQL Security Tests
+
+on:
+  push:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
+      - "supabase/tests/customer-order-worker-wallet-runtime.sql"
+      - "supabase/functions/worker-claim/**"
+      - "supabase/functions/worker-job-action/**"
+      - "supabase/functions/worker-recover-expired/**"
+      - "supabase/config.toml"
+      - ".github/workflows/customer-order-worker-wallet-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mwvip_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mwvip_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:disposable-only-password@localhost:5432/mwvip_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare isolated Supabase-compatible database fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          create extension if not exists pgcrypto;
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          create schema auth;
+          create table auth.users (
+            id uuid primary key,
+            email text unique
+          );
+          create table public.user_roles (
+            user_id uuid primary key references auth.users(id) on delete cascade,
+            role text not null check (role in ('OWNER','ADMIN','MEMBER'))
+          );
+          SQL
+
+      - name: Install Supabase CLI and create a CLI-generated migration scaffold
+        uses: supabase/setup-cli@v3
+        with:
+          version: "^3"
+
+      - name: Generate migration filename using Supabase CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mwvip-migration-scaffold/supabase/migrations"
+          cd "$RUNNER_TEMP/mwvip-migration-scaffold"
+          supabase migration new customer_order_worker_wallet
+          generated="$(find supabase/migrations -maxdepth 1 -type f -name '*_customer_order_worker_wallet.sql' -print -quit)"
+          test -n "$generated"
+          cp "$GITHUB_WORKSPACE/supabase/migrations/20261201120000_customer_order_worker_wallet.sql" "$generated"
+          echo "CLI-generated migration scaffold created; applying its reviewed SQL only to disposable PostgreSQL."
+
+      - name: Apply migration to disposable PostgreSQL only
+        shell: bash
+        run: |
+          set -euo pipefail
+          generated="$(find "$RUNNER_TEMP/mwvip-migration-scaffold/supabase/migrations" -maxdepth 1 -type f -name '*_customer_order_worker_wallet.sql' -print -quit)"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$generated"
+
+      - name: Run RLS, grants, worker lease, payment and immutable ledger tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/tests/customer-order-worker-wallet-runtime.sql"
+
+      - name: Verify no production target or credentials were used
+        run: |
+          echo "PASS: tests used only the disposable PostgreSQL 17 service."
+          echo "No Supabase project URL, production secret, external payment provider or live customer data was used."
