@@ -36,3 +36,12 @@ Supabase Auth URL Configuration-এ Site URL হিসেবে Production GitHu
 - Important: workflow job success does not mean all three invitations or logins are complete. Do not rerun repeatedly while Auth email rate limit remains.
 - Still pending: MEMBER invite after quota reset / reliable SMTP; inspect each intended Gmail inbox; each person accepts invitation and sets their own password; test successful login and role permissions for all three roles; keep production login release flag disabled until positive and negative tests pass.
 - User action needed for Gmail/password steps: user must open each mailbox and accept the invitation personally. Assistant cannot set or receive their passwords or claim those login tests passed.
+
+## Follow-up verification — 2026-12-01
+- GitHub Actions run #6 jobs পুনরায় পরীক্ষা: job completed / conclusion success; তবে পূর্বের log-এ MEMBER invite HTTP 429 এবং workflow result PARTIAL ছিল—এটি এখনও অসম্পূর্ণ।
+- Provisioning workflow source পুনরায় পরীক্ষা: নতুন invite-এ Production GitHub Pages redirect ব্যবহৃত হচ্ছে; existing Auth accounts পুনরায় invite না করে reuse করা হয়।
+- Connected Gmail connector-এর profile lookup থেকে কোনো mailbox identity পাওয়া যায়নি; তাই এই সেশনে তিনটি Gmail inbox পড়া/acceptance যাচাই করা সম্ভব হয়নি। অন্য mailbox-এর access অনুমান করা হয়নি।
+- MEMBER-এর 429 সমস্যার পর নতুন invite workflow পুনরায় চালানো হয়নি; quota reset বা configured custom SMTP-এর প্রমাণ ছাড়া retry করলে একই rate limit হতে পারে।
+- এই follow-up-এ কোনো Auth invitation পাঠানো, password পরিবর্তন, Production migration, role mapping পরিবর্তন বা login release flag enable করা হয়নি।
+- Current verified status: OWNER/ADMIN role mappings ও DB permission check আগের run-এ PASS; MEMBER invite/mapping, তিনটি invitation acceptance, password setup, এবং তিনটি positive/negative login-permission test এখনও pending।
+- Release gate: OWNER, ADMIN, MEMBER—তিনটির live positive/negative authorization tests সফল না হওয়া পর্যন্ত Production Login Release disabled রাখতে হবে।
