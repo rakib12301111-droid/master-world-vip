@@ -2,7 +2,7 @@ project_id = "arjgfuerunsxkonfkord"
 
 [api]
 enabled = true
-schemas = ["public", "graphql_public"]
+schemas = ["public", "graphql_public", "mwvip_private"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
@@ -13,4 +13,7 @@ major_version = 17
 verify_jwt = true
 
 [functions.work-access-gate]
+verify_jwt = true
+
+[functions.worker-claim]
 verify_jwt = true
