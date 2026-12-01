@@ -20,6 +20,7 @@ jobs:
       OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
       ADMIN_GMAIL: ${{ secrets.ADMIN_GMAIL }}
       MEMBER_GMAIL: ${{ secrets.MEMBER_GMAIL }}
+      NEW_SUPABASE_SECRET_KEY: ${{ secrets.NEW_SUPABASE_SECRET_KEY }}
       NEW_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NEW_SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_URL: "https://arjgfuerunsxkonfkord.supabase.co"
@@ -46,15 +47,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          key="${NEW_SUPABASE_SERVICE_ROLE_KEY:-${SUPABASE_SERVICE_ROLE_KEY:-}}"
+          key="${NEW_SUPABASE_SECRET_KEY:-${NEW_SUPABASE_SERVICE_ROLE_KEY:-${SUPABASE_SERVICE_ROLE_KEY:-}}}"
           if [[ -z "$key" ]]; then
-            echo "AUTH_ADMIN_CREDENTIAL_MISSING: add NEW_SUPABASE_SERVICE_ROLE_KEY for project arjgfuerunsxkonfkord; no Auth writes attempted."
+            echo "AUTH_ADMIN_CREDENTIAL_MISSING: add NEW_SUPABASE_SECRET_KEY from the new project; no Auth writes attempted."
             exit 0
           fi
-          code="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' \
-            --header "apikey: $key" \
-            --header "Authorization: Bearer $key" \
-            "$SUPABASE_URL/auth/v1/admin/users?page=1&per_page=1")"
+          if [[ "$key" == sb_secret_* ]]; then
+            code="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' \
+              --header "apikey: $key" \
+              "$SUPABASE_URL/auth/v1/admin/users?page=1&per_page=1")"
+          else
+            code="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' \
+              --header "apikey: $key" \
+              --header "Authorization: Bearer $key" \
+              "$SUPABASE_URL/auth/v1/admin/users?page=1&per_page=1")"
+          fi
           if [[ "$code" == "200" ]]; then
             echo "PASS: project-scoped Auth Admin API credential accepted; no user data fetched or printed."
           else
