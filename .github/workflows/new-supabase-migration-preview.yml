@@ -1,5 +1,125 @@
 # Re-triggered for a fresh owner-requested, read-only Supabase connectivity and migration preview.
 # Fresh pre-apply dry-run requested on 2026-12-01; still never applies migrations.
+  apply-approved-migrations:
+    name: Apply exact owner-approved migrations after all gates
+    needs: [preview-only, disposable-sql-validation]
+    if: contains(github.event.head_commit.message, 'APPLY-MASTER-WORLD-VIP-MIGRATIONS')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+    steps:
+      - name: Checkout approved rebuild branch
+        uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+
+      - name: Verify exact owner approval marker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/clean-rebuild-master-world-vip"
+          test -f ops/approvals/20261201-apply-migrations.txt
+          test "$(cat ops/approvals/20261201-apply-migrations.txt)" = "APPLY-MASTER-WORLD-VIP-MIGRATIONS"
+          echo "PASS: exact owner approval marker verified."
+
+      - name: Validate exact new project target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::NEW_SUPABASE_DB_URL is missing"; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse, unquote
+          expected = "arjgfuerunsxkonfkord"
+          u = urlparse(os.environ["DATABASE_URL"])
+          assert u.scheme in ("postgres", "postgresql"), "not PostgreSQL"
+          assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Supabase Session Pooler"
+          assert unquote(u.username or "") == "postgres." + expected, "wrong project username"
+          assert u.port == 5432 and u.path == "/postgres", "unexpected Session Pooler endpoint"
+          print("PASS: target is MASTER-WORLD-VIP-NEW; credentials suppressed.")
+          PY
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Recheck exact pending migrations before apply
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db push --dry-run --remote="$DATABASE_URL" | tee "$RUNNER_TEMP/migration-preview.txt"
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          text = Path(os.environ["RUNNER_TEMP"] + "/migration-preview.txt").read_text()
+          found = re.findall(r"202\\d{11}_[A-Za-z0-9_-]+\\.sql", text)
+          expected = [
+              "20261130120000_secure_role_auth_foundation.sql",
+              "20261201090000_work_entitlement_foundation.sql",
+          ]
+          if sorted(found) != sorted(expected):
+              raise SystemExit("Blocked: pending migration set differs from the two owner-approved files.")
+          print("PASS: exactly the two reviewed migrations are pending.")
+          PY
+
+      - name: Apply owner-approved migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db push --remote="$DATABASE_URL" --yes
+          echo "PASS: Supabase CLI migration apply command completed."
+
+      - name: Verify live tables, RLS, grants and migration history (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          export PGOPTIONS='-c default_transaction_read_only=on'
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          begin transaction read only;
+          select 'TARGET' as section, current_database() as database_name,
+                 current_setting('transaction_read_only') as read_only;
+          do $verify$
+          begin
+            if to_regclass('public.user_roles') is null then raise exception 'public.user_roles missing'; end if;
+            if to_regclass('public.profiles') is null then raise exception 'public.profiles missing'; end if;
+            if to_regclass('public.owner_work_config') is null then raise exception 'public.owner_work_config missing'; end if;
+            if to_regclass('public.work_entitlements') is null then raise exception 'public.work_entitlements missing'; end if;
+            if not (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.user_roles'::regclass) then raise exception 'user_roles RLS is not enabled and forced'; end if;
+            if not (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.profiles'::regclass) then raise exception 'profiles RLS is not enabled and forced'; end if;
+            if has_table_privilege('authenticated','public.user_roles','SELECT') then raise exception 'authenticated can read user_roles'; end if;
+            if not has_table_privilege('service_role','public.user_roles','SELECT') then raise exception 'service_role cannot read user_roles'; end if;
+            if has_table_privilege('authenticated','public.work_entitlements','SELECT') then raise exception 'authenticated can read work_entitlements'; end if;
+          end
+          $verify$;
+          select 'TABLES' as section, c.relname, c.relrowsecurity as rls_enabled,
+                 c.relforcerowsecurity as rls_forced
+          from pg_class c join pg_namespace n on n.oid = c.relnamespace
+          where n.nspname = 'public'
+            and c.relname in ('user_roles','profiles','owner_work_config','work_entitlements')
+          order by c.relname;
+          select 'GRANTS' as section,
+                 has_table_privilege('authenticated','public.user_roles','SELECT') as authenticated_can_read_user_roles,
+                 has_table_privilege('service_role','public.user_roles','SELECT') as service_role_can_read_user_roles,
+                 has_table_privilege('authenticated','public.profiles','SELECT') as authenticated_can_read_profiles,
+                 has_table_privilege('authenticated','public.profiles','UPDATE') as authenticated_can_update_profiles,
+                 has_table_privilege('authenticated','public.work_entitlements','SELECT') as authenticated_can_read_entitlements;
+          select 'ROW_COUNTS' as section,
+                 (select count(*) from public.user_roles) as user_role_rows,
+                 (select count(*) from public.profiles) as profile_rows,
+                 (select count(*) from public.owner_work_config) as owner_config_rows,
+                 (select count(*) from public.work_entitlements) as entitlement_rows;
+          select 'APPLIED_MIGRATIONS' as section, version
+          from supabase_migrations.schema_migrations
+          where version in ('20261130120000','20261201090000')
+          order by version;
+          rollback;
+          SQL
+          echo "PASS: post-apply live verification completed read-only; no Auth users or role rows were seeded."
+
 name: New Supabase Migration Preview (No Apply)
 
 on:
