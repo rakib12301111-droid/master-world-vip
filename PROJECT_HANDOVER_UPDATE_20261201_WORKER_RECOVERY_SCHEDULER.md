@@ -34,7 +34,7 @@ Base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
 
 ## Deploy/Scheduler-এর আগে প্রয়োজনীয় Owner configuration
 
-- GitHub Actions secrets: `SUPABASE_ACCESS_TOKEN`, `STAGING_PROJECT_REF`, `STAGING_SUPABASE_URL`, `STAGING_WORKER_RECOVERY_SCHEDULER_SECRET`.
+- GitHub Actions secrets: `SUPABASE_ACCESS_TOKEN`, `STAGING_PROJECT_REF`, `STAGING_SUPABASE_URL`, `STAGING_WORKER_RECOVERY_SCHEDULER_SECRET`, `STAGING_SUPABASE_ANON_KEY` (public API key only; never service-role).
 - Supabase Edge Function secret: `WORKER_RECOVERY_SCHEDULER_SECRET` — GitHub-এর scheduler secret-এর সঙ্গে একই random value।
 - Project ref/URL সত্যিই Staging, Production নয়—Dashboard-এ যাচাই করতে হবে। Workflow fixed ref guard ব্যবহার করে; mismatch হলে deploy/scheduler বন্ধ থাকবে।
 - Staging database-এ reviewed worker migration এবং `mwvip_private.recover_expired_worker_jobs` RPC আগে থেকেই থাকতে হবে। এই workflow কোনো migration apply করে না।
