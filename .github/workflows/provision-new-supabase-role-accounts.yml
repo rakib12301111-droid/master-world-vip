@@ -109,10 +109,14 @@ jobs:
             try {
               user = await findUser(email);
               if (!user) {
-                user = await request("/auth/v1/invite", {
-                  method: "POST",
-                  body: JSON.stringify({ email }),
-                });
+                const redirectTo = "https://rakib12301111-droid.github.io/master-world-vip/";
+                user = await request(
+                  `/auth/v1/invite?redirect_to=${encodeURIComponent(redirectTo)}`,
+                  {
+                    method: "POST",
+                    body: JSON.stringify({ email }),
+                  }
+                );
                 invited = true;
               }
             } catch (error) {
