@@ -26,3 +26,6 @@ verify_jwt = true
 
 [functions.admin-order-review]
 verify_jwt = true
+
+[functions.worker-recover-expired]
+verify_jwt = true
