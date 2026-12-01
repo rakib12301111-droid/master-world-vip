@@ -14,6 +14,7 @@ create table if not exists public.customer_orders (
   customer_email text,
   customer_display_name text,
   work_type text not null check (length(btrim(work_type)) between 2 and 120),
+  work_class text not null check (work_class in ('STANDARD_BDT','HIGH_VOLUME_USD')),
   description text not null check (length(btrim(description)) between 10 and 12000),
   currency text not null check (currency in ('BDT','USD')),
   customer_amount numeric(20,4) not null check (customer_amount > 0),
@@ -26,7 +27,11 @@ create table if not exists public.customer_orders (
   metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(metadata) = 'object'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (customer_email is null or length(customer_email) <= 320)
+  check (customer_email is null or length(customer_email) <= 320),
+  check (
+    (work_class = 'STANDARD_BDT' and currency = 'BDT')
+    or (work_class = 'HIGH_VOLUME_USD' and currency = 'USD')
+  )
 );
 
 create index if not exists customer_orders_status_created_idx
