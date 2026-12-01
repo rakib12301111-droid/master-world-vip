@@ -696,12 +696,12 @@
 <section class="page" id="wifi">
 <article class="card">
 <h2>📶 MW UNIVERSAL WI-FI</h2>
-<p class="muted">MASTER WORLD VIP Android অ্যাপের ভেতরে আশেপাশের Wi-Fi শনাক্ত, সিগন্যাল দেখা, অনুমতিপ্রাপ্ত নেটওয়ার্ক Android-এর Auto-Join তালিকায় যোগ এবং শুধু এই অ্যাপের জন্য Wi-Fi সংযোগ ব্যবহার করার ব্যবস্থা।</p>
+<p class="muted">MASTER WORLD VIP Android অ্যাপের ভেতরে আশেপাশের Wi-Fi শনাক্ত, সিগন্যাল দেখা, অনুমতিপ্রাপ্ত নেটওয়ার্ক Android-এর Auto-Join তালিকায় যোগ এবং এই অ্যাপের network request নির্দিষ্ট Wi-Fi-তে bind করার ব্যবস্থা।</p>
 <div class="grid">
 <div class="card"><div class="label">Wi-Fi Scan</div><div class="stat">SSID + Signal</div><div class="muted small">নেটওয়ার্কের নাম ও সিগন্যাল শক্তি</div></div>
 <div class="card"><div class="label">Speed Test</div><div class="stat">1 MB</div><div class="muted small">ব্যবহারকারীর চাপলে বর্তমান Wi-Fi download test</div></div>
 <div class="card"><div class="label">Password</div><div class="stat">Hidden</div><div class="muted small">অ্যাপে দেখানো বা recovery করা যাবে না</div></div>
-<div class="card"><div class="label">Network Scope</div><div class="stat">App-only</div><div class="muted small">Android process binding; অন্য অ্যাপের network বদলানোর লক্ষ্য নয়</div></div>
+<div class="card"><div class="label">Network Scope</div><div class="stat">App binding</div><div class="muted small">এই app-এর process bind; OS Wi-Fi shared থাকতে পারে</div></div>
 </div>
 <div class="section item">
 <h3>Android Smart Wi-Fi Control</h3>
@@ -709,7 +709,7 @@
 <div class="actions"><button class="btn" id="mwOpenNativeWifi" type="button">Open MW Smart Wi-Fi</button></div>
 <div class="notice" id="mwWifiNativeStatus" role="status">Android APK প্রয়োজন। প্রথমবার Wi-Fi scan permission এবং Android-এর Wi-Fi suggestion approval লাগতে পারে।</div>
 </div>
-<div class="notice">শুধু নিজের বা ব্যবহারের অনুমতি থাকা Wi-Fi যোগ করুন। অ্যাপ পাসওয়ার্ড বের করবে না, দেখাবে না বা recovery করবে না। Android অপারেটিং সিস্টেম নেটওয়ার্ক নির্বাচন করে; তাই অ্যাপ 100% সংযোগ বা সর্বোচ্চ স্পিডের নিশ্চয়তা দিতে পারে না। Captive portal, দুর্বল signal, router restriction এবং Android scan throttling-এর কারণে সংযোগ ব্যর্থ হতে পারে।</div>
+<div class="notice">শুধু নিজের বা ব্যবহারের অনুমতি থাকা Wi-Fi যোগ করুন। অ্যাপ পাসওয়ার্ড বের করবে না, দেখাবে না বা recovery করবে না। Android-এর Wi-Fi system default network অন্য app-ও ব্যবহার করতে পারে; সাধারণ app দিয়ে Wi-Fi-কে শুধু MASTER WORLD VIP-এর জন্য exclusive করা যায় না। Android নেটওয়ার্ক নির্বাচন করে; তাই 100% সংযোগ বা সর্বোচ্চ স্পিডের নিশ্চয়তা নেই। Captive portal, দুর্বল signal, router restriction এবং Android scan throttling-এর কারণে সংযোগ ব্যর্থ হতে পারে।</div>
 </article>
 </section>
 
