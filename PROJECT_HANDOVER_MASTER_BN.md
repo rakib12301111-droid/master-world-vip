@@ -3343,3 +3343,15 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144
 - Job: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144/job/142846861961
 - Important: source commit is complete; MEMBER account/role is not declared complete until this live run reports `MEMBER|OK` and subsequent real invitation acceptance/password login tests pass.
+
+
+## ১ ডিসেম্বর ২০২৬ — MEMBER Auth account ও role live verification result (Run #8)
+
+- Live GitHub Actions Run #8 সফল: `46704522144`; Job `142846861961`; source commit `6a6d034291c803810542df3e5e3c25acd87aabb2`.
+- Exact MEMBER email দিয়ে `auth.users` direct database lookup-এ বিদ্যমান Auth account পাওয়া গেছে; তাই invitation পাঠানো হয়নি এবং 429 retry হয়নি।
+- MEMBER UUID দিয়ে শুধু `public.user_roles`-এ MEMBER mapping insert/verify হয়েছে; log: `MEMBER: role mapping stored and verified.`
+- Final read-only live DB result: `OWNER|OK`, `ADMIN|OK`, `MEMBER|OK`; `PERMISSION_CHECK|PASS`.
+- Conclusion: Auth account existence + exact MEMBER role mapping verified. OWNER/ADMIN mapping unchanged by this MEMBER-only write step.
+- Remaining separate gates: member must accept/confirm the account and set a password before password sign-in can be proven; deploy the role-gate Edge Function and run live positive/negative role authorization tests; keep app auth release disabled until those pass. This workflow run does NOT prove end-to-end member login.
+- Evidence: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144
+- Job log: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144/job/142846861961
