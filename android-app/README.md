@@ -50,7 +50,7 @@ The Android APK includes a native Smart Wi-Fi screen opened from the MASTER WORL
 - Auto-connect is intentionally disabled because Android's internet-capable Wi-Fi suggestions may make the system Wi-Fi available to other apps.
 - The app does not collect, display, store or recover Wi-Fi passwords.
 - The app scans SSIDs, displays signal strength, binds its own process to an already validated Wi-Fi network where supported, and runs a user-triggered 1 MB download test.
-- The app process binds to a validated Wi-Fi default network while the native Wi-Fi screen is open; other apps are not intentionally rebound.
+- The app process may bind to an already validated Wi-Fi default network while the native Wi-Fi screen is open; Android may still expose that system Wi-Fi to other apps.
 - Strict app-only Internet Wi-Fi isolation is not supported by ordinary Android app APIs; therefore automatic connection is not enabled.
 
 Limitations: Android throttles scans; scan results require runtime permission and Location Services on supported devices. Android chooses among suggestions and the app cannot guarantee the fastest AP or 100% connection. Captive portals, unsupported enterprise/WEP networks, OEM behavior and user/system policy may prevent connection. The web/PWA build cannot use the native Wi-Fi APIs. Physical-device testing is required before calling this feature production-ready.
