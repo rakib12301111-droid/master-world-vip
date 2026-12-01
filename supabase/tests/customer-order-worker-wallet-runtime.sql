@@ -1,3 +1,4 @@
+-- Retest approved-quote guard: unquoted orders cannot create profit or enter the worker queue.
 \set ON_ERROR_STOP on
 
 -- The workflow creates isolated auth.users and user_roles fixtures before applying the migration.
