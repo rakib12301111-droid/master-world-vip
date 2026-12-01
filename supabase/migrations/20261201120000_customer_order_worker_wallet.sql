@@ -10,14 +10,15 @@ grant usage on schema mwvip_private to service_role;
 create table if not exists public.customer_orders (
   id uuid primary key default gen_random_uuid(),
   order_code text not null unique,
+  customer_request_id uuid unique,
   customer_user_id uuid references auth.users(id) on delete set null,
   customer_email text,
   customer_display_name text,
   work_type text not null check (length(btrim(work_type)) between 2 and 120),
-  work_class text not null check (work_class in ('STANDARD_BDT','HIGH_VOLUME_USD')),
+  work_class text check (work_class is null or work_class in ('STANDARD_BDT','HIGH_VOLUME_USD')),
   description text not null check (length(btrim(description)) between 10 and 12000),
-  currency text not null check (currency in ('BDT','USD')),
-  customer_amount numeric(20,4) not null check (customer_amount > 0),
+  currency text check (currency is null or currency in ('BDT','USD')),
+  customer_amount numeric(20,4) check (customer_amount is null or customer_amount > 0),
   status text not null default 'submitted'
     check (status in ('submitted','awaiting_payment','payment_review','funded','queued','assigned','in_progress','submitted_for_review','accepted','settled','rejected','cancelled','refunded','disputed')),
   payment_status text not null default 'unpaid'
@@ -29,8 +30,9 @@ create table if not exists public.customer_orders (
   updated_at timestamptz not null default now(),
   check (customer_email is null or length(customer_email) <= 320),
   check (
-    (work_class = 'STANDARD_BDT' and currency = 'BDT')
-    or (work_class = 'HIGH_VOLUME_USD' and currency = 'USD')
+    (customer_amount is null and work_class is null and currency is null)
+    or (customer_amount is not null and work_class = 'STANDARD_BDT' and currency = 'BDT')
+    or (customer_amount is not null and work_class = 'HIGH_VOLUME_USD' and currency = 'USD')
   )
 );
 
