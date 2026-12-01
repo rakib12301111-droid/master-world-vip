@@ -83,3 +83,12 @@
 - Wallet trusted task settlement/reward source validation, payout/refund request lifecycle API এবং SSLCOMMERZ/bKash/Nagad provider sandbox adapters এখনও বাকি। Merchant credentials/approval ছাড়া live payment/withdrawal চালু করা যাবে না।
 - পরবর্তী নিরাপদ ক্রম: (1) Owner Supabase connector reauthorize করে intended Staging project permission দেবেন; (2) read-only schema check; (3) আলাদা Staging approval নিয়ে migration/function deploy ও acceptance test; (4) Worker manual test সফল হলে scheduler rollout; (5) provider sandbox credentials ও official integration pack পেলে provider adapters sandbox test।
 - No Production migration, real payment, payout, crypto transfer, merchant application, fee acceptance, or secret update was performed.
+
+
+## Supabase access retry — ১ ডিসেম্বর ২০২৬ (বর্তমান অনুরোধ)
+
+- Known Staging project `awatzrapqrteybgspqlq`-এর project details উভয় উপলব্ধ Supabase connector link (`MASTER WORLD VIP` ও `Primary`) দিয়ে পড়ার চেষ্টা করা হয়েছে।
+- উভয় প্রচেষ্টায় Supabase API `ProtocolError: You do not have permission to perform this action` দিয়েছে। আগের project-list response-ও `projects: []` ছিল।
+- এটি project ID ভুল—এমন প্রমাণ নয়; connector authorization/access scope অপর্যাপ্ত। Dashboard-এ project Active থাকার আগের ব্যবহারকারী-প্রদত্ত তথ্য অপরিবর্তিত।
+- কোনো SQL, migration, Edge Function deployment, scheduler, project setting, secret, payment বা payout পরিবর্তন করা হয়নি।
+- পরবর্তী পদক্ষেপের জন্য Supabase Dashboard/ChatGPT connector-এ owner-কে Staging project `awatzrapqrteybgspqlq`-এ connector access পুনরায় authorize করতে হবে। Access সফল না হওয়া পর্যন্ত deploy ও live activation বন্ধ থাকবে।
