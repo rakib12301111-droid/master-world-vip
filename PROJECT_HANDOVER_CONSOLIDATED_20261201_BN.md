@@ -69,3 +69,17 @@
 - No Production migration, Production deployment, live payment/payout, merchant application, fee acceptance, crypto transaction, password/secret read or change occurred in this update.
 - Before any Production migration: recoverable encrypted backup, successful isolated restore test, migration dry-run with `apply_migrations=no`, and separate explicit approval string `APPLY-MASTER-WORLD-VIP-MIGRATIONS`.
 - Treat source CI as source/test evidence only, never as proof of live deployment or real money movement.
+
+
+## সর্বশেষ পুনঃযাচাই — ১ ডিসেম্বর ২০২৬ (পরবর্তী অনুরোধ)
+
+- Supabase connector-এর `MASTER WORLD VIP` এবং `Primary` account link পুনরায় পরীক্ষা করা হয়েছে; উভয় ক্ষেত্রেই `projects: []`। অতএব `awatzrapqrteybgspqlq` Staging-এ live access এখনও প্রতিষ্ঠিত নয়। কোনো migration/deploy/secret পরিবর্তন করা হয়নি।
+- PR #47 (authenticated read-only MEMBER Wallet balance API) এখনও OPEN, DRAFT, UNMERGED। এর head commit `53596027574cbd4a5f8a21fbd0f9ae56b2328dda`-এর Actions:
+  - Supabase Config Validation run `46652264256` — SUCCESS.
+  - Auth Security Source Checks run `46652264137` — SUCCESS.
+- PR #47 কেবল authenticated MEMBER-এর নিজের BDT/USD balance পড়তে পারে; এটি credit/debit/refund/payout করে না। PR #45-এর wallet RPC migration target Staging-এ প্রয়োগ/যাচাই না হওয়া পর্যন্ত live API readiness দাবি করা যাবে না।
+- PR #45-এর disposable PostgreSQL test run `46633485586` — SUCCESS; PR #43-এর disposable Auth/RLS + source-security run `46631169384` — SUCCESS। এগুলো live Staging deployment বা real payment evidence নয়।
+- PR #43 Worker Recovery এবং PR #45 Wallet Atomic RPC এখনও OPEN/UNMERGED। PR #43-এর Staging deploy, manual HTTP 200 test ও five-minute scheduler এখনও চালু হয়নি।
+- Wallet trusted task settlement/reward source validation, payout/refund request lifecycle API এবং SSLCOMMERZ/bKash/Nagad provider sandbox adapters এখনও বাকি। Merchant credentials/approval ছাড়া live payment/withdrawal চালু করা যাবে না।
+- পরবর্তী নিরাপদ ক্রম: (1) Owner Supabase connector reauthorize করে intended Staging project permission দেবেন; (2) read-only schema check; (3) আলাদা Staging approval নিয়ে migration/function deploy ও acceptance test; (4) Worker manual test সফল হলে scheduler rollout; (5) provider sandbox credentials ও official integration pack পেলে provider adapters sandbox test।
+- No Production migration, real payment, payout, crypto transfer, merchant application, fee acceptance, or secret update was performed.
