@@ -148,6 +148,10 @@ public class WifiControlActivity extends Activity {
             checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             missing.add(Manifest.permission.ACCESS_FINE_LOCATION);
         }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.NEARBY_WIFI_DEVICES);
+        }
         if (!missing.isEmpty()) {
             statusView.setText("Wi-Fi scan-এর জন্য Android permission প্রয়োজন। ফোনের অবস্থান সার্ভারে পাঠানো হবে না।");
             requestPermissions(missing.toArray(new String[0]), WIFI_PERMISSION_REQUEST);
@@ -160,9 +164,10 @@ public class WifiControlActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == WIFI_PERMISSION_REQUEST) {
-            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            boolean granted = grantResults.length > 0;
+            for (int result : grantResults) granted = granted && result == PackageManager.PERMISSION_GRANTED;
             if (granted) scanNetworks();
-            else statusView.setText("Wi-Fi scan permission দেওয়া হয়নি।");
+            else statusView.setText("Wi-Fi scan/nearby devices permission দেওয়া হয়নি।");
         }
     }
 
