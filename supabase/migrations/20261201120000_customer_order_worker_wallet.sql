@@ -665,6 +665,10 @@ begin
 
   if found then
     if existing_event.order_id <> p_order_id
+       or existing_event.provider <> p_provider
+       or existing_event.provider_event_id <> p_provider_event_id
+       or existing_event.provider_transaction_ref is distinct from p_provider_transaction_ref
+       or existing_event.event_type <> p_event_type
        or existing_event.amount <> p_amount
        or existing_event.currency <> p_currency
        or existing_event.event_status <> 'verified'
