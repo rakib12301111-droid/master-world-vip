@@ -50,3 +50,19 @@ Current tested commit: `dc18f66c951e8b31a8337fcdcc80daabbbd9dbf1`
 6. Deploy Worker Recovery to Staging only after its RPC/schema is verified; then test and activate the five-minute scheduler with explicit deployment approval.
 
 Production changes and real transfers require separate explicit approval.
+
+
+## Provider onboarding research — 1 December 2026
+
+- Plugin discovery found a Stripe connector, but Stripe's official global availability list does not list Bangladesh as a supported merchant country. Do not build Stripe as the Bangladesh merchant default or attempt onboarding by misrepresenting the business location.
+- SSLCOMMERZ official sandbox registration is available at https://developer.sslcommerz.com/registration/ and its current sandbox developer portal documents hosted checkout, IPN and server-side Order Validation. Sandbox registration and merchant credentials still need to be created by the business owner.
+- bKash official Merchant application is available at https://www.bkash.com/en/business/merchant. The form requests merchant/shop name, contact person, phone, email, NID status, trade licence details and bank-account status. Do not submit invented business/legal details.
+- Nagad official site exposes a Be a Merchant route at https://nagad.com.bd/en/; direct API/sandbox documentation and merchant credentials were not publicly confirmed in this research. Request the official integration pack from Nagad after merchant onboarding.
+- No merchant application was submitted, no legal/business details were invented, no fee accepted, and no credentials or secrets were created.
+- The user authorized connecting suitable apps/services. This authorizes discovery and integration preparation, not signing legal declarations, submitting unknown legal data, accepting paid plans, or initiating real-money activity.
+
+## Current access recheck — 1 December 2026
+
+- Supabase account link MASTER WORLD VIP returned an empty project list.
+- Supabase account link Primary returned an empty project list.
+- Until the user reauthorizes the Supabase connector with the intended Staging project permission, no live schema inspection, migration, Edge Function deploy, or scheduler activation can be performed.
