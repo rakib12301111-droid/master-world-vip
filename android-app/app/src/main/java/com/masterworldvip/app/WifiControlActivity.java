@@ -373,6 +373,8 @@ public class WifiControlActivity extends Activity {
 
     private void disconnectSmartWifi() {
         setAutoConnectEnabled(false);
+        releaseCellularMode();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(PREF_MODE).apply();
         autoConnectRequested = false;
         if (Build.VERSION.SDK_INT >= 29 && wifiManager != null) {
             try { wifiManager.removeNetworkSuggestions(Collections.emptyList()); }
@@ -423,7 +425,9 @@ public class WifiControlActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (isAutoConnectEnabled()) bindCurrentValidatedWifi();
+        String mode = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_MODE, MODE_WIFI);
+        if (MODE_VIP.equals(mode)) connectVipMobileDataMode();
+        else if (isAutoConnectEnabled()) bindCurrentValidatedWifi();
     }
 
     @Override
