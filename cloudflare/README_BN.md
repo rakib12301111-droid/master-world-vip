@@ -38,3 +38,6 @@ node --test tests/cloudflare-worker.test.mjs
 ```
 
 Deployment-এর আগে exact Supabase schema/role model, staging access, secrets, CORS origin, abuse/rate limits এবং OWNER/ADMIN/MEMBER negative tests review করতে হবে। Production database migration, live deployment বা payment activation এই source update-এর অংশ নয়।
+
+
+শেষ যাচাই: source changes-এর পর GitHub Actions `MASTER WORLD VIP Cloudflare Worker Source Check` workflow-এ Node syntax check ও unit tests চালানো হবে; workflow run না পাওয়া পর্যন্ত CI status Pending/Not verified থাকবে।
