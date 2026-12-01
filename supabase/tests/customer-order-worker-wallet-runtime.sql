@@ -136,8 +136,18 @@ begin
 end;
 $$;
 
+
+insert into public.customer_orders(
+  id, order_code, work_type, work_class, description, currency,
+  customer_amount, status, payment_status
+) values (
+  '20000000-0000-4000-8000-000000000004', 'TEST-SETTLED-BDT-RATE-001',
+  'document-processing', 'STANDARD_BDT', 'Settled BDT commission constraint fixture.',
+  'BDT', 100, 'settled', 'settled'
+);
+
 -- Cross-currency/commission and unverified payment constraints.
-do $$
+do $
 begin
   begin
     insert into public.payment_events(
@@ -157,7 +167,7 @@ begin
       source_order_id, currency, work_class, settled_income, commission_rate,
       commission_amount, idempotency_key, settled_at
     ) values (
-      '20000000-0000-4000-8000-000000000001', 'BDT', 'STANDARD_BDT', 100, 0.35,
+      '20000000-0000-4000-8000-000000000004', 'BDT', 'STANDARD_BDT', 100, 0.35,
       35, 'profit-rate-invalid-001', now()
     );
     raise exception '35 percent rate accepted for an ordinary BDT record';
