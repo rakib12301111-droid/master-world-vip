@@ -3378,3 +3378,20 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - এটি OWNER/ADMIN/MEMBER-এর Auth account existence, email confirmation, password credential presence, last sign-in existence এবং exact role mapping read-only পরীক্ষা করবে; ব্যক্তিগত email/UUID বা secret log করবে না।
 - Workflow-এ কোনো invite, password reset, role write, auth release flag change বা deployment নেই।
 - **গুরুত্বপূর্ণ:** এই নথি আপডেটের সময় workflow run-এর চূড়ান্ত ফল এখনো পাওয়া যায়নি। তাই MEMBER email confirmation, deployed role-gate status এবং বাস্তব login readiness এখনো অজানা/PENDING। Login release disabled-ই থাকবে।
+
+
+## ১ ডিসেম্বর ২০২৬ — Auth Readiness Audit বাস্তব Run ফলাফল
+
+- Workflow Run 46706247413 সম্পন্ন: success; Job 142853067572 (read-only-auth-audit) সম্পন্ন: success; পাঁচটি step-ই সফল।
+- Workflow source commit: b7c0d410ae4124f04382b59c657ee8ec00ce0f2c।
+- Protected connection validation PASS: Session Pooler endpoint সঠিক নতুন Supabase project arjgfuerunsxkonfkord-এ নির্দেশ করেছে; secret values log করা হয়নি।
+- Read-only SQL result:
+  - OWNER: EMAIL_CONFIRMED, PASSWORD_CREDENTIAL_EXISTS, SIGNIN_RECORDED, ROLE_OK।
+  - ADMIN: EMAIL_NOT_CONFIRMED, PASSWORD_NOT_SET, NO_SUCCESSFUL_SIGNIN_RECORDED, ROLE_OK।
+  - MEMBER: EMAIL_NOT_CONFIRMED, PASSWORD_NOT_SET, NO_SUCCESSFUL_SIGNIN_RECORDED, ROLE_OK।
+- এই ফলাফল MEMBER-এর email confirmation না হওয়া এবং password credential না থাকার বিষয়টি নিশ্চিত করে। MEMBER-এর role mapping ঠিক আছে।
+- Audit transaction read-only ছিল; কোনো invitation, password reset, role write, login setting change বা deployment হয়নি।
+- Role Gate live deployment status এই workflow পরীক্ষা করেনি। Edge Function deployed কি না এবং বাস্তব authorization boundary এখনো unverified।
+- Login release বন্ধ/PENDING থাকবে। ADMIN ও MEMBER-এর confirmation/password প্রস্তুতি, Role Gate deployment/readiness এবং তিনটি account-এর positive/negative live authorization tests সম্পন্ন না হওয়া পর্যন্ত Login চালু করা যাবে না।
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46706247413
+- Job logs: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46706247413/job/142853067572
