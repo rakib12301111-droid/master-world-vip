@@ -109,3 +109,15 @@ Still unresolved:
 - RLS policies are not yet enabled: doing so without correct Supabase-subject-based policies could break trusted backend operations; adding broad policies would weaken isolation. Keep live wallet operations blocked until policy tests exist.
 - Supabase JWT/JWKS verification, Worker runtime, scheduler, payment sandbox and payout lifecycle remain unverified/not deployed.
 - No production system or production data was changed. No Staging ledger rows or payment/payout events were created.
+
+
+## 8. Supabase Staging dependency check
+
+The existing repository handover identifies a separate Supabase Staging Auth project:
+- Project ref: `awatzrapqrteybgspqlq` (`MASTER-WORLD-VIP-STAGING`), distinct from Production ref `lztbbrzeuyjkuiyzrsxp`.
+- The existing manual `validate-staging-supabase.yml` workflow requires Staging-only GitHub Actions secrets for Supabase URL, anon key, access token, database URL and three distinct Owner/Admin/Member test accounts.
+- The repository's 27 November readiness record says those secrets and successful three-account Auth/RBAC/worker acceptance were not confirmed at that time.
+- This audit did not read or modify GitHub secret values and did not run that migration/deploy workflow. No live Supabase Staging JWT was issued or verified against Neon.
+- Before Neon can trust Supabase Auth, the backend must be configured against the explicitly intended Supabase Staging issuer/JWKS and audience; do not silently point it at the Production issuer. The three Staging test identities must pass fresh login and role tests first.
+
+This separates the two Staging resources: Supabase Staging Auth (`awatzrapqrteybgspqlq`) and Neon Staging database (`bold-leaf-39432729`). Their matching display names do not automatically connect them.
