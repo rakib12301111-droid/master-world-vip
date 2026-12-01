@@ -3289,3 +3289,16 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - App Login Permission is still pending: invitees must accept invitations and set their own passwords; the `role-gate` Edge Function must be deployed; then live OWNER/ADMIN/MEMBER positive and role-mismatch negative sign-in tests must pass. Keep `authReleaseEnabled` disabled until all of these pass.
 - Latest workflow code includes rate-limit deferral, exact role mapping, and a read-only permission check. Current workflow commit: `73842df2bec8384e023458ab6cf66343c6343771`.
 
+
+## ১ ডিসেম্বর ২০২৬ — Cloudflare Workers API Hub foundation (source-only)
+
+- Owner-এর নির্দেশে বিদ্যমান MASTER WORLD VIP repository-তেই clean-rebuild branch থেকে আলাদা integration branch তৈরি: `feature/cloudflare-workers-hub`। Base: `clean-rebuild-master-world-vip`; কোনো নতুন repository/app তৈরি হয়নি।
+- Worker source: `cloudflare/worker.mjs`; Wrangler config: `cloudflare/wrangler.toml`; বাংলা setup/security guide: `cloudflare/README_BN.md`।
+- API surface: `GET /health`, `GET /api/v1/status`, `GET /api/v1/auth/session-check`; unknown API routes fail-closed। Supabase session endpoint Supabase Auth `/auth/v1/user` দিয়ে Bearer token যাচাই করে এবং শুধু user ID ফেরত দেয়।
+- Security: HTTPS-only Supabase URL validation, explicit browser-origin allowlist, no-store responses, no generic proxy, no secret echo/logging। `workers_dev=false`; Wrangler route/domain না দেওয়া পর্যন্ত public deployment configured নয়।
+- Integration status endpoint স্পষ্টভাবে বলে configured credentials মানেই live connection নয়। GitHub, GitLab, Vercel, Replit, SSLCOMMERZ, bKash, Nagad ও Google AdSense এখনো connected নয়।
+- Unit tests: Node.js 22-এ স্থানীয় source validation — **6/6 PASS**, syntax check PASS। Test file: `tests/cloudflare-worker.test.mjs`। GitHub Actions workflow `.github/workflows/cloudflare-worker-source-check.yml` যোগ করা হয়েছে; GitHub Actions-এর বাস্তব run result এখনো read-back/verified নয়।
+- Source commits: Worker `00fe618a4534405d7ad493a6739bf7ecd206ddb3`; Wrangler `fa29be80e9359c020d0eb03a0eae936337c61903`; docs `8df3606b91b3938dd0609e2f40fc04dd37b15140`; tests `dcd7b0d256404618d7fc6a896a0798ff44c37440`; CI workflow `a9bb709143ed553924ff86e9caa0e0db8d6ea590`।
+- **এখনো করা হয়নি:** Cloudflare account-এ Worker create/deploy, custom domain/route, secrets configure, Supabase live session check, OWNER/ADMIN/MEMBER role lookup, R2 bucket/credentials/read-back, অন্যান্য provider OAuth/API integration, order/queue/worker/payment/wallet/commission implementation বা live activation।
+- Supabase-এর exact fresh schema/role model ও staging acceptance না দেখে role authorization বা privileged DB access যোগ করা হয়নি। কোনো Production DB write/migration, payment বা paid service চালু করা হয়নি।
+- পরবর্তী ধাপ: source-check workflow-এর GitHub Actions run result যাচাই; তারপর PR-এ এই feature branch-কে clean-rebuild branch-এর সঙ্গে review/reconcile করা। Cloudflare account-side deploy ও secret setup আলাদা deployment gate; কোনো secret chat বা repository file-এ দেওয়া যাবে না।
