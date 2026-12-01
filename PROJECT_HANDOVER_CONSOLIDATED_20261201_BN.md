@@ -1,6 +1,6 @@
 # MASTER WORLD VIP — একত্রিত কাজের আপডেট (১ ডিসেম্বর ২০২৬)
 
-এই নথি GitHub, Supabase, Railway ও Vercel connector-এ এই তারিখে করা পুনঃযাচাইয়ের ফল। এটি বর্তমান source/CI evidence; live deployment বা অর্থ লেনদেনের প্রমাণ নয়।
+এই নথি GitHub, Supabase, Railway ও Vercel connector এবং ব্যবহারকারীর Supabase Dashboard SQL Editor থেকে পাওয়া প্রমাণের ভিত্তিতে আপডেট করা হয়েছে। এটি source/CI ও read-only database evidence; live deployment বা অর্থ লেনদেনের প্রমাণ নয়।
 
 ## ১. GitHub repository
 - Repository: `rakib12301111-droid/master-world-vip`
@@ -16,15 +16,23 @@
 - PR #47 API is read-only; no credit/debit/refund/payout and depends on PR #45 RPC migration.
 - PR #43 checks previously passed on its branch, but there is no Staging deploy or live scheduler run.
 
-## ২. Supabase — BLOCKED
-- Rechecked both saved Supabase account connections; both returned `projects: []`.
-- No project/database/Edge Function deployment or schema inspection is available from the current connector session.
-- Do not infer Staging schema or migration presence from GitHub files.
-- Owner action: ChatGPT Settings → Apps → Supabase → Reconnect; authorize the correct organization and the intended Staging project. Then re-list projects and inspect Staging read-only before any deployment.
+## ২. Supabase — Dashboard read-only verification (১ ডিসেম্বর ২০২৬)
+- User confirmed project ref: `arjgfuerunsxkonfkord` (Dashboard label: `rakib12301111-droid's Project`; region `ap-southeast-2`; Free plan). The user selected this project for `MASTER-WORLD-VIP-NEW`. Do not confuse it with earlier intended Staging ref `awatzrapqrteybgspqlq`.
+- `information_schema.tables` query returned four base tables in `public`: `owner_work_config`, `profiles`, `user_roles`, `work_entitlements`. The same query found no base tables in `mwvip_private`.
+- Project-specific function query for `public` and `mwvip_private` returned exactly these four functions in `public`: `enforce_work_entitlement_policy`, `grant_verified_paid_work_entitlement`, `rls_auto_enable`, `set_designated_free_admin`. No function was returned from `mwvip_private` by that query.
+- `supabase_migrations.schema_migrations` has columns `version`, `statements`, `name`.
+- Read-only migration history query returned two rows:
+  - version shown by SQL Editor: `2026120109000`; name `work_entitlement_foundation`.
+  - version shown by SQL Editor: `2026113012000`; name `secure_role_auth_foundation`.
+- These two migrations are recorded as applied in the selected project's migration history. Do not rerun them. Preserve the version strings exactly as displayed; verify full version values later if migration tooling requires exact identifiers.
+- Wallet Atomic RPCs `mwvip_private.post_member_wallet_transaction` and `mwvip_private.get_member_wallet_balances` were not found in the inspected `mwvip_private` schema (the schema had no base tables and no listed functions). Wallet ledger is therefore NOT verified as installed in this project.
+- This was read-only SQL inspection only. No schema, migration, function, secret, deployment, payment or payout was changed.
+- Important scope: this verifies the project selected by the user, not the separate earlier Staging project `awatzrapqrteybgspqlq`. Confirm environment/target before any deployment.
 
 ## ৩. Worker Recovery — NOT LIVE
 - PR #43 fixed Staging target recorded as `awatzrapqrteybgspqlq`.
-- Before deployment, verify target identity, worker tables, `mwvip_private.recover_expired_worker_jobs`, secrets and function config in the live Staging project.
+- The inspected project `arjgfuerunsxkonfkord` has no `mwvip_private` tables/functions in the queried metadata; this does not establish whether Worker tables/functions exist in other schemas or in the separate Staging project.
+- Before deployment, verify intended target identity, worker tables, `mwvip_private.recover_expired_worker_jobs`, secrets and function config in the actual Staging project.
 - Repository default branch is `main`, while PR #43 targets `clean-rebuild-master-world-vip`. GitHub scheduled workflows run only from the default branch. Do not retarget/cherry-pick to main until RBAC/schema differences are reconciled.
 - After Staging schema verification and explicit Staging approval: deploy only the Worker Recovery function, manually test, then separately plan a safe default-branch scheduler rollout.
 - No schedule is active and no Worker deployment is claimed.
@@ -32,7 +40,8 @@
 ## ৪. Wallet — PARTIAL SOURCE IMPLEMENTATION
 - PR #45 adds service-role-only atomic ledger RPC foundations with idempotency, payout holds, BDT/USD separation and disposable PostgreSQL tests.
 - PR #47 adds authenticated MEMBER-only read API, deriving member identity from the verified Supabase session.
-- Missing: trusted task/reward settlement source validation and the approved payout/refund request lifecycle; live Staging migration and member-session test.
+- The selected Supabase project did not show the PR #45 `mwvip_private` RPCs in the read-only metadata query; no wallet ledger/RPC deployment is verified there.
+- Still required: reconcile the target schema, deploy/test approved migration in the intended Staging project, finish trusted task/reward settlement source validation and the approved payout/refund request lifecycle.
 - Do not accept client-supplied amounts or award credits from screenshots/redirects.
 - No live wallet balance read, credit, debit or payout was performed.
 
@@ -48,8 +57,8 @@
 - Owner action for Vercel: add GitHub Login Connection in Vercel account/team settings, then retry linking this existing repository with deployment disabled first.
 
 ## ৭. Next work order (no repeated completed checks)
-1. Reconnect Supabase and verify intended Staging project/schema read-only.
-2. Resolve branch/RBAC compatibility and inspect Worker Recovery SQL/RPC prerequisites.
+1. Confirm whether `arjgfuerunsxkonfkord` is the intended Staging environment or only the new project; keep it separate from `awatzrapqrteybgspqlq` until verified.
+2. Inspect remaining Worker/Wallet objects in the actual target environment and reconcile schema/branch differences.
 3. With explicit Staging approval, deploy and manually test Worker Recovery; only then prepare default-branch scheduler rollout.
 4. Finish trusted Wallet reward/payout lifecycle API and test in Staging after PR #45 dependency is reconciled.
 5. Build manual bank request lifecycle only after business beneficiary and operating controls are confirmed.
