@@ -3111,3 +3111,45 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - সর্বশেষ status: `in_progress`; Export roles/schema/data step চলমান। Encryption, isolated restore, artifact upload এখনো PASS নয়।
 - Scope: encrypted backup শুধুমাত্র application `public` schema/data এবং roles dump; Supabase-managed Auth/Realtime/Storage সম্পূর্ণ backup নয়।
 - Production-এ কোনো migration/schema write করা হয়নি। Run শেষ না হওয়া পর্যন্ত backup/restore readiness: NOT VERIFIED।
+
+
+## ১ ডিসেম্বর ২০২৬ — Encrypted Backup/Restore PASS এবং Live Schema Read-only Audit
+
+### Encrypted application database backup — PASS
+- Workflow Run #6: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46592729144
+- Run ID: `46592729144`; commit: `eb5659f42cd2fed192a119ce3ee64afd1b0d8db0`; overall conclusion: `success`।
+- প্রতিটি ধাপ SUCCESS: protected input/target validation, Supabase CLI install, roles dump, public schema/data export, AES-256-CBC + PBKDF2 encryption, isolated local restore, checksum verification, restored row-count comparison, local DB stop এবং artifact upload।
+- Restore log-এর স্পষ্ট ফল: `PASS: encrypted application backup decrypted, checksums verified, and public-schema restore completed.`
+- গুরুত্বপূর্ণ সীমাবদ্ধতা: source DB-তে public table count 0 এবং isolated restore-এ `Restored public table count: 0`। তাই pipeline/recoverability procedure একটি empty application schema-র ক্ষেত্রে কাজ করেছে; বাস্তব application table/data backup হিসেবে এখনো কিছু সংরক্ষিত হয়নি।
+- Artifact: `master-world-vip-new-encrypted-db-backup`; Artifact ID `15460026917`; size 2,123 bytes; SHA-256 `1ebaea2390a2df34ca37290f9b4a0aba038350631228fd6be19ae0c6d81d9e8b`; expiry 2026-12-08.
+- Scope: Postgres roles + application public schema/data only. Supabase Auth users, Realtime, Storage objects/buckets, project settings are not included. This is not a Supabase-managed backup.
+
+### Live target schema compatibility — Read-only PASS
+- Workflow: `.github/workflows/new-supabase-live-schema-readonly.yml`
+- Final Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46593328501
+- Run ID: `46593328501`; commit: `46756b3d37f8e71c90feed2d16c56df08d991e87`; conclusion: `success`.
+- Target guard matched exact new project ref `arjgfuerunsxkonfkord`; DB session reported `transaction_read_only = on`.
+- Live inventory:
+  - `auth.users`: table exists.
+  - `public.user_roles`: MISSING.
+  - `public.profiles`: MISSING.
+  - Expected OWNER, ADMIN, MEMBER emails: all `AUTH_USER_MISSING`; no corresponding Auth accounts currently exist.
+  - `supabase_migrations.schema_migrations`: MISSING in the inspected database.
+  - No existing profiles/user_roles columns, constraints, RLS or policies to conflict with the proposed fresh foundation migration because both public tables are absent.
+- No SQL writes, Auth users, role rows or migrations were created by this workflow.
+- First read-only inventory attempt failed only because it directly queried absent `supabase_migrations.schema_migrations`; query was changed to safe `to_regclass` existence check. Final corrected run #4 passed.
+
+### Supabase Management API access — STILL BLOCKED
+- Read-only target-access diagnostic was retried after the reported token update: Run https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46502897209, attempt 5.
+- Token secret presence check: PASS; exact target project listing: FAIL, HTTP 403.
+- This confirms the current `SUPABASE_ACCESS_TOKEN` secret is present but does not have Management API access to list the target project. Secret value was not printed or exposed.
+- Direct PostgreSQL Session Pooler connection using `NEW_SUPABASE_DB_URL` does work for guarded read-only SQL and migration dry-run. Management API 403 does not block SQL preview, but it blocks using that API for Auth admin/project management.
+
+### Current actual state
+- Encrypted export/decrypt/isolated restore pipeline: PASS, but source application public schema is empty (0 tables); do not call this a populated app backup.
+- Latest migration preview: PASS, no apply; two migrations remain pending.
+- Live schema compatibility audit: PASS, read-only; `user_roles` and `profiles` absent, all three Auth users absent.
+- Live OWNER/ADMIN/MEMBER mapping and login permissions: NOT INSTALLED.
+- No Production migration or Auth account creation performed.
+- Next required action: obtain explicit separate migration approval phrase `APPLY-MASTER-WORLD-VIP-MIGRATIONS` after reviewing that the current target is empty. Then apply only the reviewed foundation migration to the exact new project, verify table/RLS creation, and use a secure owner-controlled Auth invitation/password setup. Do not create passwords in chat or log credentials.
+- Before treating backup gate as sufficient for a populated app, rerun encrypted backup/restore after application tables/data are created and require restored table/row counts to match nonzero source counts.
