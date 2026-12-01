@@ -388,9 +388,9 @@ public class WifiControlActivity extends Activity {
     }
 
     private void runSpeedTest() {
-        final Network network = boundWifiNetwork;
+        final Network network = boundCellularNetwork != null ? boundCellularNetwork : boundWifiNetwork;
         if (network == null) {
-            speedView.setText("Speed Test: Smart Wi-Fi-তে validated Wi-Fi সংযোগ পাওয়া যায়নি।");
+            speedView.setText("Speed Test: Phone Wi-Fi বা VIP Mobile Data সংযোগ পাওয়া যায়নি।");
             return;
         }
         speedView.setText("1 MB download speed test চলছে… প্রায় 1 MB ডেটা লাগবে।");
@@ -415,7 +415,7 @@ public class WifiControlActivity extends Activity {
                     mbps, total / 1024, seconds);
                 runOnUiThread(() -> speedView.setText(result));
             } catch (Exception error) {
-                runOnUiThread(() -> speedView.setText("Speed Test ব্যর্থ: Wi-Fi-তে Internet নেই বা test server-এ পৌঁছানো যায়নি।"));
+                runOnUiThread(() -> speedView.setText("Speed Test ব্যর্থ: নির্বাচিত সংযোগে Internet নেই বা test server-এ পৌঁছানো যায়নি।"));
             } finally {
                 if (connection != null) connection.disconnect();
             }
