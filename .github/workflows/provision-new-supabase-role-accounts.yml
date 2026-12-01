@@ -148,7 +148,7 @@ jobs:
           set -euo pipefail
           while IFS=$'\t' read -r role user_id; do
             test -n "$role" && test -n "$user_id"
-            mapped="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -At \
+            mapped="$(psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At \
               -v role_name="$role" -v auth_user_id="$user_id" <<'SQL'
           insert into public.user_roles (user_id, role)
           values (:'auth_user_id'::uuid, :'role_name')
