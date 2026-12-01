@@ -83,6 +83,7 @@ create table if not exists public.worker_jobs (
   started_at timestamptz,
   completed_at timestamptz,
   last_error_code text,
+  result_summary text check (result_summary is null or length(result_summary) <= 2000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check ((status = 'running') = (lease_expires_at is not null))
@@ -279,7 +280,9 @@ for each row execute function mwvip_private.reject_immutable_row_change();
 
 -- Atomically lease one funded job assigned to the authenticated Member UUID.
 -- Only service_role may call this private RPC; the Edge Function validates the caller's JWT and role first.
-create or replace function mwvip_private.claim_next_worker_job(
+drop function if exists mwvip_private.claim_next_worker_job(uuid, integer);
+
+create function mwvip_private.claim_next_worker_job(
   p_worker_id uuid,
   p_lease_seconds integer default 300
 )
@@ -288,7 +291,11 @@ returns table (
   order_id uuid,
   assigned_member_id uuid,
   attempt_count integer,
-  lease_expires_at timestamptz
+  lease_expires_at timestamptz,
+  work_type text,
+  task_description text,
+  currency text,
+  customer_amount numeric
 )
 language plpgsql
 security definer
@@ -352,10 +359,158 @@ begin
   );
 
   return query
+  return query
   select claimed.id, claimed.order_id, claimed.assigned_member_id,
-         claimed.attempt_count, claimed.lease_expires_at;
+         claimed.attempt_count, claimed.lease_expires_at,
+         o.work_type, o.description, o.currency, o.customer_amount
+    from public.customer_orders o
+   where o.id = claimed.order_id;
 end;
-$$;
+$;
+
+
+create or replace function mwvip_private.worker_job_action(
+  p_worker_id uuid,
+  p_job_id uuid,
+  p_action text,
+  p_lease_seconds integer default 300,
+  p_error_code text default null,
+  p_result_summary text default null
+)
+returns table (
+  job_status text,
+  order_status text,
+  lease_expires_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, mwvip_private
+as $action$
+declare
+  current_job public.worker_jobs%rowtype;
+  next_status text;
+  next_order_status text;
+  next_lease timestamptz;
+  safe_error text;
+begin
+  if p_worker_id is null or p_job_id is null then
+    raise exception 'Worker identity and job ID are required';
+  end if;
+  if not exists (
+    select 1 from public.user_roles r
+    where r.user_id = p_worker_id and r.role = 'MEMBER'
+  ) then
+    raise exception 'Only a mapped MEMBER may update an assigned job';
+  end if;
+
+  select j.* into current_job
+    from public.worker_jobs j
+   where j.id = p_job_id
+   for update;
+
+  if not found
+     or current_job.assigned_member_id <> p_worker_id
+     or current_job.status <> 'running'
+     or current_job.lease_expires_at is null
+     or current_job.lease_expires_at <= now() then
+    raise exception 'Job is not actively leased to this Member';
+  end if;
+
+  if p_action = 'heartbeat' then
+    if p_lease_seconds < 30 or p_lease_seconds > 1800 then
+      raise exception 'Invalid heartbeat lease duration';
+    end if;
+    update public.worker_jobs j
+       set lease_expires_at = now() + make_interval(secs => p_lease_seconds),
+           last_heartbeat_at = now(),
+           updated_at = now()
+     where j.id = p_job_id
+    returning j.status, j.lease_expires_at into next_status, next_lease;
+    next_order_status := 'in_progress';
+
+  elsif p_action = 'submit' then
+    if p_result_summary is null or length(btrim(p_result_summary)) < 3
+       or length(p_result_summary) > 2000 then
+      raise exception 'A result summary between 3 and 2000 characters is required';
+    end if;
+    update public.worker_jobs j
+       set status = 'completed',
+           result_summary = p_result_summary,
+           lease_expires_at = null,
+           completed_at = now(),
+           updated_at = now()
+     where j.id = p_job_id
+    returning j.status, j.lease_expires_at into next_status, next_lease;
+    update public.customer_orders
+       set status = 'submitted_for_review', updated_at = now()
+     where id = current_job.order_id;
+    next_order_status := 'submitted_for_review';
+
+  elsif p_action = 'fail' then
+    safe_error := case
+      when p_error_code ~ '^[A-Z0-9_]{1,64}
+grant execute on function mwvip_private.claim_next_worker_job(uuid, integer) to service_role;
+
+comment on table public.customer_orders is 'Server-managed real customer orders; no browser role may create or alter order/payment state directly.';
+comment on table public.payment_events is 'Append-only provider event evidence; provider signature verification must happen before event_status=verified.';
+comment on table public.worker_jobs is 'Server-managed queue; claim is atomic and requires verified/settled customer payment.';
+comment on table public.wallet_ledger is 'Append-only member wallet/refund ledger; no browser balance mutation.';
+comment on table public.admin_profit_ledger is 'Append-only Admin commission ledger, posted only after real settled customer income.';
+comment on table public.refund_reserve_ledger is 'Append-only refund reserve liability ledger; separate from Admin profit.';
+comment on function mwvip_private.claim_next_worker_job(uuid, integer) is 'Atomic skip-locked claim restricted to a mapped MEMBER assigned to a funded order; service_role only.';
+comment on function mwvip_private.worker_job_action(uuid, uuid, text, integer, text, text) is 'Lease-checked heartbeat, submit-for-review, retry and fail transitions; service_role only.';
+ then p_error_code
+      else 'WORKER_ERROR'
+    end;
+    if current_job.attempt_count < current_job.max_attempts then
+      update public.worker_jobs j
+         set status = 'retry',
+             lease_expires_at = null,
+             available_at = now() + interval '1 minute',
+             last_error_code = safe_error,
+             updated_at = now()
+       where j.id = p_job_id
+      returning j.status, j.lease_expires_at into next_status, next_lease;
+      update public.customer_orders
+         set status = 'queued', updated_at = now()
+       where id = current_job.order_id;
+      next_order_status := 'queued';
+    else
+      update public.worker_jobs j
+         set status = 'failed',
+             lease_expires_at = null,
+             last_error_code = safe_error,
+             updated_at = now()
+       where j.id = p_job_id
+      returning j.status, j.lease_expires_at into next_status, next_lease;
+      update public.customer_orders
+         set status = 'disputed', updated_at = now()
+       where id = current_job.order_id;
+      next_order_status := 'disputed';
+    end if;
+
+  else
+    raise exception 'Unsupported worker action';
+  end if;
+
+  insert into public.business_audit_events(
+    actor_user_id, actor_kind, entity_type, entity_id, action, after_state
+  ) values (
+    p_worker_id, 'MEMBER', 'worker_job', p_job_id, 'job_' || p_action,
+    jsonb_build_object(
+      'job_status', next_status,
+      'order_status', next_order_status,
+      'lease_expires_at', next_lease,
+      'error_code', case when p_action = 'fail' then safe_error else null end
+    )
+  );
+
+  return query select next_status, next_order_status, next_lease;
+end;
+$action$;
+
+revoke all on function mwvip_private.worker_job_action(uuid, uuid, text, integer, text, text) from public, anon, authenticated;
+grant execute on function mwvip_private.worker_job_action(uuid, uuid, text, integer, text, text) to service_role;
 
 revoke all on function mwvip_private.claim_next_worker_job(uuid, integer) from public, anon, authenticated;
 grant execute on function mwvip_private.claim_next_worker_job(uuid, integer) to service_role;
