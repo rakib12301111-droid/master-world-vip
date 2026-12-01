@@ -78,7 +78,7 @@ public class WifiControlActivity extends Activity {
         statusView.setPadding(0, dp(14), 0, dp(8));
         root.addView(statusView);
 
-        connectionView = text("App-only connection: not connected", 13, 0xFFB9C6D8, false);
+        connectionView = text("App network binding: not connected", 13, 0xFFB9C6D8, false);
         root.addView(connectionView);
         speedView = text("Download speed: not tested", 13, 0xFFB9C6D8, false);
         speedView.setPadding(0, dp(6), 0, dp(10));
@@ -97,7 +97,7 @@ public class WifiControlActivity extends Activity {
         root.addView(remove);
 
         TextView disclosure = text(
-            "গোপনীয়তা: Wi-Fi নাম ও সিগন্যাল এই ফোনেই দেখানো হয়। পাসওয়ার্ড অ্যাপে প্রদর্শিত বা পুনরুদ্ধারযোগ্য নয়; নিরাপদ নেটওয়ার্কে প্রথমবার যোগ করার সময় পাসওয়ার্ড গোপন ইনপুটে নেওয়া হয় এবং Android-এর Wi-Fi সিস্টেমে দেওয়া হয়। অ্যাপ কোনো নেটওয়ার্কের পাসওয়ার্ড বের করে না।",
+            "গোপনীয়তা: Wi-Fi নাম ও সিগন্যাল এই ফোনেই দেখানো হয়। পাসওয়ার্ড অ্যাপে দেখানো, সংরক্ষণ বা recovery করা হয় না; নিরাপদ নেটওয়ার্কে যোগ করার সময় masked input থেকে Android-এর Wi-Fi সিস্টেমে দেওয়া হয়। Android নিজস্বভাবে credential পরিচালনা করতে পারে। অ্যাপ কোনো পাসওয়ার্ড বের করে না।",
             12, 0xFFB9C6D8, false);
         disclosure.setPadding(0, dp(14), 0, dp(14));
         root.addView(disclosure);
@@ -126,7 +126,7 @@ public class WifiControlActivity extends Activity {
             missing.add(Manifest.permission.ACCESS_FINE_LOCATION);
         }
         if (!missing.isEmpty()) {
-            statusView.setText("Wi-Fi scan-এর জন্য Android permission প্রয়োজন। অবস্থান সংগ্রহ বা সংরক্ষণ করা হবে না।");
+            statusView.setText("Wi-Fi scan-এর জন্য Android permission প্রয়োজন। ফোনের physical location সংগ্রহ বা সংরক্ষণ করা হবে না।");
             requestPermissions(missing.toArray(new String[0]), WIFI_PERMISSION_REQUEST);
             return;
         }
@@ -318,14 +318,14 @@ public class WifiControlActivity extends Activity {
                     && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
                     boundWifiNetwork = network;
                     connectivityManager.bindProcessToNetwork(network);
-                    runOnUiThread(() -> connectionView.setText("App-only Wi-Fi: connected · অন্য অ্যাপের নেটওয়ার্ক অপরিবর্তিত"));
+                    runOnUiThread(() -> connectionView.setText("App network binding: validated Wi-Fi · Android system default may remain shared"));
                 }
             }
             @Override public void onLost(Network network) {
                 if (network.equals(boundWifiNetwork)) {
                     boundWifiNetwork = null;
                     connectivityManager.bindProcessToNetwork(null);
-                    runOnUiThread(() -> connectionView.setText("App-only Wi-Fi: disconnected · Android default network restore"));
+                    runOnUiThread(() -> connectionView.setText("App network binding: disconnected · Android default network restored"));
                 }
             }
         };
@@ -351,7 +351,7 @@ public class WifiControlActivity extends Activity {
             && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
             boundWifiNetwork = network;
             connectivityManager.bindProcessToNetwork(network);
-            runOnUiThread(() -> connectionView.setText("App-only Wi-Fi: connected · অন্য অ্যাপের নেটওয়ার্ক অপরিবর্তিত"));
+            runOnUiThread(() -> connectionView.setText("App-only Wi-Fi: connected · অন্য অ্যাপ Android-এর default network ব্যবহার করতে পারে"));
         }
     }
 
