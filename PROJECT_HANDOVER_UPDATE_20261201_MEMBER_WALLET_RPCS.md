@@ -4,6 +4,7 @@ Date: 1 December 2026
 Branch: `feat/member-wallet-atomic-rpcs-clean-20261201`
 Base: `clean-rebuild-master-world-vip`
 Starting base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
+Current tested commit: `dc18f66c951e8b31a8337fcdcc80daabbbd9dbf1`
 
 ## Source changes in this PR
 
@@ -28,9 +29,10 @@ Starting base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
 
 ## Validation and remaining boundaries
 
-- CI disposable PostgreSQL workflow is configured; result is pending until GitHub Actions finishes.
-- No local PostgreSQL client was available in this session; no local runtime test is claimed.
-- No Staging migration has been applied. Supabase project access remains unavailable in the connected account.
+- PASS: GitHub Actions disposable PostgreSQL 17 workflow run `46633485586`, job `142593821340`, on the exact tested commit `dc18f66c951e8b31a8337fcdcc80daabbbd9dbf1`. Both migrations applied and the runtime SQL tests returned the explicit PASS result for grants, worker/payment baseline and wallet reward/refund/hold/release/idempotency/overdraft cases.
+- Test evidence: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46633485586
+- This is an isolated disposable-database test only; it does not prove the live Staging schema is compatible.
+- Supabase connector currently returns an empty project list for both the MASTER WORLD VIP and Primary account links. No Staging migration has been applied or verified.
 - No authenticated Edge Function/API wrapper has been implemented yet to validate the member session and source business event before invoking these service-role-only RPCs. Until that wrapper exists and passes tests, the Member Wallet is not a complete user-facing feature.
 - Provider-specific SSLCOMMERZ, bKash Merchant and Nagad Merchant sandbox adapters remain unimplemented. Merchant sandbox credentials and current API documentation are prerequisites.
 - Trust Wallet network/token remains unselected and disabled.
@@ -40,11 +42,11 @@ Starting base commit: `de4adff1f92f2a890f955375e719210b9f1268b3`
 
 ## Safe next steps
 
-1. Inspect the disposable PostgreSQL workflow result; fix all failures before proceeding.
-2. Add and test the authenticated Edge Function/API wrapper and business-source verification for wallet operations.
-3. Re-authorize Supabase; read-only verify exact Staging project, migration history, tables and RPCs.
-4. After separate approval, apply the reviewed wallet migration to Staging only and run non-monetary acceptance tests.
-5. Implement provider adapters only after sandbox credentials/API packs are supplied; keep payment methods disabled until sandbox verification and explicit release approval.
-6. Resolve SMTP/rate-limit, send the missing MEMBER invitation once, and run the three-role live tests.
+1. Add and test the authenticated Edge Function/API wrapper and business-source verification for wallet operations. The source schema does not yet contain an approved member reward/payout request lifecycle, so this must be designed rather than trusting a client-supplied amount.
+2. Re-authorize the Supabase connector so the exact Staging project, migration history, tables and RPCs can be inspected read-only.
+3. After separate approval, apply the reviewed wallet migration to Staging only and run non-monetary acceptance tests.
+4. Implement provider adapters only after sandbox credentials/API packs are supplied; keep payment methods disabled until sandbox verification and explicit release approval.
+5. Resolve SMTP/rate-limit, send the missing MEMBER invitation once, and run the three-role live tests.
+6. Deploy Worker Recovery to Staging only after its RPC/schema is verified; then test and activate the five-minute scheduler with explicit deployment approval.
 
 Production changes and real transfers require separate explicit approval.
