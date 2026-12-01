@@ -30,3 +30,7 @@ The root `index.html` is a mobile-friendly portal preview linking to the three r
 ## Scale target
 
 Large global customer/order volume is a long-term capacity goal, not current deployed capacity. It requires staged infrastructure, queue partitioning, regional deployment, cost modelling, observability and load testing.
+
+## Cloudflare Workers API Hub (source foundation)
+
+The `cloudflare/` directory contains a fail-closed API gateway foundation for the fresh rebuild. It currently exposes health, configuration status, and a Supabase Auth session check only. It is not deployed. OWNER/ADMIN/MEMBER authorization and business APIs are not implemented here yet. See [Bengali setup and security notes](cloudflare/README_BN.md). Validate locally with `node --test tests/cloudflare-worker.test.mjs`.
