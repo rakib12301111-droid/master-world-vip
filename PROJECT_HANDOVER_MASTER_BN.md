@@ -2318,3 +2318,8 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - এই secret values চ্যাটে পাঠানো যাবে না। মালিক GitHub repository Settings → Secrets and variables → Actions-এ Staging-only values যোগ করবেন; Production secrets ব্যবহার করা যাবে না।
 - JWT unit test PR check SUCCESS; static migration-safety check আলাদা করে FAILED কারণ `scripts/verify-community-live-readiness.py`-তে “production workflow covers every SQL migration exactly once” এবং “all latest database migrations are present” — এই দুই assertion fail করেছে। এটি এই JWT verifier test-এর failure নয়; merge-এর আগে migration inventory/workflow mismatch আলাদাভাবে পর্যালোচনা করতে হবে।
 - PR #49 এখনো open; merge করা হয়নি।
+
+
+## সর্বশেষ CI সংযোজন — ES256 JWT পরীক্ষা
+- JWT verifier test-এ ES256/P-256 signing case যোগ হয়েছে; Node.js 24 GitHub Actions Run `46663041763`-এ JWT test step SUCCESS হয়েছে।
+- JWT verifier-এর RS256 ও ES256 signature verification-এর automated unit coverage এখন আছে; এটি এখনো live Staging JWT verification নয়।
