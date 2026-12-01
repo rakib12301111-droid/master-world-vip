@@ -1,0 +1,89 @@
+name: New Supabase Live Schema Compatibility (Read Only)
+
+on:
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - ".github/workflows/new-supabase-live-schema-readonly.yml"
+      - "supabase/migrations/20261130120000_secure_role_auth_foundation.sql"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-live-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+    steps:
+      - name: Validate target URL without printing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::NEW_SUPABASE_DB_URL is missing"; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse, unquote
+          u = urlparse(os.environ["DATABASE_URL"])
+          expected = "arjgfuerunsxkonfkord"
+          assert u.scheme in ("postgres", "postgresql"), "not PostgreSQL"
+          assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Supabase pooler"
+          assert unquote(u.username or "") == "postgres." + expected, "wrong project username"
+          assert u.port == 5432 and u.path == "/postgres", "unexpected pooler endpoint"
+          print("PASS: connection target guard matches MASTER-WORLD-VIP-NEW; credentials suppressed.")
+          PY
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Read-only inventory of schema compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PGOPTIONS='-c default_transaction_read_only=on'
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          begin transaction read only;
+          select 'TARGET_DATABASE' as section, current_database() as database_name,
+                 current_user as connected_role, current_setting('transaction_read_only') as read_only;
+          select 'ROLE_TABLE' as section,
+                 coalesce(to_regclass('public.user_roles')::text, 'MISSING') as object_status;
+          select 'PROFILES_TABLE' as section,
+                 coalesce(to_regclass('public.profiles')::text, 'MISSING') as object_status;
+          select 'AUTH_USERS_TABLE' as section,
+                 coalesce(to_regclass('auth.users')::text, 'MISSING') as object_status;
+          select 'PUBLIC_TABLE_COLUMNS' as section, table_name, column_name, data_type, is_nullable
+          from information_schema.columns
+          where table_schema = 'public'
+            and table_name in ('profiles','user_roles')
+          order by table_name, ordinal_position;
+          select 'USER_ROLES_CONSTRAINTS' as section, conname, contype,
+                 pg_get_constraintdef(oid) as definition
+          from pg_constraint
+          where conrelid = to_regclass('public.user_roles')
+          order by conname;
+          select 'PROFILES_CONSTRAINTS' as section, conname, contype,
+                 pg_get_constraintdef(oid) as definition
+          from pg_constraint
+          where conrelid = to_regclass('public.profiles')
+          order by conname;
+          select 'RLS_STATUS' as section, n.nspname as schema_name, c.relname as table_name,
+                 c.relrowsecurity as rls_enabled, c.relforcerowsecurity as rls_forced
+          from pg_class c join pg_namespace n on n.oid = c.relnamespace
+          where n.nspname = 'public' and c.relname in ('profiles','user_roles')
+          order by c.relname;
+          select 'POLICIES' as section, schemaname, tablename, policyname, permissive,
+                 roles, cmd, qual, with_check
+          from pg_policies
+          where schemaname = 'public' and tablename in ('profiles','user_roles')
+          order by tablename, policyname;
+          select 'MIGRATION_HISTORY' as section, version, name
+          from supabase_migrations.schema_migrations
+          where version in ('20261130120000','20261201090000')
+          order by version;
+          rollback;
+          SQL
+          echo "PASS: live schema inventory completed in read-only transaction; no database writes."
