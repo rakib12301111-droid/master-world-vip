@@ -65,7 +65,7 @@ jobs:
           : > "$lookup_file"
           chmod 600 "$lookup_file"
           # Query only the exact MEMBER email. Never enumerate the Auth user list.
-          matches="$(psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -F $'\\t' \
+          matches="$(psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -F $'\t' \
             -v member_email="$MEMBER_GMAIL" <<'SQL'
           select 'MEMBER', id::text
           from auth.users
@@ -73,10 +73,10 @@ jobs:
           limit 2;
           SQL
           )"
-          count="$(printf '%s\\n' "$matches" | awk 'NF {n++} END {print n+0}')"
+          count="$(printf '%s\n' "$matches" | awk 'NF {n++} END {print n+0}')"
           [[ "$count" -le 1 ]] || { echo "::error::More than one Auth user matched the MEMBER email; refusing role assignment."; exit 1; }
           if [[ "$count" -eq 1 ]]; then
-            printf '%s\\n' "$matches" > "$lookup_file"
+            printf '%s\n' "$matches" > "$lookup_file"
             echo "MEMBER: existing Auth UUID found by exact database email lookup; no Auth Admin user-list API call needed."
           else
             echo "MEMBER: no Auth account found; one invitation attempt may be made."
@@ -90,9 +90,9 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFile, writeFile } from "node:fs/promises";
           const file = process.env.RUNNER_TEMP + "/mwvip-role-ids.tsv";
-          const rows = (await readFile(file, "utf8")).trim().split("\\n").filter(Boolean);
+          const rows = (await readFile(file, "utf8")).trim().split("\n").filter(Boolean);
           if (rows.length > 0) {
-            const [role, id] = rows[0].split("\\t");
+            const [role, id] = rows[0].split("\t");
             if (role !== "MEMBER" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id ?? "")) {
               throw new Error("Database lookup returned an invalid MEMBER identity; refusing role mapping.");
             }
@@ -122,7 +122,7 @@ jobs:
           if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id ?? "") || returnedEmail !== email) {
             throw new Error("Invite response did not contain the exact MEMBER email and a valid UUID; refusing role mapping.");
           }
-          await writeFile(file, "MEMBER\\t" + id + "\\n", { mode: 0o600 });
+          await writeFile(file, "MEMBER\t" + id + "\n", { mode: 0o600 });
           console.log("MEMBER: invitation accepted by Auth API; exact Auth UUID saved privately for role mapping.");
           NODE
 
