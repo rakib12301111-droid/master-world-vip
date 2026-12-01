@@ -121,3 +121,19 @@ The existing repository handover identifies a separate Supabase Staging Auth pro
 - Before Neon can trust Supabase Auth, the backend must be configured against the explicitly intended Supabase Staging issuer/JWKS and audience; do not silently point it at the Production issuer. The three Staging test identities must pass fresh login and role tests first.
 
 This separates the two Staging resources: Supabase Staging Auth (`awatzrapqrteybgspqlq`) and Neon Staging database (`bold-leaf-39432729`). Their matching display names do not automatically connect them.
+
+
+## 9. Owner decision — Worker Runtime (1 December 2026)
+
+The project owner delegated the runtime choice. Selected **Neon Functions first** for the existing Neon Staging project, avoiding a new hosting project and potential Railway hosting charges. Railway remains a later fallback only if measured requirements exceed Neon Functions.
+
+Fresh read-only checks:
+- Neon Staging project `bold-leaf-39432729`, branch `br-flat-sky-bi0vszbb`, database `master_world_vip` still has 13 application tables.
+- Neon Functions list is empty: no function has been deployed.
+- Postgres roles currently listed: `mwvip_api_ro` and `mwvip_app`. A separate protected migration owner and a restricted writable runtime identity are not yet established.
+- PR #49 remains open on branch `neon-staging-auth-wallet-worker-hardening`; it has not been merged to main.
+- The Staging validation workflow is manual-only and targets Supabase Staging ref `awatzrapqrteybgspqlq`; no successful run or secret readiness was established in this check.
+
+Implementation remains gated on verified Staging JWT/JWKS issuer and audience configuration, three distinct Staging test identities, least-privilege role split, subject-bound RLS policies, and provider sandbox credentials. Do not deploy an unauthenticated worker endpoint or grant broad table/function privileges as a shortcut. Do not create Railway resources or incur hosting charges without a separate cost approval.
+
+**Current status remains:** JWT verification NOT VERIFIED; Wallet RLS/credit/debit/payout NOT RUN; Neon Function NOT DEPLOYED; Worker Scheduler NOT RUN; Payment Provider Sandbox NOT CONNECTED; Production changes NONE.
