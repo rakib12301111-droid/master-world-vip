@@ -3357,3 +3357,10 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 3. Three-role permission test: not run. The current Worker only validates Supabase identity; `role_verified:false`. OWNER/ADMIN/MEMBER server-side role source and policy must be confirmed before authorization tests.
 4. Other API integrations: GitLab, Vercel, Replit, SSLCOMMERZ, bKash, Nagad and AdSense remain unconfigured/unverified. Each needs provider-specific credentials, webhook validation and sandbox tests; no credentials were invented or added.
 5. No production migrations, payment activation, repository default-branch change, or live Worker deployment performed.
+
+
+### Supabase connector availability check — ১ ডিসেম্বর ২০২৬
+- Connected Supabase account links checked read-only: `Primary` and `MASTER WORLD VIP`; both returned an empty project list.
+- Therefore the correct clean-rebuild project's API URL and publishable key could not be retrieved through the connected Supabase tool account. No Supabase key was guessed, copied from the older project, or added to Cloudflare.
+- User context from earlier today identifies the dashboard project display name as `rakib12301111-droid's Project`, but its project ref/API URL has not been confirmed by the connected Supabase project list.
+- Do not use the remembered publishable key alone to configure Worker: the matching project URL and current key must be verified together. The Worker currently expects `SUPABASE_URL` and `SUPABASE_ANON_KEY`; update naming to `SUPABASE_PUBLISHABLE_KEY` if standardizing on the current `sb_publishable_...` key format before deployment.
