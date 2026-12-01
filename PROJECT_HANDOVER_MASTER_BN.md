@@ -2266,3 +2266,15 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Edge Function deployment: NOT RUN.
 - Auth provisioning ও live role test: NOT RUN.
 - কোনো production-impacting কাজের আগে encrypted recoverable backup, সফল restore test, dry-run এবং পৃথক explicit approval বাধ্যতামূলক।
+
+
+## ২০২৬-১২-০১ — Worker Runtime সিদ্ধান্ত ও পরবর্তী বাস্তবায়ন
+
+- প্রকল্প-মালিক Worker Runtime নির্বাচন সহকারীর ওপর ছেড়েছেন। সিদ্ধান্ত: **প্রথমে Neon Functions**, কারণ বর্তমান Neon Staging-এই API runtime পরীক্ষা করা যাবে এবং নতুন Hosting Project/সম্ভাব্য Railway hosting cost এড়ানো যাবে। প্রয়োজন হলে পরবর্তী পর্যায়ে Railway বিবেচনা করা হবে।
+- লক্ষ্য Neon Staging: project `bold-leaf-39432729`, branch `br-flat-sky-bi0vszbb`, database `master_world_vip`। Supabase Staging Auth ref `awatzrapqrteybgspqlq`; Production ref `lztbbrzeuyjkuiyzrsxp` সম্পূর্ণ নিষিদ্ধ।
+- ১ ডিসেম্বরের পুনঃযাচাই: Neon branch-এ `list_functions` শূন্য; অর্থাৎ কোনো Neon Function এখনো deploy হয়নি। বর্তমান Postgres role তালিকায় `mwvip_api_ro` এবং `mwvip_app` আছে; আলাদা Migration Owner/নিরাপদ writable Runtime Role এখনো প্রস্তুত নয়।
+- Supabase Staging JWT/JWKS যাচাই, Wallet RLS ও real Credit/Debit/Payout test, Worker API/Scheduler execution এবং Payment Provider sandbox—সবই এখনো NOT VERIFIED / NOT RUN।
+- বিদ্যমান `.github/workflows/validate-staging-supabase.yml` manual-only Staging workflow; এর secret readiness ও তিনটি Owner/Admin/Member test account-এর সফল Auth/RBAC acceptance প্রমাণিত না হওয়া পর্যন্ত JWT trust বা wallet runtime চালু করা যাবে না।
+- পরবর্তী engineering sequence: (১) Staging secrets ও তিন test identity-এর উপস্থিতি non-secret ভাবে যাচাই, (২) JWT issuer/JWKS/audience যাচাই adapter ও tests, (৩) migration-owner/runtime role separation এবং explicit grants, (৪) subject-bound RLS ও Wallet lifecycle tests, (৫) Neon Functions-এ authenticated API, (৬) bounded Worker recovery/Scheduler canary, (৭) SSLCOMMERZ/bKash/Nagad/অন্যান্য অনুমোদিত provider-এর sandbox credentials secure secret store-এ রেখে signed webhook verification।
+- কোনো secret চ্যাটে চাওয়া/লেখা যাবে না। Merchant sandbox credentials না পাওয়া পর্যন্ত payment adapter কেবল প্রস্তুত/পরীক্ষিত mock contract পর্যায়ে থাকবে; real payment/payout নয়।
+- **কোনো Production পরিবর্তন, merge to main, live payment, billing বা Railway resource creation করা হয়নি।**
