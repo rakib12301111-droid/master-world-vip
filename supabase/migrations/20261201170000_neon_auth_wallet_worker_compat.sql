@@ -290,3 +290,81 @@ END $$;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mwvip_private FROM PUBLIC;
+
+
+CREATE OR REPLACE FUNCTION mwvip_private.claim_next_worker_job(p_worker_id uuid,p_lease_seconds integer DEFAULT 300)
+RETURNS TABLE(job_id uuid,order_id uuid,assigned_member_id uuid,attempt_count integer,lease_expires_at timestamptz,work_type text,task_description text,currency text,customer_amount numeric)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,mwvip_private AS $$
+DECLARE j public.worker_jobs%ROWTYPE;
+BEGIN
+ IF p_worker_id IS NULL OR p_lease_seconds<30 OR p_lease_seconds>1800 THEN RAISE EXCEPTION 'Invalid worker identity or lease duration'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=p_worker_id AND role='MEMBER') THEN RAISE EXCEPTION 'Mapped MEMBER required'; END IF;
+ WITH candidate AS (
+  SELECT w.id FROM public.worker_jobs w JOIN public.customer_orders o ON o.id=w.order_id
+  WHERE w.assigned_member_id=p_worker_id AND w.attempt_count<w.max_attempts AND w.available_at<=now()
+   AND (w.status IN ('queued','retry') OR (w.status='running' AND w.lease_expires_at<now()))
+   AND o.payment_status IN ('verified','settled') AND o.status IN ('funded','queued','assigned','in_progress')
+  ORDER BY w.available_at,w.created_at FOR UPDATE OF w SKIP LOCKED LIMIT 1
+ )
+ UPDATE public.worker_jobs w SET status='running',attempt_count=w.attempt_count+1,
+  lease_expires_at=now()+make_interval(secs=>p_lease_seconds),last_heartbeat_at=now(),
+  updated_at=now() FROM candidate c WHERE w.id=c.id RETURNING w.* INTO j;
+ IF j.id IS NULL THEN RETURN; END IF;
+ UPDATE public.customer_orders SET status='in_progress',updated_at=now() WHERE id=j.order_id;
+ RETURN QUERY SELECT j.id,j.order_id,j.assigned_member_id,j.attempt_count,j.lease_expires_at,o.work_type,o.description,o.currency,o.customer_amount
+ FROM public.customer_orders o WHERE o.id=j.order_id;
+END $$;
+
+CREATE OR REPLACE FUNCTION mwvip_private.worker_job_action(p_worker_id uuid,p_job_id uuid,p_action text,p_lease_seconds integer DEFAULT 300,p_error_code text DEFAULT NULL,p_result_summary text DEFAULT NULL)
+RETURNS TABLE(job_status text,order_status text,lease_expires_at timestamptz)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,mwvip_private AS $$
+DECLARE j public.worker_jobs%ROWTYPE; ns text; no text; nl timestamptz;
+BEGIN
+ IF p_worker_id IS NULL OR p_job_id IS NULL OR NOT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=p_worker_id AND role='MEMBER') THEN RAISE EXCEPTION 'Mapped MEMBER and job ID required'; END IF;
+ SELECT * INTO j FROM public.worker_jobs WHERE id=p_job_id FOR UPDATE;
+ IF NOT FOUND OR j.assigned_member_id<>p_worker_id OR j.status<>'running' OR j.lease_expires_at IS NULL OR j.lease_expires_at<=now() THEN RAISE EXCEPTION 'Job is not actively leased to this Member'; END IF;
+ IF p_action='heartbeat' THEN
+  IF p_lease_seconds<30 OR p_lease_seconds>1800 THEN RAISE EXCEPTION 'Invalid lease duration'; END IF;
+  UPDATE public.worker_jobs SET lease_expires_at=now()+make_interval(secs=>p_lease_seconds),last_heartbeat_at=now(),updated_at=now() WHERE id=j.id RETURNING status,lease_expires_at INTO ns,nl;
+  no:='in_progress';
+ ELSIF p_action='submit' THEN
+  IF p_result_summary IS NULL OR length(btrim(p_result_summary))<3 OR length(p_result_summary)>2000 THEN RAISE EXCEPTION 'Valid result summary required'; END IF;
+  UPDATE public.worker_jobs SET status='completed',result_summary=p_result_summary,lease_expires_at=NULL,completed_at=now(),updated_at=now() WHERE id=j.id RETURNING status,lease_expires_at INTO ns,nl;
+  UPDATE public.customer_orders SET status='submitted_for_review',updated_at=now() WHERE id=j.order_id; no:='submitted_for_review';
+ ELSIF p_action='fail' THEN
+  IF j.attempt_count<j.max_attempts THEN
+   UPDATE public.worker_jobs SET status='retry',lease_expires_at=NULL,available_at=now()+interval '1 minute',last_error_code=CASE WHEN p_error_code ~ '^[A-Z0-9_]{1,64}$' THEN p_error_code ELSE 'WORKER_ERROR' END,updated_at=now() WHERE id=j.id RETURNING status,lease_expires_at INTO ns,nl;
+   UPDATE public.customer_orders SET status='queued',updated_at=now() WHERE id=j.order_id; no:='queued';
+  ELSE
+   UPDATE public.worker_jobs SET status='failed',lease_expires_at=NULL,last_error_code='MAX_ATTEMPTS',updated_at=now() WHERE id=j.id RETURNING status,lease_expires_at INTO ns,nl;
+   UPDATE public.customer_orders SET status='disputed',updated_at=now() WHERE id=j.order_id; no:='disputed';
+  END IF;
+ ELSE RAISE EXCEPTION 'Unsupported worker action'; END IF;
+ INSERT INTO public.audit_events(actor_user_id,actor_kind,entity_type,entity_id,action,metadata)
+ VALUES(p_worker_id,'MEMBER','worker_job',j.id,'job_'||p_action,jsonb_build_object('job_status',ns,'order_status',no));
+ RETURN QUERY SELECT ns,no,nl;
+END $$;
+
+CREATE OR REPLACE FUNCTION mwvip_private.post_admin_profit(p_order_id uuid,p_actor_user_id uuid)
+RETURNS TABLE(profit_entry_id uuid,currency text,commission_amount numeric,commission_rate numeric)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,mwvip_private AS $$
+DECLARE o public.customer_orders%ROWTYPE; actor_role text; rate numeric(6,5); amount numeric(20,4); new_id uuid;
+BEGIN
+ SELECT role INTO actor_role FROM public.user_roles WHERE user_id=p_actor_user_id;
+ IF actor_role NOT IN ('OWNER','ADMIN') THEN RAISE EXCEPTION 'OWNER or ADMIN role required'; END IF;
+ SELECT * INTO o FROM public.customer_orders WHERE id=p_order_id FOR UPDATE;
+ IF NOT FOUND OR o.status<>'settled' OR o.payment_status<>'settled' OR o.customer_amount IS NULL THEN
+  RAISE EXCEPTION 'Only real settled customer income can create Admin profit';
+ END IF;
+ rate:=CASE WHEN o.work_class='HIGH_VOLUME_USD' AND o.currency='USD' THEN 0.35 WHEN o.work_class='STANDARD_BDT' AND o.currency='BDT' THEN 0.20 ELSE NULL END;
+ IF rate IS NULL THEN RAISE EXCEPTION 'Unsupported commission class'; END IF;
+ amount:=round(o.customer_amount*rate,4);
+ INSERT INTO public.admin_profit_ledger(source_order_id,currency,work_class,settled_income,commission_rate,commission_amount,idempotency_key,settled_at)
+ VALUES(o.id,o.currency,o.work_class,o.customer_amount,rate,amount,'admin-profit:'||o.id::text,now())
+ ON CONFLICT(source_order_id,currency) DO NOTHING
+ RETURNING id INTO new_id;
+ IF new_id IS NULL THEN
+  SELECT id,commission_amount,commission_rate INTO new_id,amount,rate FROM public.admin_profit_ledger WHERE source_order_id=o.id AND currency=o.currency;
+ END IF;
+ RETURN QUERY SELECT new_id,o.currency,amount,rate;
+END $$;
