@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,18 +13,17 @@
   <main class="dashboard">
     <p class="eyebrow">MASTER WORLD VIP · PRIVATE WORKSPACE</p>
     <h1>ADMIN Dashboard</h1>
-    <p>Admin workspace with access limited by server-verified role and plan entitlement.</p>
-    <p class="note" data-dashboard-status role="status" aria-live="polite">Checking secure session and role permissions…</p>
+    <p>OWNER-বরাদ্দ করা permission ও scope-এর মধ্যে অপারেশন পরিচালনা।</p>
+    <p class="note" data-dashboard-status role="status" aria-live="polite">নিরাপদ সেশন ও অনুমতি যাচাই হচ্ছে…</p>
     <section class="dashboard-grid" aria-label="ADMIN workspace modules">
-      <article class="dashboard-card"><h2>Operations overview</h2><p>Verified operational metrics will appear after backend integration.</p><span class="module-state">Backend integration pending</span></article>
-      <article class="dashboard-card"><h2>Customer orders</h2><p>Review and process eligible customer orders.</p><span class="module-state">Backend integration pending</span></article>
-      <article class="dashboard-card"><h2>Task assignment</h2><p>Assign only eligible tasks within server-enforced permissions.</p><span class="module-state">Backend integration pending</span></article>
-      <article class="dashboard-card"><h2>Automatic Work</h2><p>Free access is limited to the single owner-designated Admin; paid access requires verified plan.</p><span class="module-state">Backend integration pending</span></article>
-      <article class="dashboard-card"><h2>Queue & worker status</h2><p>Monitor server-side queue, execution, retries and quota.</p><span class="module-state">Backend integration pending</span></article>
-      <article class="dashboard-card"><h2>Wallet & settlement</h2><p>Review verified settlement records; no manual balance fabrication.</p><span class="module-state">Backend integration pending</span></article>
-<article class="dashboard-card"><h2>Universal App Connection</h2><p>Connect approved apps and services with access limited to your verified role.</p><span class="module-state">Role-based connection center · backend pending</span><p><a href="../owner/integrations.html">Open App Connection Center</a></p></article>
+      <article class="dashboard-card"><h2>01 · Automatic Work Operations</h2><p>OWNER-অনুমোদিত কাজ, customer orders, task assignment, queue/worker, retry, quota ও error report পরিচালনা/পর্যবেক্ষণ। Global settings বা permission নিজে বাড়ানো যাবে না।</p><span class="module-state">শুধু বরাদ্দকৃত scope · backend verification pending</span></article>
+      <article class="dashboard-card"><h2>02 · Ads Operations</h2><p>OWNER-বরাদ্দ করা ad campaigns, placement ও performance পর্যবেক্ষণ; global ad account, billing বা payout control নয়।</p><span class="module-state">শুধু বরাদ্দকৃত scope · ad backend pending</span></article>
+      <article class="dashboard-card"><h2>03 · Customer Orders</h2><p>অনুমোদিত order review, task assignment ও কাজের quality status।</p><span class="module-state">Backend integration pending</span></article>
+      <article class="dashboard-card"><h2>04 · Plans & Subscriptions</h2><p>অনুমোদিত plan status ও entitlement পর্যবেক্ষণ; OWNER ছাড়া global pricing/plan policy পরিবর্তন নয়।</p><span class="module-state">Backend integration pending</span></article>
+      <article class="dashboard-card"><h2>05 · Wallet & Settlement</h2><p>অনুমোদিত transaction review; balance তৈরি/সম্পাদনা বা payout execution নয়।</p><span class="module-state">Read scope requires backend verification</span></article>
+      <article class="dashboard-card"><h2>06 · Universal App Connection</h2><p>OWNER কর্তৃক বরাদ্দ করা connected app ব্যবহার ও পর্যবেক্ষণ। নতুন provider বা global permission যোগ করা যাবে না।</p><span class="module-state">Scoped connection UI · backend pending</span><p><a href="../owner/integrations.html">Open App Connection Center</a></p></article>
     </section>
-    <p class="note">These panels are interface scaffolding only. No order, task, balance, payment, plan, or earnings are represented as live until the corresponding server integration and end-to-end tests pass.</p>
+    <p class="note">ADMIN access সবসময় server-side OWNER assignment দ্বারা সীমাবদ্ধ থাকবে। কোনো Ads click/impression verified network settlement ছাড়া revenue নয়। এই dashboard মডিউলগুলো দেখায়; live provider বা payment operation এখনো প্রমাণিত নয়।</p>
     <button type="button" data-sign-out>Sign out</button>
     <p><a href="../index.html">Main site</a></p>
   </main>
