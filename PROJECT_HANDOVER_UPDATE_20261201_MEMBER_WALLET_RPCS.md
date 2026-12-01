@@ -86,3 +86,28 @@ Production changes and real transfers require separate explicit approval.
 - No payment app connector for SSLCOMMERZ, bKash, or Nagad was available in the plugin directory search. Free Sandbox testing is distinct from free live merchant processing; no account or merchant application was submitted.
 - Next safe actions once access/owner inputs are available: inspect Staging schema read-only; implement and test a server-side Wallet Edge Function with trusted source-event/amount validation; reconcile Worker Recovery branch schema before deployment; resolve email invitation throttling and verify OWNER/ADMIN/MEMBER sign-in and permission matrix.
 - No production migration, live payment, withdrawal, crypto transaction, merchant application, fee acceptance, or secret update was performed.
+
+
+## Owner decision — enable all three crypto network options (1 Dec 2026)
+
+The owner selected **all three** network/token options for the MASTER WORLD VIP crypto-payment roadmap:
+
+1. **TRON — USDT TRC20**
+2. **BNB Smart Chain — USDT BEP20**
+3. **Ethereum — USDT ERC20**
+
+Implementation requirements:
+- Present these as three distinct selectable network/token routes; never treat the token symbol USDT as sufficient to identify a network.
+- Keep each route disabled for real deposits and withdrawals until its own deposit-address/custody model, server-side transaction verification, confirmation/finality policy, duplicate/replay protection, minimum amount, fee disclosure, refund handling, and payout controls are implemented and tested.
+- Never request, store, or expose a wallet seed phrase or private key in chat, GitHub, client-side code, or ordinary application settings.
+- Do not generate or publish deposit addresses until an approved wallet custody/address-generation design exists. A Trust Wallet connection does not itself provide a safe server-side member deposit-address system.
+- Record network fees and possible exchange/bridge risks transparently; do not advertise crypto as fee-free.
+- Maintain separate per-network configuration and transaction identifiers; reject wrong-network transfers and duplicate transaction hashes.
+- Do not enable real-money crypto activity or move funds without a separately approved custody/provider design and explicit owner release approval.
+
+Status:
+- Owner's network selection is complete: all three routes are selected for design.
+- Production crypto integration, wallet custody, deposit address generation, on-chain verification, member withdrawal/payout and live transactions are **not implemented or verified**.
+- This selection does not imply that any Trust Wallet connection, blockchain account, token contract, merchant approval, or live payment route has been created.
+
+Remaining blockers remain unchanged: Supabase connector project list is empty (Staging access unavailable); wallet PR #45 and Worker Recovery PR #43 remain open/unmerged; authenticated wallet Edge Function and trusted source-event validation remain pending; provider sandbox credentials/adapters remain pending; MEMBER invitation HTTP 429 and three-role live tests remain pending. No Production change or money movement was performed.
