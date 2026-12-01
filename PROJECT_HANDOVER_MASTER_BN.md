@@ -3329,3 +3329,17 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - **আরও ভালো workflow পরিবর্তন:** Auth Admin API দিয়ে পুরো user-list paginate করার বদলে Session Pooler-এর মাধ্যমে read-only `auth.users` query করে MEMBER-এর নির্দিষ্ট email-এর existing UUID আছে কি না যাচাই করা। UUID পাওয়া গেলে শুধু exact MEMBER mapping insert/upsert করা; UUID না থাকলে তখনই একবার Admin invite endpoint ব্যবহার করা। Auth API invite-ও 429 দিলে থামবে, loop/retry storm করবে না। `auth.users` read access ব্যবহার করতে হবে শুধু server-side protected GitHub Actions secret দিয়ে; UUID/email log-এ প্রকাশ নয়।
 - MEMBER UUID না থাকলে database-এ শুধু role row বানিয়ে Auth account তৈরি হয়েছে বলে দেখানো যাবে না। Auth account invitation/creation সফল হওয়ার পরই role mapping হবে।
 - এই মুহূর্তে কোনো নতুন invite retry, database write বা workflow dispatch করা হয়নি। OWNER/ADMIN mapping অপরিবর্তিত।
+
+
+## ১ ডিসেম্বর ২০২৬ — MEMBER-only Auth lookup workflow implementation
+
+- Workflow source updated: `.github/workflows/provision-new-supabase-role-accounts.yml`.
+- Implementation commit: `6a6d034291c803810542df3e5e3c25acd87aabb2`.
+- New behavior: PostgreSQL Session Pooler দিয়ে `auth.users`-এ শুধু নির্দিষ্ট MEMBER email exact-match lookup; পুরো Auth Admin user list pagination সরানো হয়েছে।
+- Auth account পাওয়া গেলে invitation বাদ দিয়ে পাওয়া UUID-তে শুধু MEMBER role mapping করা হবে। OWNER/ADMIN role mapping write step থেকে বাদ।
+- Auth account না থাকলে MEMBER-এর জন্য একবার invitation POST; HTTP 429 হলে একই run-এ retry নয়, কোনো role row তৈরি নয়; final read-only verification-এ MEMBER missing/partial দেখাবে।
+- Duplicate exact-email result, invalid UUID/email, বা existing different role conflict হলে workflow নিরাপদে থামবে।
+- Live workflow run automatically triggered by the source push: Run `46704522144`, Job `142846861961`. Initial status: `in_progress`; input validation step passed. Database lookup, MEMBER invite/mapping, and final verification outcomes are not yet confirmed at this handover edit.
+- Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144
+- Job: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704522144/job/142846861961
+- Important: source commit is complete; MEMBER account/role is not declared complete until this live run reports `MEMBER|OK` and subsequent real invitation acceptance/password login tests pass.
