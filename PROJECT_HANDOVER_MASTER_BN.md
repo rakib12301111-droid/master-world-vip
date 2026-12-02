@@ -3530,3 +3530,12 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 3. Partner contract নিশ্চিত হওয়ার আগে bandwidth-sharing SDK বা income promise implement/activate নয়।
 4. তারপর isolated test database-এ আলাদা International Income schema/ledger, fraud controls, consent records ও reconciliation tests তৈরি; production migration/payout-এর জন্য বিদ্যমান approval/safety gates বজায় থাকবে।
 5. OWNER/ADMIN/MEMBER login runtime acceptance এখনও পৃথক blocker; login release CLOSED থাকবে যতক্ষণ না আগের handover-এ বর্ণিত সব positive/negative tests PASS হয়।
+
+
+### International Free Income UI — CI verification result
+- MEMBER dashboard source commit `e5ed67cdc628887e40839bdfd2f84ef0ac6beebd`: Auth Security Source Checks Run [46889206881](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46889206881) SUCCESS।
+- International Income role-gate script commit `1e3f3a36629cc0590c24849a695d7f61850f73d2`: Auth Security Source Checks Run [46889166566](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46889166566) SUCCESS।
+- New module page commit `e8b67d47c1c3675306797773779c903ead673ccb`: Auth Security Source Checks Run [46889156939](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46889156939) SUCCESS।
+- ADMIN dashboard commit `f0e44af71f9344872bdab7c1ab4fb2194169b75a`: Auth Security Source Checks Run [46889213096](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46889213096) SUCCESS; both `source-security` and `disposable-postgres` jobs SUCCESS।
+- OWNER dashboard commit `fd8e1e367f54866521ce72111aeab56c9a2473c1`: Auth Security Source Checks Run [46889225617](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46889225617) SUCCESS।
+- এই checks হলো source/disposable-test evidence; production Pages deployment বা real income service activation নয়। Branch `clean-rebuild-master-world-vip`-এ কাজ রাখা হয়েছে; `main`-এ merge বা public deployment করা হয়নি। Login remains CLOSED as separately gated.
