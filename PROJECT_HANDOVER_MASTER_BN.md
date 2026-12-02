@@ -2347,3 +2347,37 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - একই window-এ Android APK Build-এর ১৭টির মধ্যে ১৫টি success ও ২টি failure; Auth Provisioning-এর ২টির মধ্যে ১টি success ও ১টি failure।
 - Handover update-এর কারণে GitHub Pages build/deployment Run ID `46868548023` তৈরি হয়েছে; সর্বশেষ read-back-এ status `in_progress`, conclusion এখনো নেই। তাই Pages deployment success এখনো নিশ্চিত নয়।
 - এই follow-up-এও কোনো Production database write, migration apply/repair, Auth invite retry বা login activation করা হয়নি।
+
+
+## ২ ডিসেম্বর ২০২৬ — CI Failure Remediation Update
+
+### Feature branch source correction
+- Branch: `feature/mw-vip-dual-connection-modes-20261202`.
+- Android source: `android-app/app/src/main/java/com/masterworldvip/app/WifiControlActivity.java`.
+- Commit: `3a3bc7f55f282506c90ae7820c11f598a9dd0e92`.
+- Finding: newly inserted connection-mode Java methods contained 81 literal backslash-`n` escape sequences rather than real line breaks; this caused the earlier Java compiler errors.
+- Change: converted only that inserted method block to actual source newlines; no Wi-Fi credentials, permissions, or production data were changed.
+- New Android build Run ID: `46871095324`; URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46871095324
+- Latest read-back during this update: build job was still `in_progress`; APK success is NOT YET VERIFIED.
+
+### Migration verification workflow source correction
+- Branch: `feature/mw-vip-dual-connection-modes-20261202`.
+- File: `.github/workflows/verify-supabase-migrations.yml`.
+- Commit: `d3f8aa0042792c5c2076d1bd27bb66c86a334099`.
+- Finding: four workflow steps had only a display name (one also had an `if`) but no `run` or `uses`, and no corresponding script command was present in those steps. These were incomplete placeholders, not working tests.
+- Change: removed only those four non-executable placeholder steps. No live database action was added.
+- A push Run `46871081796` was created at the preceding Android-source commit and ended failure with no job records; this does not verify the corrected workflow commit. A fresh successful migration-verification Run is still required.
+- The removal means registry/automation/staging-specific checks are not currently performed by this workflow; they must be implemented as real tests before claiming those checks pass.
+
+### Remaining blockers — cannot be truthfully greened by code-only edits
+- Referral rewards Run `46797605944`: required GitHub Actions secrets `SUPABASE_URL` and `REFERRAL_CRON_SECRET` are missing/empty in the workflow environment. Secret values cannot be read or set through the available GitHub connection. Do not skip validation or convert this into a false green.
+- DB Safety Run `46729370948`: encrypted backup and isolated restore test passed; migration preview failed because remote migration versions are missing from the local migrations directory. Do not suppress the preview, repair migration history, or apply migrations without exact evidence and separate approval.
+- Auth provisioning Run `46704456478`: MEMBER role mapping returned `ROLE_ROW_MISSING`; OWNER/ADMIN and permission-boundary checks passed. Supabase project access is still not independently restored/verified, so no MEMBER invite retry or role mutation.
+- Migration verification workflow: repeated old failures remain historical. Current corrected workflow needs a new run and full job logs before PASS.
+- Existing historical failed Runs remain in GitHub history; remediation is assessed using new runs only.
+
+### Current safety state
+- Production migration / migration-history repair: HOLD.
+- MEMBER invitation / login activation: HOLD.
+- Referral reward processor: HOLD until the two required secrets are correctly configured and endpoint/auth are verified.
+- Android dual-mode feature: build pending and physical-device acceptance still required.
