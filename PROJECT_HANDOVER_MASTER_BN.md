@@ -2452,3 +2452,17 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 4. Deploy/test the new project's role-gate Edge Function and perform interactive OWNER/ADMIN/MEMBER positive/negative sign-in tests after email invitation acceptance. Until then keep login disabled.
 5. Configure Cloudflare R2 only if long-term encrypted backup replication is required; current R2 copy was skipped.
 6. Do not activate referral rewards, Member payouts, or Production migrations until the matching target and all gates are proven.
+
+
+### Exact remote-only migration evidence — DB Safety Run 46876119555
+- The protected backup workflow targets the new project ref arjgfuerunsxkonfkord through NEW_SUPABASE_DB_URL (Session Pooler host aws-1-ap-southeast-2.pooler.supabase.com, port 5432).
+- Read-only migration list shows the remote-only versions 20261130120000 and 20261201090000; no matching local migration files exist in main or the inspected clean-rebuild branch.
+- Supabase CLI dry-run failed with: "Remote migration versions not found in local migrations directory."
+- CLI suggested migration repair, but this was deliberately NOT run. Exact SQL/source for those remote versions has not been recovered, so no repair, fake placeholder migration, or Production apply is allowed.
+- The encrypted backup and isolated restore were successful before the dry-run failure.
+
+### Referral static/live split — follow-up
+- Commit 028901cc47b05b3ab9fce525083b26ec249973c6 corrected a false-negative static assertion about a dynamically constructed Session Pooler username.
+- Run 46876449724 now passes all static migration/readiness checks, including referral static checks.
+- Run 46876443623 still correctly fails its live read-only preflight because public.process_eligible_referrals() is absent on the legacy target. Processor invocation was skipped; no rewards were credited.
+- Missing legacy HTTP secrets SUPABASE_URL and REFERRAL_CRON_SECRET are no longer required by the new DB-Session-Pooler workflow on that feature branch. The existing SUPABASE_DB_URL was verified against the legacy project ref. Do not describe this as a completed live processor.
