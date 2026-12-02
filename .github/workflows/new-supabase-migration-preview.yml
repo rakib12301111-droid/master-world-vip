@@ -1,4 +1,4 @@
-# Target-guarded preview; live apply job runs only when exact owner approval is in the triggering commit message.
+# Target-guarded read-only preview for MASTER-WORLD-VIP-NEW; live apply remains separately gated by exact Owner approval.
 # Fresh pre-apply dry-run and separately gated owner-approved migration apply.
 name: New Supabase Migration Preview and Approved Apply
 
