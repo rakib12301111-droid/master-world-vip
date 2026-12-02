@@ -1,4 +1,5 @@
 name: MASTER WORLD VIP Auth Readiness Audit
+# Read-only live audit target: new Vercel app https://master-world-vip-new.vercel.app
 
 on:
   push:
