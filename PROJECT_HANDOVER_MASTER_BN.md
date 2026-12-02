@@ -2266,3 +2266,75 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Edge Function deployment: NOT RUN.
 - Auth provisioning ও live role test: NOT RUN.
 - কোনো production-impacting কাজের আগে encrypted recoverable backup, সফল restore test, dry-run এবং পৃথক explicit approval বাধ্যতামূলক।
+
+
+## ২ ডিসেম্বর ২০২৬ — সর্বশেষ GitHub Actions ব্যর্থতা Audit
+
+### Audit-এর পরিধি
+- Repository: `rakib12301111-droid/master-world-vip`
+- GitHub Actions API থেকে সর্বশেষ ১০০টি Run পড়া হয়েছে; API-তে repository-র মোট ঐতিহাসিক Run count ছিল ৪,২১৪।
+- এই অংশটি সর্বশেষ ১০০টি Run-এর audit; ৪,২১৪টি Run-এর সম্পূর্ণ পৃষ্ঠা-ভিত্তিক historical audit নয়।
+- সর্বশেষ Run সময়: ২ ডিসেম্বর ২০২৬, ০২:৪৬ UTC।
+- কোনো Production migration, migration-history repair, database write, Auth invite retry বা login activation করা হয়নি।
+
+### সর্বশেষ গুরুত্বপূর্ণ Run ও বাস্তব ফল
+
+1. **Referral Rewards — FAILED**
+   - Run #20, ID `46797605944`
+   - URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46797605944
+   - Job step `Validate protected secrets` ব্যর্থ।
+   - Log-এ স্পষ্ট: `Missing SUPABASE_URL Actions secret.`
+   - `SUPABASE_URL` এবং `REFERRAL_CRON_SECRET` environment value ফাঁকা দেখা গেছে; প্রথম validation-এই থেমেছে, referral processing step skipped।
+   - Workflow source `.github/workflows/process-referral-rewards.yml` বর্তমানে `secrets.SUPABASE_URL` ও `secrets.REFERRAL_CRON_SECRET` প্রত্যাশা করে।
+   - সমাধানের জন্য সঠিক repository secret mapping/value owner-side-এ যাচাই প্রয়োজন; কোনো secret value এই নথিতে রাখা যাবে না।
+
+2. **Read-only Health Check — SUCCESS**
+   - Run #10, ID `46788639379`
+   - URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46788639379
+   - ২ ডিসেম্বর ২০২৬-এর সর্বশেষ Read-only Health Check সফল। এটি health workflow-এর সফলতা; অন্য workflow বা MEMBER login সফল হওয়ার প্রমাণ নয়।
+
+3. **Android APK Build — FAILED**
+   - Run #35, ID `46729840999`
+   - URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46729840999
+   - Job: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46729840999/job/142937861651
+   - ব্যর্থ ধাপ: `Build installable debug APK`; Java compilation task `:app:compileDebugJavaWithJavac`।
+   - Compiler log-এ `WifiControlActivity.java:281` থেকে literal backslash/newline escape sequence (`\n`) Java source code-এ থাকার কারণে `illegal character: '\\'` দেখা গেছে; মোট ১০০টি compile error রিপোর্ট হয়েছে।
+   - APK artifact upload step skipped; এই Run থেকে installable APK তৈরি হয়নি।
+   - সংশোধনের আগে source file ও সংশ্লিষ্ট branch/PR diff পর্যালোচনা প্রয়োজন।
+
+4. **Supabase Migration Verification — FAILED**
+   - সর্বশেষ দৃশ্যমান Run #659, ID `46729807547`
+   - URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46729807547
+   - Branch: `feature/mw-vip-dual-connection-modes-20261202`; PR #53-এর সঙ্গে যুক্ত।
+   - সর্বশেষ ১০০টি Run-এ এই workflow-এর বহু ধারাবাহিক failure (Run #610–659 পরিসরে একাধিক) দেখা গেছে।
+   - Run #659-এর Jobs endpoint থেকে কোনো job record ফেরত আসেনি; তাই ওই নির্দিষ্ট Run-এর failure step/log এই audit-এ নিশ্চিত করা যায়নি।
+   - আলাদা DB Safety Pipeline-এর migration preview-তে migration-history mismatch নিশ্চিত হয়েছে; সেটিকে এই workflow-এর নির্দিষ্ট failure কারণ ধরে নেওয়া যাবে না।
+
+5. **DB Safety Pipeline — FAILED, তবে Backup ও Restore ধাপ সফল**
+   - Run #125, ID `46729370948`
+   - URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46729370948
+   - Job: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46729370948/job/142936177360
+   - Session Pooler URI validation সফল।
+   - Encrypted full logical backup তৈরি সফল।
+   - Disposable test database-এ backup decrypt ও restore test সফল।
+   - Remote migration history inspect সফল।
+   - **Migration Preview ব্যর্থ:** `Remote migration versions not found in local migrations directory.`
+   - Encrypted backup/test report artifact upload সফল; Cloudflare R2 copy ধাপ skipped।
+   - সুতরাং backup ও restore test-এর ওই Run-এ সফলতা নথিভুক্ত; কিন্তু migration preview PASS নয় এবং Production migration apply হয়নি।
+
+6. **OWNER/ADMIN/MEMBER Auth Provisioning — FAILED**
+   - Run #7, ID `46704456478`
+   - URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704456478
+   - Job: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46704456478/job/142846608977
+   - Log result: `OWNER|OK`, `ADMIN|OK`, `MEMBER|ROLE_ROW_MISSING`, `PERMISSION_CHECK|PASS`।
+   - OWNER ও ADMIN mapping check এবং database permission-boundary check সফল; MEMBER role mapping অনুপস্থিত থাকায় workflow failure।
+   - MEMBER Auth account/invitation/email verification/login PASS হিসেবে গণ্য নয়। কোনো পুনরায় invitation পাঠানো হয়নি।
+
+### নিরাপত্তা সিদ্ধান্ত ও পরবর্তী কাজ
+- **Production Migration: HOLD.** Remote/local migration history reconcile না করে migration repair বা apply নয়।
+- **MEMBER Login: HOLD.** MEMBER-এর Auth user, exact role mapping, email verification, login এবং role permission test আলাদাভাবে সফল না হওয়া পর্যন্ত login enabled বলা যাবে না।
+- **APK release: HOLD.** Java source-এর literal escape sequence সংশোধন ও নতুন APK build সফল না হওয়া পর্যন্ত APK release নয়।
+- **Referral automation: HOLD.** GitHub Actions-এ প্রয়োজনীয় secret mapping owner-side-এ যাচাই না হওয়া পর্যন্ত retry নয়।
+- **Health Check SUCCESS** কেবল read-only health workflow-এর ফল হিসেবে থাকবে।
+- এই audit-এ কোনো secret value, password, token বা personal email লেখা হয়নি।
+- পরবর্তী কাজের ক্রম: (১) Referral workflow secret-name mapping যাচাই, (২) APK Java source/PR সংশোধন, (৩) migration workflow-এর প্রকৃত job/log ও remote migration history নিরাপদে reconcile, (৪) MEMBER-এর Auth/role state যাচাই। Production write/approval gate অপরিবর্তিত।
