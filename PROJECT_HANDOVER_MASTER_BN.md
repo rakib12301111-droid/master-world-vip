@@ -3750,3 +3750,33 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - Login Release false থাকবে। কোনো Production migration, live login enable, wallet/payment বা top-up করা হয়নি।
 
 - অতিরিক্ত cleanup commit: ae7cecbdde0d2acd22bc270929161741aefbfbbd — workflow job environment থেকেও পুরোনো SUPABASE_ACCESS_TOKEN mapping সরানো হয়েছে; পুনরায় fetch করে নিশ্চিত করা হয়েছে যে legacy secret mapping নেই এবং new-token-only step আছে।
+
+## ৩ ডিসেম্বর ২০২৬ — GitHub Actions ব্যর্থ Run ও পুনরাবৃত্তি Audit
+
+### Branch / Auth workflow source
+- Branch head যাচাই: `231a52758a583bbaf131c1de050eb7c9e7267cf6`।
+- Auth workflow source commit: `ae7cecbdde0d2acd22bc270929161741aefbfbbd`। পুনরায় fetch করে দেখা হয়েছে: step “Read browser-safe publishable key using the new scoped PAT only” আছে; job env-এ legacy `secrets.SUPABASE_ACCESS_TOKEN` mapping নেই।
+- Workflow update commit `7715a58fa5a15a40433672b1cfd9ea12a37cd1fc`-এ new PAT-only token selection করা হয়েছিল; পরের cleanup commit `ae7cecbdde0d2acd22bc270929161741aefbfbbd`-এ পুরোনো token env mapping সরানো হয়েছে।
+- এই workflow file এখন manual `workflow_dispatch` only; source commit/push নিজে Auth workflow run তৈরি করে না।
+
+### সর্বশেষ দৃশ্যমান Auth workflow Run evidence
+- GitHub Actions API-তে এই audit-এ দৃশ্যমান সর্বশেষ run ছিল #10, ID `46934918483`, commit `4544d242ad38750840d2e9660cd81b90e8d6b140`, conclusion failure।
+- Job `configure-new-app-auth`-এর failed step ছিল পুরোনো title “Read browser-safe publishable key with configured PAT fallback”; log-এ NEW token HTTP 401, পুরোনো SUPABASE token HTTP 403। Auth URL, Edge Function origin secret ও frontend config ধাপ skipped।
+- গুরুত্বপূর্ণ: Run #10-এর commit নতুন PAT-only workflow fix commit-এর আগের। এটি নতুন fix-এর post-change test নয়।
+- এই audit-এ নতুন source commits `7715a58...`, `ae7cec...`, `231a527...`-এর সঙ্গে যুক্ত কোনো push run পাওয়া যায়নি। বর্তমান branch head-এর পরবর্তী manual dispatch run-ও API run list-এ দৃশ্যমান হয়নি। তাই ব্যবহারকারীর সাম্প্রতিক “আবার ফেল” দাবির নির্দিষ্ট Run ID/log এখনো মেলানো যায়নি; নতুন run-এর failure mode নিশ্চিত বলা যাবে না।
+- পুরোনো Run #9 ID `46933627128` API তালিকায় এখনো `queued`; এই সংযোগে cancel action নেই, তাই cancel করা হয়েছে বলা যাবে না। এটি নতুন করে retry করা যাবে না।
+
+### একই কাজ পুনরাবৃত্তি ও অন্যান্য Run audit
+- Role Gate deploy Run #5 ID `46883745098` আগে success ছিল; পরবর্তী Auth runs #7/#8/#10-এ deploy job success/skipped বা Auth job failure ছিল। Role Gate পুনরায় deploy করার দরকার নেই, যতক্ষণ না function source/config বদলায়।
+- Auth Security Source Checks: #146/#148/#149 failure দেখা গেছে, কিন্তু পরবর্তী #150 ID `46930806089` success — এই source-check failure-গুলো পরবর্তী successful run দ্বারা superseded।
+- DB Safety Pipeline: #126 ID `46876119555` failure; পরবর্তী #127 ID `46876785611` success — backup/restore workflow-এর পুরোনো failure পরবর্তী successful run দ্বারা superseded। Production migration apply হয়েছে—এমন অর্থ নয়।
+- Disposable migration validation: #172–#175-এর কিছু failure ছিল; পরবর্তী #177 ID `46876119620` success। আলাদা migration safety verification #672 ID `46876119566` success; #673 failure একটি পরবর্তী referral branch commit-এ।
+- Referral reward processor: #21/#22/#23 failure; #23-এর log-এ `public.process_eligible_referrals()` function নেই। এটি referral processor-এর পৃথক blocker; Auth PAT issue নয় এবং এই audit-এ পরবর্তী successful processor run পাওয়া যায়নি।
+- OWNER/ADMIN/MEMBER provisioning: #14 ID `46930584761` failure; log-এ `NEW_APP_AUTH_REDIRECT_URL` missing বলে invitation step নিরাপদে বন্ধ হয়েছে। এটি আলাদা provisioning config blocker; নতুন Auth PAT workflow-এর সঙ্গে এক নয়।
+- Run #7/#8/#10 Auth configuration failure; এগুলো একই Supabase Management API key-retrieval stage-এ ব্যর্থ হলেও আলাদা commit/run; সফলতা হিসেবে গণ্য করা যাবে না।
+
+### পরবর্তী নিরাপদ পদক্ষেপ
+1. Auth workflow-এ আরেকটি নতুন code change বা একই run পুনরায় চালানো হবে না, যতক্ষণ না post-fix manual run ID/log শনাক্ত করা যায়।
+2. GitHub Actions-এর Deploy MASTER WORLD VIP Role Gate page-এ latest manual run-এর URL/ID নিয়ে log যাচাই করতে হবে। যদি run নতুন source step title ব্যবহার না করে, তাহলে branch/workflow version mismatch; যদি new step-এ 401 হয়, Secret value না দেখে Supabase token validity/expiry এবং সঠিক token update নিশ্চিত করতে হবে; যদি 403 হয়, project scope ও permissions সংশোধন করতে হবে।
+3. Referral processor ও provisioning blockers আলাদা কাজ হিসেবে রেকর্ড থাকবে; Auth workflow run-এর সঙ্গে মেশানো যাবে না।
+4. Login Release false থাকবে; OWNER/ADMIN বাস্তব login এবং server-side Owner-only denial tests PASS না হওয়া পর্যন্ত release নয়। Production migration, wallet/payment বা top-up করা হয়নি।
