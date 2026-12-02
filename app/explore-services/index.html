@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d19">
+<meta name="description" content="Explore digital services inside MASTER WORLD VIP: work, business, education, communication, AI, security, shopping and daily tools.">
+<title>Explore Services — MASTER WORLD VIP</title>
+<style>
+:root{color-scheme:dark;--gold:#e4c36f;--muted:#aeb9cb;--panel:#111b2c;--line:#344158}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#263957 0,#0a1220 48%,#060a12 100%);color:#f5f2e8;font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}.wrap{width:min(1120px,92vw);margin:auto;padding:28px 0 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{color:var(--gold);font-weight:850;letter-spacing:.04em}.back{color:#111827;background:var(--gold);padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:750;font-size:13px}.hero{padding:40px 0 22px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.18em;text-transform:uppercase}.hero h1{font-size:clamp(34px,7vw,58px);line-height:1.05;margin:12px 0}.hero p{color:var(--muted);line-height:1.7;max-width:760px}.search{width:100%;padding:15px 16px;border-radius:12px;border:1px solid #52617b;background:#0d1625;color:white;font-size:16px;outline:none}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 24px}.filters button{border:1px solid #52617b;background:#101a2a;color:#dce3ef;padding:9px 13px;border-radius:999px}.filters button[aria-pressed=true]{background:var(--gold);color:#111827;border-color:var(--gold);font-weight:800}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:linear-gradient(145deg,#17243a,#0d1523);border:1px solid var(--line);border-radius:15px;padding:18px;min-height:145px}.card .ico{font-size:24px}.card h2{font-size:17px;color:#ead59c;margin:9px 0 6px}.card p{font-size:13px;line-height:1.55;color:var(--muted);margin:0}.state{margin-top:24px;padding:15px;border:1px solid #7b6333;border-radius:13px;color:#e8d9b2;background:#1b1b19;font-size:13px;line-height:1.6}.empty{display:none;color:var(--muted);padding:24px;text-align:center}.foot{margin-top:28px;color:#8491a6;font-size:12px}@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}}@media(max-width:480px){.grid{grid-template-columns:1fr}.hero{padding-top:30px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">🌐 MASTER WORLD VIP</div><a class="back" href="../../index.html">মূল পেজে ফিরুন</a></header>
+<section class="hero"><div class="eyebrow">Global All-in-One Digital Platform</div><h1>আপনার প্রয়োজনীয়<br><span style="color:var(--gold)">সব ডিজিটাল সেবা</span></h1><p>কাজ, আয়, ব্যবসা, শিক্ষা, যোগাযোগ, AI, নিরাপত্তা, কেনাকাটা ও দৈনন্দিন ডিজিটাল টুল—এক জায়গায় খুঁজুন। নতুন সেবার ধরনও ভবিষ্যতে এই ক্যাটালগে যোগ করা যাবে।</p></section>
+<input id="search" class="search" type="search" placeholder="সেবা বা ক্যাটাগরি খুঁজুন… (যেমন: শিক্ষা, chat, AI)" aria-label="সেবা খুঁজুন">
+<nav class="filters" id="filters" aria-label="সেবা ক্যাটাগরি"></nav>
+<section class="grid" id="services" aria-live="polite"></section><div class="empty" id="empty">এই নামে কোনো সেবা পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।</div>
+<div class="state"><b>সেবার অবস্থা:</b> এই পৃষ্ঠাটি সার্ভিস ক্যাটালগ ও নেভিগেশন ভিত্তি। কোনো বাহ্যিক ব্যাংকিং, পেমেন্ট, কল, VPN, ক্লাউড বা AI provider সংযুক্ত না থাকলে সেটিকে চালু সেবা হিসেবে দেখানো হবে না। প্রতিটি সেবা চালুর আগে নিরাপত্তা, অনুমতি, দেশভিত্তিক প্রাপ্যতা ও বাস্তব পরীক্ষা প্রয়োজন।</div>
+<footer class="foot">MASTER WORLD VIP · OWNER / ADMIN / MEMBER — role-based access applies to protected services.</footer>
+</main>
+<script>
+const items=[
+["কাজ ও আয়","💼","Customer orders, verified work opportunities, 24/7 automation এবং কাজের অগ্রগতি।","Work & Income","প্রস্তুতিমূলক ক্যাটালগ"],
+["ব্যবসা ও উদ্যোক্তা","🏢","দোকান, ব্যবসা পরিচালনা, CRM, ইনভয়েস, বুকিং ও গ্রাহক ব্যবস্থাপনা।","Business","পরিকল্পিত"],
+["শিক্ষা ও দক্ষতা","🎓","অনলাইন শেখা, কোর্স, ভাষা শিক্ষা, পরীক্ষা প্রস্তুতি ও দক্ষতা উন্নয়ন।","Education","পরিকল্পিত"],
+["যোগাযোগ ও কমিউনিটি","💬","মেসেজিং, গ্রুপ, কমিউনিটি, ভয়েস/ভিডিও যোগাযোগের সেবা।","Communication","পরীক্ষা প্রয়োজন"],
+["AI সহকারী ও উৎপাদনশীলতা","🤖","AI সহায়তা, লেখা, অনুবাদ, ডকুমেন্ট, PDF, ছবি ও কাজের অটোমেশন।","AI & Productivity","কিছু মডিউল প্রস্তুতিমূলক"],
+["নিরাপত্তা ও গোপনীয়তা","🛡️","অ্যাকাউন্ট সুরক্ষা, ডিভাইস নিরাপত্তা, privacy controls ও recovery।","Security","পরীক্ষা প্রয়োজন"],
+["কেনাকাটা ও মার্কেটপ্লেস","🛍️","পণ্য খোঁজা, অর্ডার, বিক্রেতা, ডেলিভারি ও ক্রেতা সহায়তা।","Shopping","পরিকল্পিত"],
+["অর্থ ও হিসাব","💳","ওয়ালেট লেজার, আয়-ব্যয়ের হিসাব, settlement ও পেমেন্ট রেফারেন্স।","Finance","Backend ও অনুমোদন প্রয়োজন"],
+["দৈনন্দিন ইউটিলিটি","🧰","ক্যালকুলেটর, ফাইল টুল, কনভার্টার, নোট, ক্যালেন্ডার ও প্রয়োজনীয় টুল।","Utilities","পরিকল্পিত"],
+["স্বাস্থ্য ও সুস্থতা","🌿","স্বাস্থ্য-তথ্য সংগঠন, অভ্যাস, ফিটনেস ও সুস্থতার সহায়ক টুল।","Health","তথ্যভিত্তিক; চিকিৎসা নয়"],
+["ভ্রমণ ও স্থানীয় সেবা","🧭","ভ্রমণ পরিকল্পনা, বুকিং তথ্য, স্থানীয় সেবা ও লোকেশন টুল।","Travel","পরিকল্পিত"],
+["বিনোদন ও কনটেন্ট","🎬","ভিডিও, সৃজনশীল কনটেন্ট, লাইভ ইভেন্ট ও কমিউনিটি মিডিয়া।","Entertainment","পরিকল্পিত"],
+["ফাইল ও ক্লাউড","☁️","ফাইল সংরক্ষণ, শেয়ারিং, ব্যাকআপ ও ডকুমেন্ট ব্যবস্থাপনা।","Cloud & Files","Storage integration প্রয়োজন"],
+["কাস্টমার সাপোর্ট","🎧","সাহায্য কেন্দ্র, টিকিট, অভিযোগ, FAQ ও সেবা-অনুরোধ।","Support","পরিকল্পিত"],
+["ডেভেলপার ও ডিজিটাল টুল","🧑‍💻","API, ওয়েবসাইট টুল, অটোমেশন ও ডেভেলপার রিসোর্স।","Developer","পরিকল্পিত"]
+];
+const cats=["সব","কাজ ও আয়","ব্যবসা","শিক্ষা","যোগাযোগ","AI","নিরাপত্তা","কেনাকাটা","অর্থ","ইউটিলিটি","স্বাস্থ্য","ভ্রমণ","বিনোদন","ক্লাউড","সাপোর্ট","ডেভেলপার"];
+let active="সব";
+const filters=document.getElementById("filters"), grid=document.getElementById("services"), search=document.getElementById("search");
+cats.forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c;b.setAttribute("aria-pressed",String(c===active));b.addEventListener("click",()=>{active=c;[...filters.children].forEach(x=>x.setAttribute("aria-pressed",String(x.textContent===active)));render()});filters.appendChild(b)});
+function render(){const q=search.value.trim().toLocaleLowerCase();grid.innerHTML="";let shown=0;items.filter(x=>(active==="সব"||x[0].toLocaleLowerCase().includes(active.toLocaleLowerCase())||x[3].toLocaleLowerCase().includes(active.toLocaleLowerCase())||(active==="ব্যবসা"&&x[3]==="Business")||(active==="AI"&&x[3].startsWith("AI"))||(active==="কেনাকাটা"&&x[3]==="Shopping")||(active==="অর্থ"&&x[3]==="Finance")||(active==="ইউটিলিটি"&&x[3]==="Utilities")||(active==="ক্লাউড"&&x[3].startsWith("Cloud"))||(active==="ডেভেলপার"&&x[3]==="Developer")||(active==="সাপোর্ট"&&x[3]==="Support"))&&x.join(" ").toLocaleLowerCase().includes(q)).forEach(x=>{shown++;const a=document.createElement("article");a.className="card";const ico=document.createElement("div");ico.className="ico";ico.textContent=x[1];const h=document.createElement("h2");h.textContent=x[0];const p=document.createElement("p");p.textContent=x[2]+" "+x[4];a.append(ico,h,p);grid.appendChild(a)});document.getElementById("empty").style.display=shown?"none":"block"}
+search.addEventListener("input",render);render();
+</script></body></html>
