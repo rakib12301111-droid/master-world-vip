@@ -3442,3 +3442,13 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - **একমাত্র ব্যবহারকারী-পক্ষের prerequisite:** ADMIN ও MEMBER প্রত্যেকে নিজের Supabase Auth invitation/email নিজে confirm করে নিজের password set করবেন। Password, OTP, recovery link বা token কাউকে/ChatGPT-কে দেবেন না।
 - এরপর protected GitHub Actions secret ব্যবহার করে credential values log না করে তিনটি account-এর real password sign-in এবং positive/negative role-isolation runtime acceptance চালাতে হবে। এই পরীক্ষা এখনো চালানো হয়নি।
 - সব আবশ্যিক runtime test redacted evidence-সহ PASS না হওয়া পর্যন্ত app login release flag বন্ধ থাকবে। এই নথি আপডেট কোনো production migration, role change, wallet mutation বা referral payout অনুমোদন করে না।
+
+
+## ২ ডিসেম্বর ২০২৬ — Invitation mailbox spot-check (১৮:৪৫+)
+
+- Connected Gmail mailbox-এ Supabase sender থেকে `You've been invited` subject-এর invitation thread পাওয়া গেছে।
+- একটি invitation `rakib12301111@gmail.com`-এ এসেছে (ADMIN-এর নথিভুক্ত email-এর সঙ্গে মেলে), তারিখ ২৮ নভেম্বর ২০২৬। এটি invitation delivery প্রমাণ করে; recipient নিজে accept/confirm করেছেন বা password set করেছেন—এটি প্রমাণ করে না।
+- একই thread-এ আরেকটি invitation `rakib12301111+member@gmail.com`-এ এসেছে; কিন্তু বর্তমান role mapping-এ MEMBER-এর নথিভুক্ত email `r01609066610@gmail.com`। এই দুটি ঠিকানা এক নয়। Connected mailbox search-এ নথিভুক্ত MEMBER address-এ Supabase invitation পাওয়া যায়নি। Gmail plus-alias invitation-কে MEMBER account confirmation হিসেবে গণ্য করা যাবে না।
+- নিরাপত্তার জন্য invitation URL/token handover-এ সংরক্ষণ বা প্রকাশ করা হয়নি এবং কোনো confirmation link খোলা হয়নি।
+- পরবর্তী নির্দিষ্ট blocker: Supabase Auth-এ MEMBER-এর সঠিক mapped email যাচাই করে প্রয়োজন হলে শুধু ওই ঠিকানায় invitation পাঠাতে হবে; ADMIN recipient-কে নিজের mailbox থেকে বিদ্যমান invitation accept করতে হবে। এরপর প্রত্যেকে নিজে password set করবে।
+- No password, OTP, recovery token, account role, login-release flag, production data, wallet বা referral state পরিবর্তন করা হয়নি। LOGIN CLOSED থাকবে।
