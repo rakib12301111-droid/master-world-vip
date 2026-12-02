@@ -27,30 +27,46 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Select protected Management API token
+      - name: Read browser-safe publishable key with configured PAT fallback
         shell: bash
         run: |
           set -euo pipefail
-          token="${NEW_SUPABASE_ACCESS_TOKEN:-${SUPABASE_ACCESS_TOKEN:-}}"
-          test -n "$token" || { echo "::error::No Supabase Management API token configured."; exit 1; }
-          echo "::add-mask::$token"
-          echo "SUPABASE_MGMT_TOKEN=$token" >> "$GITHUB_ENV"
-          echo "PASS: protected Management API token selected; value suppressed."
-
-      - name: Read browser-safe publishable key
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error \
-            -H "Authorization: Bearer $SUPABASE_MGMT_TOKEN" \
-            "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true" \
-            -o "$RUNNER_TEMP/api-keys.json"
-          key="$(jq -r '[.[] | select(.type == "publishable") | .api_key][0] // empty' "$RUNNER_TEMP/api-keys.json")"
-          [[ "$key" == sb_publishable_* ]] || { echo "::error::Publishable key not available; frontend config not changed."; exit 1; }
+          selected=""
+          key=""
+          status=""
+          for candidate in NEW SUPABASE; do
+            if [ "$candidate" = "NEW" ]; then token="${NEW_SUPABASE_ACCESS_TOKEN:-}"; else token="${SUPABASE_ACCESS_TOKEN:-}"; fi
+            [ -n "$token" ] || continue
+            echo "::add-mask::$token"
+            status="$(curl --silent --show-error --output "$RUNNER_TEMP/api-keys-$candidate.json" --write-out "%{http_code}" \
+              -H "Authorization: Bearer $token" \
+              "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true")"
+            if [ "$status" = "200" ]; then
+              key="$(jq -r '[.[] | select(.type == "publishable") | .api_key][0] // empty' "$RUNNER_TEMP/api-keys-$candidate.json")"
+              if [[ "$key" == sb_publishable_* ]]; then
+                selected="$token"
+                echo "PASS: $candidate Management API token accepted and publishable key retrieved; values suppressed."
+                break
+              fi
+              echo "::error::$candidate token was accepted, but no browser publishable key was returned."
+              exit 1
+            fi
+            if [ "$status" = "401" ]; then
+              echo "NOTE: $candidate token was rejected (HTTP 401); checking the other configured token."
+              continue
+            fi
+            if [ "$status" = "403" ]; then
+              echo "::error::$candidate token is recognized but lacks access for API Keys read and API Key Secrets read, or project scope."
+              jq -r '.missing_permissions // empty | if type == "array" then .[] else . end' "$RUNNER_TEMP/api-keys-$candidate.json" 2>/dev/null || true
+              exit 1
+            fi
+            echo "::error::$candidate token request failed with HTTP $status; response body suppressed."
+            exit 1
+          done
+          [ -n "$selected" ] || { echo "::error::Neither configured Supabase PAT was accepted (HTTP 401 or missing secret). Check token validity, expiry, and project access."; exit 1; }
           echo "::add-mask::$key"
+          echo "SUPABASE_MGMT_TOKEN=$selected" >> "$GITHUB_ENV"
           echo "MWVIP_PUBLIC_KEY=$key" >> "$GITHUB_ENV"
-          echo "PASS: publishable key retrieved; value suppressed."
-
       - name: Set exact new app Auth URLs and disable public signup
         shell: bash
         run: |
