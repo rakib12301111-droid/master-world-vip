@@ -3793,3 +3793,30 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - DB Safety Pipeline #126 failure-এর পর #127 success; এই workflow-এর পরবর্তী সফলতা Production migration apply হয়েছে এমন প্রমাণ নয়।
 - নিরাপত্তা সিদ্ধান্ত অপরিবর্তিত: Login Release disabled; OWNER/ADMIN actual login ও server-side authorization/denial tests PASS না হওয়া পর্যন্ত enable নয়। Production migration, wallet/payment/top-up নয়। Role Gate অকারণে redeploy নয়। কোনো নতুন token বা অর্থপ্রদান চাওয়া হয়নি।
 - পরবর্তী পদক্ষেপ: নতুন PAT-only workflow-এর প্রকৃত manual run হলে তার run ID/log পরীক্ষা; নতুন run দৃশ্যমান না হওয়া পর্যন্ত নতুন code retry/dispatch নয়। Referral function এবং provisioning redirect secret-এর কাজ আলাদা ট্র্যাকে থাকবে।
+
+## ৩ ডিসেম্বর ২০২৬ — Live Hosting ও stale workflow cleanup যাচাই
+
+### Vercel production hosting
+- Vercel project `master-world-vip-new`, project ID `prj_BgT1BRMcw5XEbgd0Cy5LrB1Fn3Uv`; production deployment ID `dpl_3YF4PTNmWuKNxKXzBT1EMeMdZsLA` state `READY`, target `production`।
+- Canonical domain `https://master-world-vip-new.vercel.app` project-এ attached এবং `verified=true`; public fetch-এ homepage ও OWNER/ADMIN/MEMBER/Explore Services routes reachable।
+- Production deployment-এর Git metadata commit `c1850d13f17da1da15447ad40b5e73a6ad063be6`; deploy branch `clean-rebuild-master-world-vip`। Current branch-এর পরবর্তী 22 commits-এর file diff-এ app runtime source পরিবর্তন নেই; শুধু workflow configuration ও handover documentation। তাই অকারণে একই app build redeploy করা হয়নি।
+- গত 24 ঘণ্টার Vercel runtime error query-তে কোনো runtime error পাওয়া যায়নি। এটি login/backend acceptance test-এর বিকল্প নয়।
+- Vercel project-এর deployment metadata GitHub repo উল্লেখ করলেও `open_deployments` connector project-টিকে repository-linked হিসেবে resolve করতে পারেনি। তাই automatic GitHub-to-Vercel deploy connection আলাদাভাবে verified নয়; canonical public domain live/verified আছে।
+
+### Live app বাস্তব অবস্থা
+- Homepage, OWNER, ADMIN, MEMBER, Explore Services page public fetch-এ সফলভাবে খোলা গেছে।
+- OWNER/ADMIN/MEMBER pages স্পষ্টভাবে দেখায়: Supabase Auth release হয়নি এবং login disabled। এটিই নিরাপদ বর্তমান অবস্থা।
+- Production deployment commit `c1850d13...`-এ `app/shared/config.js`-এর `anonKey` ফাঁকা এবং `authReleaseEnabled:false`; current branch config-ও একই। তাই browser Supabase client এখনও সম্পূর্ণ configured নয়।
+- Homepage নিজেই এটিকে UI preview বলে এবং real order/task/payment/earning চালু আছে—এমন দাবি করে না। Backend integration ও end-to-end acceptance tests বাকি। Domain live হওয়া মানে সম্পূর্ণ platform operations live হওয়া নয়।
+
+### Duplicate Auth workflow cleanup
+- পুরোনো `.github/workflows/configure-new-app-auth.yml`-এ legacy `SUPABASE_ACCESS_TOKEN` fallback এবং push trigger ছিল; এটি নতুন PAT-only manual workflow-এর পাশাপাশি বিভ্রান্তি/duplicate run তৈরি করতে পারত।
+- পুরোনো duplicate workflow delete করা হয়েছে commit `30c8a8d6c920159ae5b74cb977abce133354534f`। Canonical `.github/workflows/deploy-role-gate.yml` PAT-only manual workflow অক্ষত রাখা হয়েছে।
+- এই deletion commit নিজে Auth setup বা Role Gate deploy করে না। কোনো workflow dispatch/retry করা হয়নি; GitHub connector-এ dispatch action উপলব্ধ ছিল না।
+- পরবর্তী verified কাজ: canonical manual Auth workflow-এর একবারের post-fix run প্রয়োজন। তা না হওয়া পর্যন্ত PAT PASS, Supabase browser key, Auth URL/origin setup সফল বলা যাবে না।
+
+### Release boundary
+- Public website/domain reachable ও Vercel production deployment READY; app UI preview অবস্থায়।
+- Login Release disabled; OWNER/ADMIN/MEMBER actual password login এবং server-side role authorization/denial tests PASS না হওয়া পর্যন্ত enable নয়।
+- Referral Processor missing function এবং Provisioning missing `NEW_APP_AUTH_REDIRECT_URL` আলাদা unresolved blockers।
+- কোনো production migration, wallet/payment/top-up, Role Gate redeploy বা পুরোনো backup rerun করা হয়নি।
