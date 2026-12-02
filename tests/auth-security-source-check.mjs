@@ -45,7 +45,7 @@ assert.match(gate, /\["OWNER", "ADMIN", "MEMBER"\]/);
 assert.match(gate, /Deno\.env\.get\("APP_AUTH_ALLOWED_ORIGIN"\)/);
 assert.match(gate, /!allowedOrigin \|\| origin !== allowedOrigin/);
 assert.doesNotMatch(gate, /rakib12301111-droid\.github\.io/);
-assert.match(gate, /origin && origin !== allowedOrigin/);
+assert.match(gate, /origin && \(!allowedOrigin \|\| origin !== allowedOrigin\)/);
 assert.match(gate, /"Cache-Control": "no-store"/);
 assert.doesNotMatch(gate, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i);
 assert.ok(gate.indexOf("auth.getUser(token)") < gate.indexOf('.from("user_roles")'), "role lookup must happen after JWT validation");
