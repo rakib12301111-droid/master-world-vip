@@ -87,7 +87,7 @@ begin
   end if;
 
   insert into public.member_referral_codes(user_id, code)
-  values (v_user, 'MW' || upper(encode(gen_random_bytes(5), 'hex')))
+  values (v_user, 'MW' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)))
   on conflict (user_id) do nothing;
 
   select c.code into v_code
