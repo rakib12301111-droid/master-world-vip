@@ -3452,3 +3452,12 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - নিরাপত্তার জন্য invitation URL/token handover-এ সংরক্ষণ বা প্রকাশ করা হয়নি এবং কোনো confirmation link খোলা হয়নি।
 - পরবর্তী নির্দিষ্ট blocker: Supabase Auth-এ MEMBER-এর সঠিক mapped email যাচাই করে প্রয়োজন হলে শুধু ওই ঠিকানায় invitation পাঠাতে হবে; ADMIN recipient-কে নিজের mailbox থেকে বিদ্যমান invitation accept করতে হবে। এরপর প্রত্যেকে নিজে password set করবে।
 - No password, OTP, recovery token, account role, login-release flag, production data, wallet বা referral state পরিবর্তন করা হয়নি। LOGIN CLOSED থাকবে।
+
+
+## ২ ডিসেম্বর ২০২৬ — MEMBER invitation automation fix
+
+- Existing .github/workflows/provision-new-supabase-role-accounts.yml was inspected. It validates the exact owner-confirmed role email assignments and checks only the exact MEMBER email in Auth before inviting; if an Auth account already exists, invitation is skipped to avoid duplicates.
+- A shell heredoc terminator typo (NODEE) prevented the Node invitation step from executing. Fixed to NODE in commit 27dfb63cd8e032e537c8291ef2c12c7d2c3a70ea.
+- Push to clean-rebuild-master-world-vip triggers the provisioning workflow. It will target only r01609066610@gmail.com if and only if exact-email lookup finds no existing Auth account. It does not use rakib12301111+member@gmail.com.
+- This workflow can send an invitation; it cannot accept/confirm the email or set the invitee's password. ADMIN's existing invitation remains for the ADMIN account holder to accept. No passwords or invitation links are logged.
+- Awaiting Actions run evidence. Do not mark invitation sent, email confirmed, password login, cross-role runtime tests, or login release PASS until logs and live Auth audit prove them. Login remains CLOSED.
