@@ -240,7 +240,8 @@ begin
     return jsonb_build_object('qualified',0,'credited_referrals',0,'paused',true);
   end if;
 
-  select count(*), min(user_id) into v_owner_count, v_owner
+  select count(*), (array_agg(user_id order by user_id))[1]
+    into v_owner_count, v_owner
   from public.user_roles where role = 'OWNER';
   if v_owner_count <> 1 then
     return jsonb_build_object(
@@ -257,6 +258,7 @@ begin
     from public.referrals r
     join auth.users u on u.id = r.referred_user_id
     join public.profiles p on p.user_id = u.id
+    join public.user_roles referred_role on referred_role.user_id = u.id and referred_role.role = 'MEMBER'
     where r.status in ('registered','qualified')
       and u.created_at <= now() - interval '24 hours'
       and u.confirmed_at is not null
