@@ -3780,3 +3780,16 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 2. GitHub Actions-এর Deploy MASTER WORLD VIP Role Gate page-এ latest manual run-এর URL/ID নিয়ে log যাচাই করতে হবে। যদি run নতুন source step title ব্যবহার না করে, তাহলে branch/workflow version mismatch; যদি new step-এ 401 হয়, Secret value না দেখে Supabase token validity/expiry এবং সঠিক token update নিশ্চিত করতে হবে; যদি 403 হয়, project scope ও permissions সংশোধন করতে হবে।
 3. Referral processor ও provisioning blockers আলাদা কাজ হিসেবে রেকর্ড থাকবে; Auth workflow run-এর সঙ্গে মেশানো যাবে না।
 4. Login Release false থাকবে; OWNER/ADMIN বাস্তব login এবং server-side Owner-only denial tests PASS না হওয়া পর্যন্ত release নয়। Production migration, wallet/payment বা top-up করা হয়নি।
+
+## ৩ ডিসেম্বর ২০২৬ — পুনরায় GitHub Actions Run তালিকা যাচাই (সর্বশেষ API snapshot)
+
+- Branch `clean-rebuild-master-world-vip`-এর বর্তমান head: `43fe18bd5fd3e657dce4dc28a51bed498d8c25ef` (এই handover audit commit)।
+- GitHub Actions API-তে branch-filtered run list (per_page=100; total_count=299) পুনরায় পরীক্ষা করা হয়েছে। সর্বশেষ দৃশ্যমান run-গুলোর মধ্যে নতুন PAT-only workflow source commit `7715a58...` / cleanup `ae7cec...`-এর পর কোনো নতুন manual `workflow_dispatch` run নেই। তাই নতুন token দিয়ে API access সফল হয়েছে কি না এখনো প্রমাণিত নয়।
+- সর্বশেষ Auth workflow run #10, ID `46934918483`, event `push`, commit `4544d242ad38750840d2e9660cd81b90e8d6b140`, failure, attempt 1। এটি পুরোনো “configured PAT fallback” step-সহ workflow revision; নতুন PAT-only step-সহ run নয়।
+- Auth runs #7 (ID `46932747473`), #8 (ID `46933227271`), #10 আলাদা run ID এবং প্রত্যেকটি attempt 1; এগুলো একই run-এর পুনরায় attempt নয়। তবে একই Auth configuration stage-এ বারবার push-triggered run হওয়ায় কাজের পুনরাবৃত্তি হয়েছে। Run #9 ID `46933627128` API snapshot-এ এখনও queued; এই audit-এ cancel করা হয়নি এবং পুনরায় trigger করা হবে না।
+- Role Gate deploy Run #6 ID `46930617017` success; পূর্বে Run #5-ও success হিসেবে নথিভুক্ত। Role Gate পুনরায় deploy করার প্রয়োজন নেই, যতক্ষণ না function source/config বদলায়।
+- Auth Security Source Checks #149 failure-এর পর #150 ID `46930806089` success — পরবর্তী সফল run দ্বারা superseded।
+- Provisioning #14 ID `46930584761` failure: `NEW_APP_AUTH_REDIRECT_URL` অনুপস্থিত। Referral Processor #21–#23 failure: `public.process_eligible_referrals()` function অনুপস্থিত। এই দুটি blocker আলাদা; Auth PAT issue নয়।
+- DB Safety Pipeline #126 failure-এর পর #127 success; এই workflow-এর পরবর্তী সফলতা Production migration apply হয়েছে এমন প্রমাণ নয়।
+- নিরাপত্তা সিদ্ধান্ত অপরিবর্তিত: Login Release disabled; OWNER/ADMIN actual login ও server-side authorization/denial tests PASS না হওয়া পর্যন্ত enable নয়। Production migration, wallet/payment/top-up নয়। Role Gate অকারণে redeploy নয়। কোনো নতুন token বা অর্থপ্রদান চাওয়া হয়নি।
+- পরবর্তী পদক্ষেপ: নতুন PAT-only workflow-এর প্রকৃত manual run হলে তার run ID/log পরীক্ষা; নতুন run দৃশ্যমান না হওয়া পর্যন্ত নতুন code retry/dispatch নয়। Referral function এবং provisioning redirect secret-এর কাজ আলাদা ট্র্যাকে থাকবে।
