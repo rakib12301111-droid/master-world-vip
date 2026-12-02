@@ -3615,3 +3615,52 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - পুরোনো `main` branch ও GitHub Pages-এ কোনো পরিবর্তন করা হয়নি। Vercel project আলাদা; source deploy সরাসরি clean branch-এর নির্দিষ্ট commit থেকে করা হয়েছে।
 - গুরুত্বপূর্ণ: এটি hosting deployment READY প্রমাণ করে; বাস্তব OWNER/ADMIN/MEMBER password login বা role isolation এখনো PASS প্রমাণ করে না। Login release বন্ধই থাকবে।
 - পরবর্তী কাজ: নতুন stable origin `https://master-world-vip-new.vercel.app` এবং সঠিক auth callback route যাচাই করে GitHub secret `NEW_APP_AUTH_REDIRECT_URL` সেট করা; Supabase Function secret `APP_AUTH_ALLOWED_ORIGIN`-এ শুধু origin `https://master-world-vip-new.vercel.app` সেট করা; তারপর auth provisioning/invitation এবং বাস্তব positive/negative role login tests করা। Callback route অনুমান করে সেট করা যাবে না।
+
+
+## ২০২৬-১২-০২ — নতুন অ্যাপের OWNER/ADMIN/MEMBER Login বাস্তব পরীক্ষার বর্তমান অবস্থা
+
+### নতুন অ্যাপের নির্দিষ্ট লক্ষ্য
+- Frontend origin: https://master-world-vip-new.vercel.app
+- নতুন Supabase project ref: `arjgfuerunsxkonfkord`
+- Source branch: `clean-rebuild-master-world-vip`
+- Login routes: `/app/owner/index.html`, `/app/admin/index.html`, `/app/member/index.html`
+- Password recovery route: `/app/auth/password-recovery.html`; password update route: `/app/auth/password-update.html`
+
+### সর্বশেষ বাস্তব database/Auth readiness evidence
+- Read-only Auth Readiness Audit Run #6: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46885423078 — job SUCCESS, কিন্তু ফল:
+  - OWNER: EMAIL_CONFIRMED, PASSWORD_CREDENTIAL_EXISTS, SIGNIN_RECORDED, ROLE_OK
+  - ADMIN: EMAIL_NOT_CONFIRMED, PASSWORD_NOT_SET, NO_SUCCESSFUL_SIGNIN_RECORDED, ROLE_OK
+  - MEMBER: EMAIL_NOT_CONFIRMED, PASSWORD_NOT_SET, NO_SUCCESSFUL_SIGNIN_RECORDED, ROLE_OK
+- Provision/role mapping Run #7: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46885423083 — OWNER|OK, ADMIN|OK, MEMBER|OK, PERMISSION_CHECK|PASS. এই PASS কেবল role mapping এবং database privilege boundary; এটি password login বা API authorization test নয়।
+- Role Gate deployment Run #6: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46883745098 — deployment listing verification SUCCESS; live user login/role authorization test নয়।
+- তাই ADMIN ও MEMBER এখনও নিজের invitation/email confirmation সম্পন্ন করে password সেট করেনি; তাদের login পরীক্ষা এখনো চালানো সম্ভব নয়। কোনো ব্যক্তির password/OTP চাওয়া বা সংরক্ষণ করা যাবে না।
+
+### Source/config blockers confirmed
+- `app/shared/config.js`-এ Supabase URL ঠিক আছে, কিন্তু browser-safe anon/publishable key এখনও empty এবং `authReleaseEnabled: false`; এই অবস্থায় frontend login submit disabled থাকবে।
+- Supabase connector-এর project read/key/function/table/migration calls সবই target project-এর জন্য `MCP error -32600: You do not have permission to perform this action` দিয়েছে। কোনো Supabase live setting এই connector দিয়ে পরিবর্তন হয়নি।
+- Role Gate source `APP_AUTH_ALLOWED_ORIGIN` env secret না থাকলে origin validation বন্ধ রাখে; secret configured হয়েছে—এমন live evidence এখনও নেই।
+- GitHub workflow run #14-এ আগের redirect secret missing ছিল; পরবর্তী provisioning run #7-এর validation step সফল হয়েছে, তবে secret value log-এ প্রকাশ করা হয়নি। Exact configured value এই log থেকে যাচাই করা যায়নি।
+
+### নতুন Auth setup automation source (এখনও চালানো হয়নি)
+- Commit `c0ac22e98bf22d5ec85f18872155cc86dca07d0c`: `.github/workflows/configure-new-app-auth.yml` যোগ হয়েছে; এটি Management API token দিয়ে publishable key, Auth URL config, allowed origin, এবং frontend config সেট করার জন্য লেখা। এই নতুন workflow commit-এর জন্য কোনো run evidence পাওয়া যায়নি; তাই এটি execute হয়েছে বলা যাবে না।
+- Commit `e336b62a7bf353d070ddb748b58810f060471ddc`: বিদ্যমান `.github/workflows/deploy-role-gate.yml`-এ আলাদা `configure-new-app-auth` job যোগ হয়েছে। এই commit-এর workflow run এখনো পাওয়া যায়নি; তাই Auth URL/secret/key update সফল হয়েছে বলা যাবে না।
+- এই দুই source commit-এ `authReleaseEnabled` false-ই রাখার নির্দেশ আছে। Frontend config-এ কেবল browser-safe `sb_publishable_` key ঢুকবে; কোনো secret/service-role/database credential browser-এ যাবে না।
+- Supabase Management API endpoint ও current auth redirect guidance অনুযায়ী site URL হবে নতুন Vercel origin, redirect allow-list-এ exact OWNER/ADMIN/MEMBER login ও password-update routes; public self-signup বন্ধ রাখার জন্য `disable_signup=true`। Reference: Supabase Auth redirect docs https://supabase.com/docs/guides/auth/redirect-urls এবং Management API auth config https://supabase.com/docs/reference/api/v1-update-auth-service-config।
+
+### Login acceptance status / release gate
+- OWNER positive password login: database-এ prior sign-in recorded, কিন্তু নতুন Vercel app + বর্তমান Role Gate end-to-end acceptance এখনও NOT RUN।
+- ADMIN positive login: BLOCKED — email unconfirmed/password not set।
+- MEMBER positive login: BLOCKED — email unconfirmed/password not set।
+- ADMIN/MEMBER cross-role denial, MEMBER-to-MEMBER isolation, forged-role/self-escalation, protected RPC/API/RLS, recovery-token expiry/reuse, sign-out/session revocation: NOT RUN।
+- Login release flag MUST remain false. Do not enable login merely because GitHub workflow or deployment shows SUCCESS.
+- No Production migration, role reassignment, wallet mutation, or referral payout performed.
+
+### পরবর্তী একমাত্র কার্যকর ধাপ
+1. GitHub Actions-এ বিদ্যমান `Deploy MASTER WORLD VIP Role Gate` workflow-টি `clean-rebuild-master-world-vip` branch নির্বাচন করে manual `Run workflow` করতে হবে, যাতে `configure-new-app-auth` job Management API permission আছে কি না যাচাই করে এবং কাজগুলো বাস্তবে সম্পন্ন করে। Run evidence ছাড়া এই job সফল বলে ধরা যাবে না।
+2. সফল হলে resulting `app/shared/config.js` commit থেকে নতুন Vercel Project-এ redeploy করে public key/origin setup live যাচাই করতে হবে।
+3. ADMIN ও MEMBER নিজ নিজ নতুন Supabase invitation/confirmation email খুলে নিজেরাই email confirm ও password set করবে। Password কখনো chat-এ পাঠাবে না।
+4. তারপর OWNER/ADMIN/MEMBER positive sign-in এবং cross-role negative tests protected runner-এ চালাতে হবে। সব required test PASS হলেই আলাদা explicit release decision নিয়ে Login enable করা যাবে।
+
+### এই আপডেটের সীমা
+- নতুন project/branch-এ Auth automation source ও handover update হয়েছে।
+- কোনো Supabase Auth URL config, Edge Function secret, public key, user password, or Production migration live পরিবর্তন সফল হয়েছে—এমন প্রমাণ এখনো নেই।
