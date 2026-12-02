@@ -34,10 +34,17 @@ migration_block = (
     if migration_block_start >= 0 and migration_block_end > migration_block_start
     else ""
 )
-workflow_migrations = sorted(
-    re.findall(r"\b[0-9]{12,14}_[A-Za-z0-9_-]+\.sql\b", migration_block)
+workflow_migrations = re.findall(
+    r"\b[0-9]{12,14}_[A-Za-z0-9_-]+\.sql\b", migration_block
 )
 repository_migrations = sorted(p.name for p in migration_files)
+workflow_migration_set = set(workflow_migrations)
+repository_migration_set = set(repository_migrations)
+migration_inventory_complete = (
+    workflow_migration_set == repository_migration_set
+    and len(workflow_migrations) == len(workflow_migration_set)
+    and len(repository_migrations) == len(repository_migration_set)
+)
 required_migrations = [
     "20261121120000_facebook_setup_orders.sql",
     "20261121130000_facebook_setup_feedback.sql",
@@ -49,18 +56,23 @@ required_migrations = [
     "20261121190000_member_live_location.sql",
     "20261122100000_messaging_realtime.sql",
     "20261123100000_work_earn_job_board.sql",
+    "20261125100000_admin_auto_work_control_plane.sql",
+    "20261125130000_admin_auto_work_claim_concurrency_fix.sql",
+    "20261125160000_work_earn_wallet_owner_profit.sql",
     "20261126100000_earning_project_registry.sql",
     "20261126110000_project_automation_engine.sql",
     "20261126120000_free_paid_plan_customer_order_gates.sql",
     "20261126130000_member_loss_prevention_hardening.sql",
     "20261126140000_append_only_double_entry_finance_ledger.sql",
     "20261126150000_guarded_member_payout_refund_workflows.sql",
+    "20261127100000_worker_execution_kill_switch_and_handler_allowlist.sql",
+    "20261127120000_project_usage_digest_read_only_handler.sql",
+    "20261127130000_work_order_validate_read_only_handler.sql",
+    "20261128100000_local_work_execution_mvp.sql",
 ]
 checks = {
     "Supabase migration versions are unique": migration_version_unique,
-    "production workflow covers every SQL migration exactly once": (
-        workflow_migrations == repository_migrations
-    ),
+    "production workflow covers every SQL migration exactly once": migration_inventory_complete,
     "all latest database migrations are present": all(
         Path("supabase/migrations", name).exists() for name in required_migrations
     ),
@@ -199,6 +211,12 @@ checks = {
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + " — " + name)
+if not migration_inventory_complete:
+    missing = sorted(repository_migration_set - workflow_migration_set)
+    unexpected = sorted(workflow_migration_set - repository_migration_set)
+    duplicates = sorted({name for name in workflow_migrations if workflow_migrations.count(name) > 1})
+    print(f"Migration inventory diagnostics — missing: {missing}; unexpected: {unexpected}; duplicates: {duplicates}")
+
 failed = [name for name, passed in checks.items() if not passed]
 if failed:
     print(f"\n{len(failed)} readiness check(s) failed.", file=sys.stderr)
