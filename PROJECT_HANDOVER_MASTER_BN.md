@@ -2613,3 +2613,16 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Next: resolve token/CLI compatibility without exposing credentials; then rerun deploy, require successful deploy step and read-only function listing of `role-gate`; only afterward perform actual OWNER/ADMIN/MEMBER password sign-in and cross-role permission tests.
 - Login release remains disabled. Production migrations, referral processing, and wallet changes remain on HOLD / NOT APPLIED.
 - Reference run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46879124922
+
+
+## 2026-12-02 — Role Gate CLI token-format compatibility update
+
+- Updated `.github/workflows/deploy-role-gate.yml` on branch `clean-rebuild-master-world-vip`.
+- Previous workflow used Supabase CLI 3.x and installed CLI `3.5.0`; deployment rejected the dashboard-issued token with `Invalid access token format. Must be like sbp_0102...1920.`
+- Supabase CLI issue #6348 documents this exact rejection for newer `sbp_v0_` PATs; fix PR #6360 added acceptance for the new prefix. The post-fix development build is reflected in CLI v4.0.0-next.51. Sources: https://github.com/supabase/cli/issues/6348 and https://coveralls.io/github/supabase/cli?branch=gh-readonly-queue%2Fdevelop%2Fpr-6360-27d265c395b2b163a2f0143e798f540a8cb1eb14
+- Workflow now pins `supabase/setup-cli@v3` to CLI `4.0.0-next.51` and prints `supabase --version` before deployment. This is a prerelease CLI pin selected for the sbp_v0 validator fix; reassess stable CLI when the fix is included in a stable release.
+- Workflow change commit on `clean-rebuild-master-world-vip`: `574c9db349655094e2c144c0050255c83155b7b9`.
+- Branch head was verified at that commit. No new Role Gate run was visible immediately after the commit; the deployment is NOT yet verified. Manually dispatch workflow `.github/workflows/deploy-role-gate.yml` on branch `clean-rebuild-master-world-vip` if push did not trigger it.
+- On the next run, require: CLI version step succeeds; deployment command succeeds; read-only Management API function listing contains `role-gate`. Never print the token.
+- If CLI installation or deployment still fails, stop and inspect the new log; do not rotate or expose the token without evidence.
+- Login release remains disabled. Production migrations, referral processing, and wallet changes remain HOLD / NOT APPLIED.
