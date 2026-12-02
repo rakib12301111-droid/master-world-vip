@@ -2550,3 +2550,41 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Role Gate Edge Function deployment: HOLD — `NEW_SUPABASE_ACCESS_TOKEN` missing.
 - Interactive OWNER/ADMIN/MEMBER password login: HOLD — not yet tested.
 - Legacy Supabase project remains separate; no cross-project migration or referral write is permitted.
+
+
+## 2026-12-02 — Latest failed-run triage and no-repeat plan
+
+### Scope and method
+- Reviewed the latest 100 Actions runs returned by GitHub (latest run timestamps through 2026-12-02 12:17 UTC), plus the current Role Gate workflow YAML and failed job step results.
+- Historical failed/cancelled attempts are retained in GitHub Actions history; they are not automatically current blockers and cannot be deleted by a code fix.
+- Do not rerun a test merely to make the Actions page look green. Re-run only after the input, credential, target, or source defect is corrected.
+
+### Failures superseded by later successful evidence
+- DB Safety Pipeline Run `46876119555` failed at remote/local migration preview. Matching clean-rebuild migration source was then selected by fix commit `990dd6e88243f3e1be01e5e884e971ba30f34667`; corrected Run `46876785611` is SUCCESS for encrypted backup, isolated restore, history inspection, and matching-source dry-run. No Production migration was applied.
+- Early Work & Earn / migration draft runs on `fix/required-work-earn-migrations-20261202` failed while the migration set was incomplete or being corrected. PR #54 was subsequently merged to main; main static safety Run `46876119566` and disposable PostgreSQL validation Run `46876119620` are SUCCESS. These successful checks are the current evidence; do not repeat them without a source change.
+- Feature-branch readiness Run `46871147074` failed because required Work & Earn / 4,000-project migrations were absent from that branch. PR #54 restored the migration chain to main; use the later main-branch successful evidence above.
+- First referral disposable attempt Run `46878700405` failed during implementation iteration. Corrected branch Run `46878934882` and merged clean-branch Run `46879124556` are SUCCESS. Do not repeat the disposable test absent source changes.
+- Android APK failure Run `46729840999` is historical; later APK build Run `46871095324` succeeded and uploaded an installable debug APK. This proves build/artifact only, not physical Realme device acceptance.
+- Cancelled Pages runs are superseded by later successful Pages runs; they are not application failures.
+
+### Failures that remain meaningful / separate
+- Role Gate deploy Run `46879124922` is the current actionable blocker. Its only job failed at step 3, “Verify deployment target and secret availability”; steps to install Supabase CLI, deploy the Edge Function, and verify its listing were SKIPPED. The current workflow maps `secrets.NEW_SUPABASE_ACCESS_TOKEN` to `SUPABASE_ACCESS_TOKEN` and correctly exits before deployment when empty. No deployment was attempted.
+- GitHub Actions secret values and secret-presence metadata are not exposed by the available GitHub read connector. Therefore this audit cannot independently confirm whether the repository secret exists, whether it is an Environment/Organization secret, or whether it is scoped to this workflow. Do not claim it is configured. Workflow has no `environment:` declaration; an Environment-only secret will not be injected unless the workflow is deliberately changed to use that environment.
+- Referral live preflight Run `46876443623` failed because `public.process_eligible_referrals()` was absent on the legacy target `lztbbrzeuyjkuiyzrsxp`. New clean-rebuild referral source and disposable tests pass on isolated PostgreSQL, but the two new-project migrations remain pending and no live referral wallet credit or production processor run is authorized. Never mix the legacy and clean-rebuild targets.
+- Old legacy DB Safety Run `46876119555` is superseded by the corrected new-project DB Safety Run `46876785611`; keep the project-specific distinction in all future reports.
+
+### Exact next actions
+1. Owner adds or confirms a fresh token for clean-rebuild project `arjgfuerunsxkonfkord` as a GitHub **repository Actions secret** named exactly `NEW_SUPABASE_ACCESS_TOKEN`. Do not paste the token into ChatGPT or logs. If already present, check it is not Environment-only or Organization-only without repository access.
+2. After the Owner confirms the secret was saved, dispatch `.github/workflows/deploy-role-gate.yml` on branch `clean-rebuild-master-world-vip`. Require logs showing token availability without printing the token, successful function deploy, and read-only API listing containing `role-gate`.
+3. Only after deployment evidence, perform actual OWNER / ADMIN / MEMBER password sign-in and positive + cross-role negative permission tests. Keep login disabled until all pass.
+4. Do not apply the two pending migrations, change referral/wallet balances, run reward processing, or enable login without the existing safety gates and explicit approvals.
+5. Do not rerun the successful role-mapping, disposable referral, disposable migration, migration preview, or DB Safety checks unless their inputs/source/credentials have changed.
+
+### Current honest status
+- Main-branch migration static and disposable checks: PASS.
+- New-project encrypted DB backup + isolated restore + matching-source dry-run: PASS (no Production apply).
+- OWNER / ADMIN / MEMBER database role mapping and DB permission boundary: PASS; interactive password login not proven.
+- Referral implementation + isolated disposable runtime: PASS; live Production migration/credits/processor: HOLD.
+- Role Gate deployment: BLOCKED before deploy by unavailable/empty `NEW_SUPABASE_ACCESS_TOKEN` in the workflow environment.
+- Interactive login release: HOLD / disabled.
+- Production migrations and wallet changes: NOT APPLIED / NOT AUTHORIZED.
