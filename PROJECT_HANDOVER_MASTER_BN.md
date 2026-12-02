@@ -3580,3 +3580,17 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - Auth Security Source Checks Run #150: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46930806089 — source checks SUCCESS; এটি বাস্তব password login বা deployed app verification নয়।
 - পরবর্তী বাধ্যতামূলক কাজ: নতুন app-এর hosting/HTTPS URL তৈরি ও যাচাই; তারপর GitHub secret `NEW_APP_AUTH_REDIRECT_URL`-এ সঠিক app route এবং Supabase Function secret `APP_AUTH_ALLOWED_ORIGIN`-এ একই site origin সেট করা; এরপর invitation/role-gate পরীক্ষা; তারপর OWNER, ADMIN, MEMBER-এর positive password login ও cross-role negative permission পরীক্ষা।
 - এই URL না পাওয়া পর্যন্ত secret অনুমান করে বসানো, invitation পাঠানো, login release flag চালু করা, `main` merge বা public deployment করা যাবে না। Production migration-ও apply করা হয়নি।
+
+
+## ২০২৬-১২-০২ — নতুন অ্যাপের HTTPS ঠিকানা খোঁজার Hosting Audit
+
+এই ধাপে সংযুক্ত Vercel account এবং GitHub branch read-only ভাবে পরীক্ষা করা হয়েছে:
+
+- Vercel team পাওয়া গেছে: Hobby plan; এই GitHub repository `rakib12301111-droid/master-world-vip`-এর সঙ্গে কোনো Vercel Git project linked নেই।
+- Vercel project-name search-এ শুধু `master-world-vip-backend` project পাওয়া গেছে; repository filter-এ frontend app project পাওয়া যায়নি।
+- `master-world-vip-backend`-এর সাম্প্রতিক deployment তালিকা শূন্য; তাই এই project থেকে কোনো deployed frontend URL প্রমাণিত হয়নি।
+- Vercel preview lookup-এ `clean-rebuild-master-world-vip` branch-এর জন্য ফল: repository/commit কোনো Vercel project-এর সঙ্গে linked নয়; preview URL নেই।
+- সিদ্ধান্ত: এই audit-এর মাধ্যমে নতুন MASTER WORLD VIP frontend-এর কোনো live HTTPS URL পাওয়া যায়নি। `master-world-vip-backend` নামের project-কে frontend URL ধরে নেওয়া যাবে না।
+- নিরাপত্তা/রিলিজ সীমা: Vercel Git project creation/deployment করা হয়নি, কারণ tool-এর Git-project flow production branch থেকে deployment করতে পারে এবং বর্তমান production branch-এ legacy app থাকতে পারে। `main`, Pages এবং production deployment অপরিবর্তিত।
+- পরবর্তী নিরাপদ পথ: নতুন app source-কে আলাদা Vercel project-এ নির্দিষ্ট clean branch `clean-rebuild-master-world-vip` থেকে deploy করার explicit branch-targeted setup প্রয়োজন। Project/preview URL হাতে এলে সেটি যাচাই করে GitHub `NEW_APP_AUTH_REDIRECT_URL` ও Supabase Function `APP_AUTH_ALLOWED_ORIGIN` configure করতে হবে। এরপর invitation এবং OWNER/ADMIN/MEMBER বাস্তব login/role tests চালানো যাবে।
+- এখনো `NEW_APP_AUTH_REDIRECT_URL` এবং `APP_AUTH_ALLOWED_ORIGIN` অনুমান করে সেট করা হয়নি; invitation পাঠানো হয়নি; login release বন্ধ; production migration apply হয়নি।
