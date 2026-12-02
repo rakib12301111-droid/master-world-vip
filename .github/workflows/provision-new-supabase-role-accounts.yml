@@ -200,9 +200,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 \\
-            -v owner_email="$OWNER_GMAIL" \\
-            -v admin_email="$ADMIN_GMAIL" \\
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 \
+            -v owner_email="$OWNER_GMAIL" \
+            -v admin_email="$ADMIN_GMAIL" \
             -v member_email="$MEMBER_GMAIL" <<'SQL'
           begin transaction read only;
           with expected(role_name,email) as (
