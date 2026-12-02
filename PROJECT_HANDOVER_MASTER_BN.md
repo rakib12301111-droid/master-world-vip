@@ -3405,3 +3405,30 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 - Workflow URL: https://github.com/rakib12301111-droid/master-world-vip/blob/clean-rebuild-master-world-vip/.github/workflows/role-gate-deployment-audit.yml
 - Workflow source commit তৈরি হয়েছে; live run result এখনো যাচাই হয়নি।
 - ADMIN ও MEMBER email confirmation/password setup এখনো বাকি; এই workflow সেগুলো পরিবর্তন করে না। Login release disabled/PENDING থাকবে যতক্ষণ না confirmation, Role Gate deployment, এবং positive/negative live authorization tests পাস করে।
+
+
+# ২ ডিসেম্বর ২০২৬ — OWNER / ADMIN / MEMBER Runtime Login Gate Update
+
+## বর্তমান সিদ্ধান্ত: LOGIN CLOSED — Runtime acceptance এখনো PASS নয়
+
+### যাচাইকৃত প্রমাণ
+- Role Gate Edge Function deploy এবং read-only deployment listing সফল: GitHub Actions Run [46883745098](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46883745098), commit `f82d801bfd3bad251e875e974fd732b24252499e`। Deploy success একা password login বা role isolation প্রমাণ করে না।
+- New Supabase project-এ read-only Auth/role mapping check: OWNER=OK, ADMIN=OK, MEMBER=OK; authenticated role-table SELECT/INSERT/UPDATE privilege বন্ধ এবং service_role access যাচাই PASS: Run [46874617026](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46874617026)।
+- Auth readiness audit Run [46706247413](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46706247413): OWNER email confirmed, password credential exists, prior successful sign-in recorded; ADMIN ও MEMBER email unconfirmed, password credential not set, successful sign-in record নেই।
+
+### বাকি বাধা
+1. ADMIN ও MEMBER-কে তাদের নিজস্ব আমন্ত্রণ/ইমেইল নিশ্চিত করে নিজস্ব Password সেট করতে হবে। Password/OTP/recovery link/token কখনো ChatGPT বা repository-তে পাঠানো/রাখা যাবে না।
+2. তিনটি account-এর প্রকৃত password sign-in বর্তমান deployed Role Gate-এর সঙ্গে end-to-end পরীক্ষা করতে হবে।
+3. Positive tests: OWNER-এর Owner-only access, ADMIN-এর অনুমোদিত Admin access, MEMBER-এর Member-only access।
+4. Negative tests: ADMIN ও MEMBER-এর Owner-only access denied; MEMBER-এর Admin access denied; অন্য Member-এর private data denied; forged role/self-escalation/impersonation denied; protected RPC/API এবং RLS enforcement যাচাই।
+5. Password recovery, invalid/expired/reused recovery token এবং sign-out/session revocation acceptance test বাকি।
+
+### নিরাপত্তা নির্দেশ
+- DB-তে role row ঠিক থাকা বা password hash থাকা runtime authorization PASS নয়।
+- সব positive ও negative runtime tests-এর redacted request/response evidence ছাড়া কোনো acceptance checkbox PASS করা যাবে না।
+- Login release flag disabled থাকবে যতক্ষণ না সব আবশ্যিক পরীক্ষা PASS হয়।
+- এই আপডেট কোনো production migration, role reassignment, wallet mutation বা referral payout অনুমোদন করে না।
+- বিস্তারিত acceptance status: `tests/role-acceptance.md`; সর্বশেষ status update commit: `1dfc0b41eb3463535ec109afc7dcca6a29cd2482`।
+
+### পরবর্তী নিরাপদ ধাপ
+ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password set করার পর protected GitHub Actions secret-এ credentials নিরাপদে provision করে read-only runtime acceptance workflow চালাতে হবে। কোনো password বা token log-এ print করা যাবে না।
