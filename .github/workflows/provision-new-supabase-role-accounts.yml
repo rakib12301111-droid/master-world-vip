@@ -121,7 +121,7 @@ jobs:
           }
           await writeFile(file, id + "\n", { mode: 0o600 });
           console.log("MEMBER: Auth invitation accepted; UUID saved privately for the role-only step.");
-          NODEE
+          NODE
 
       - name: Create or verify MEMBER role mapping only
         shell: bash
