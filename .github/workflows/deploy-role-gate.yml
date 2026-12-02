@@ -1,13 +1,8 @@
 name: Deploy MASTER WORLD VIP Role Gate (login remains disabled)
 
 on:
-  push:
-    branches: [clean-rebuild-master-world-vip]
-    paths:
-      - "supabase/functions/role-gate/**"
-      - ".github/workflows/deploy-role-gate.yml"
+  # Run only after the Supabase Management API token secret has been corrected.
   workflow_dispatch:
-  # Manual-equivalent safe rerun: this workflow-file update triggers the clean-branch push event.
 
 permissions:
   contents: write
@@ -56,8 +51,13 @@ jobs:
               continue
             fi
             if [ "$status" = "403" ]; then
-              echo "::error::$candidate token is recognized but lacks access for API Keys read and API Key Secrets read, or project scope."
-              jq -r '.missing_permissions // empty | if type == "array" then .[] else . end' "$RUNNER_TEMP/api-keys-$candidate.json" 2>/dev/null || true
+              echo "::error::$candidate token is recognized, but this workflow needs the target project in scope and these permissions:"
+              echo "  - API Keys: Read"
+              echo "  - API Key Secrets: Read"
+              echo "  - Auth config: Read and write"
+              echo "  - Project settings: Read and write (required by Supabase to update Auth config)"
+              echo "  - Edge function secrets: Read and write"
+              jq -r '.missing_permissions // empty | if type == "array" then "Supabase reports missing permission: " + join(", ") else . end' "$RUNNER_TEMP/api-keys-$candidate.json" 2>/dev/null || true
               exit 1
             fi
             echo "::error::$candidate token request failed with HTTP $status; response body suppressed."
@@ -149,95 +149,3 @@ jobs:
           commit="$(jq -r '.commit.sha' "$RUNNER_TEMP/put-response.json")"
           test -n "$commit" && test "$commit" != "null"
           echo "PASS: public Supabase client config committed to clean branch; authReleaseEnabled remains false."
-  # Role Gate was already deployed and independently listed as ACTIVE with verify_jwt=true.
-  # Do not redeploy it on ordinary workflow-file pushes; retain manual dispatch for intentional redeploys.
-  deploy-role-gate:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      NEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.NEW_SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      PROJECT_REF: arjgfuerunsxkonfkord
-    steps:
-      - name: Checkout clean rebuild source
-        uses: actions/checkout@v4
-        with:
-          ref: clean-rebuild-master-world-vip
-
-      - name: Verify deployment target and secret availability
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${NEW_SUPABASE_ACCESS_TOKEN:-}" ] && [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
-            echo "::error::Both NEW_SUPABASE_ACCESS_TOKEN and SUPABASE_ACCESS_TOKEN are missing; no deployment attempted."
-            exit 1
-          fi
-          python3 - <<'PY'
-          import tomllib, os
-          cfg = tomllib.load(open("supabase/config.toml", "rb"))
-          assert cfg["project_id"] == os.environ["PROJECT_REF"], "Supabase project ref mismatch"
-          print("PASS: deployment target is MASTER-WORLD-VIP-NEW; token suppressed.")
-          PY
-
-      - name: Package Role Gate function
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s "supabase/functions/role-gate/index.ts"
-          mkdir -p "$RUNNER_TEMP/role-gate-deploy"
-          cp "supabase/functions/role-gate/index.ts" "$RUNNER_TEMP/role-gate-deploy/index.ts"
-          test -s "$RUNNER_TEMP/role-gate-deploy/index.ts"
-          echo "PASS: Role Gate entrypoint staged as a raw source file; no secrets included."
-
-      - name: Deploy Role Gate through Supabase Management API
-        shell: bash
-        run: |
-          set -euo pipefail
-          response_file="$RUNNER_TEMP/role-gate-deploy-response.json"
-          deploy_url="https://api.supabase.com/v1/projects/${PROJECT_REF}/functions/deploy?slug=role-gate"
-          status=""
-          selected_token=""
-          # Try the dedicated new-project PAT first; use the other configured secret
-          # only when Supabase explicitly cannot decode the first token.
-          for candidate in NEW SUPABASE; do
-            if [ "$candidate" = "NEW" ]; then token="${NEW_SUPABASE_ACCESS_TOKEN:-}"; else token="${SUPABASE_ACCESS_TOKEN:-}"; fi
-            [ -n "$token" ] || continue
-            echo "::add-mask::$token"
-            status="$(curl --silent --show-error --output "$response_file" --write-out "%{http_code}" \
-              --request POST --url "$deploy_url" \
-              --header "Authorization: Bearer $token" \
-              --form "file=@$RUNNER_TEMP/role-gate-deploy/index.ts;type=application/typescript" \
-              --form-string 'metadata={"name":"role-gate","entrypoint_path":"index.ts","verify_jwt":true}')"
-            if [ "$status" = "201" ]; then
-              selected_token="$token"
-              echo "PASS: Supabase accepted the $candidate token for deployment."
-              break
-            fi
-            message="$(jq -r '.message // empty' "$response_file" 2>/dev/null || true)"
-            if [ "$status" = "401" ] && [ "$message" = "JWT could not be decoded" ] && [ "$candidate" = "NEW" ] && [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then
-              echo "NOTE: dedicated token could not be decoded; trying the separately configured repository token."
-              continue
-            fi
-            echo "::error::Supabase Management API deployment returned HTTP $status."
-            jq -c '{message,error,code,missing_permissions}' "$response_file" 2>/dev/null || echo "Response body omitted."
-            exit 1
-          done
-          if [ -z "$selected_token" ]; then
-            echo "::error::No configured token was accepted by Supabase; no deployment verified."
-            exit 1
-          fi
-          jq -e '(.slug == "role-gate") and (.status == "ACTIVE") and (.verify_jwt == true)' "$response_file" >/dev/null
-          echo "ROLE_GATE_AUTH_TOKEN=$selected_token" >> "$GITHUB_ENV"
-          echo "PASS: Supabase Management API reports role-gate ACTIVE with JWT verification enabled."
-      - name: Read-only verify deployment listing
-        shell: bash
-        run: |
-          set -euo pipefail
-          response="$(curl --fail --silent --show-error \
-            -H "Authorization: Bearer ${ROLE_GATE_AUTH_TOKEN}" \
-            -H "Content-Type: application/json" \
-            "https://api.supabase.com/v1/projects/${PROJECT_REF}/functions")"
-          echo "$response" | jq -e 'type == "array" and any(.[]; ((.slug // .name // "") == "role-gate"))' >/dev/null
-          echo "PASS: Supabase project lists role-gate as deployed."
-          echo "NOTE: this does not prove interactive password login; release stays disabled."
