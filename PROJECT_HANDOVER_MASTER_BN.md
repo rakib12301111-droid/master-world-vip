@@ -3738,3 +3738,13 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - পরবর্তী নির্ভরতা: Supabase account owner-কে Supabase Dashboard → Account → Access Tokens-এ target project arjgfuerunsxkonfkord scope করে উপরের সীমিত permission-সহ নতুন PAT তৈরি করতে হবে; এরপর GitHub repo Settings → Secrets and variables → Actions-এ NEW_SUPABASE_ACCESS_TOKEN secret-এর value replace করতে হবে। Token value chat-এ দেওয়া যাবে না।
 - Secret replace হওয়ার পরই GitHub Actions-এ Deploy MASTER WORLD VIP Role Gate workflow-র Run workflow দিয়ে Auth configuration চালাতে হবে। সফল run-এ Auth URL, signup disable, Edge Function origin secret, publishable key config update যাচাই হবে। authReleaseEnabled: false থাকবে।
 - OWNER/ADMIN real password login ও server-side Owner-only positive/negative authorization tests এখনো অসম্পন্ন; Login Release বন্ধ। কোনো user payment/top-up প্রয়োজন নেই।
+
+
+## ৩ ডিসেম্বর ২০২৬ — Auth workflow token selection hardening
+
+- ব্যবহারকারীর দেওয়া পুরোনো GitHub Actions log-এ curl --fail দিয়ে api-keys?reveal=true request HTTP 401-এ থেমেছে; তাই ওই run-এ publishable key উদ্ধার হয়নি এবং পরবর্তী Auth config/Edge Function secret/frontend config ধাপ চলেনি।
+- Log-এর shell/env shape (curl --fail এবং pre-populated SUPABASE_MGMT_TOKEN) বর্তমান workflow source-এর token-selection step-এর সঙ্গে মেলে না; এটি আগের workflow revision/run-এর evidence। নতুন secret update-এর পরের run-এর ফল হিসেবে এই log গণ্য করা যাবে না।
+- .github/workflows/deploy-role-gate.yml-এ token selection আরও কঠোর করা হয়েছে: এখন কেবল NEW_SUPABASE_ACCESS_TOKEN ব্যবহার হবে; পুরোনো SUPABASE_ACCESS_TOKEN fallback সম্পূর্ণ বাদ। Secret অনুপস্থিত হলে স্পষ্ট error; HTTP 401 হলে secret-এ সঠিক নতুন Supabase PAT আছে কি না/মেয়াদ আছে কি না যাচাইয়ের নির্দেশ; HTTP 403 হলে project scope/API Keys permission blocker আলাদা করে দেখাবে। Token ও publishable key mask করা থাকবে।
+- Workflow update commit: 7715a58fa5a15a40433672b1cfd9ea12a37cd1fc (branch: clean-rebuild-master-world-vip).
+- এই source update নিজে workflow run শুরু করেনি; Supabase API-তে token সফলভাবে গ্রহণ হয়েছে—এমন প্রমাণ নেই। পরবর্তী যাচাইয়ের জন্য GitHub Actions UI-তে Deploy MASTER WORLD VIP Role Gate workflow manual Run করতে হবে; run log-এ নতুন step title হবে “Read browser-safe publishable key using the new scoped PAT only”।
+- Login Release false থাকবে। কোনো Production migration, live login enable, wallet/payment বা top-up করা হয়নি।
