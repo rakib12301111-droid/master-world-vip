@@ -57,12 +57,18 @@ required_migrations = [
     "20261122100000_messaging_realtime.sql",
     "20261123100000_work_earn_job_board.sql",
     "20261125100000_admin_auto_work_control_plane.sql",
+    "20261125130000_admin_auto_work_claim_concurrency_fix.sql",
+    "20261125160000_work_earn_wallet_owner_profit.sql",
     "20261126100000_earning_project_registry.sql",
     "20261126110000_project_automation_engine.sql",
     "20261126120000_free_paid_plan_customer_order_gates.sql",
     "20261126130000_member_loss_prevention_hardening.sql",
     "20261126140000_append_only_double_entry_finance_ledger.sql",
     "20261126150000_guarded_member_payout_refund_workflows.sql",
+    "20261127100000_worker_execution_kill_switch_and_handler_allowlist.sql",
+    "20261127120000_project_usage_digest_read_only_handler.sql",
+    "20261127130000_work_order_validate_read_only_handler.sql",
+    "20261128100000_local_work_execution_mvp.sql",
 ]
 checks = {
     "Supabase migration versions are unique": migration_version_unique,
