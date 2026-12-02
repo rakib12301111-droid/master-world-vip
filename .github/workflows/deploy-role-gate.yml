@@ -43,10 +43,18 @@ jobs:
           print("PASS: deployment target is MASTER-WORLD-VIP-NEW; token suppressed.")
           PY
 
-      - name: Install Supabase CLI
+      - name: Install Supabase CLI (sbp_v0 token-compatible build)
         uses: supabase/setup-cli@v3
         with:
-          version: "^3"
+          # CLI 3.5.0 rejected dashboard-issued sbp_v0_ PATs before API auth.
+          # Pin the post-fix CLI build containing the sbp_v0 validator fix.
+          version: "4.0.0-next.51"
+
+      - name: Verify Supabase CLI version
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
 
       - name: Deploy JWT-protected role-gate Edge Function
         shell: bash
