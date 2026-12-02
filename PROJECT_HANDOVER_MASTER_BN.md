@@ -3569,3 +3569,14 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - Role Gate Deploy Run #6: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46930617017 — Supabase নতুন project-এ `role-gate` function ACTIVE হিসেবে deploy/list-verify হয়েছে। তবে `APP_AUTH_ALLOWED_ORIGIN` secret সেট না থাকলে function কোনো browser origin-কে অনুমতি দেবে না; এটি ইচ্ছাকৃত fail-closed আচরণ।
 - Auth Security Source Checks Run #147 PASS: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46930596675 — ওই commit-এর source checks সফল। পরের CORS পরিবর্তনের পর Run #148/#149 FAIL ছিল stale test assertion-এর কারণে; assertion সংশোধনের commit `a30d5c2e9af174a4209e9c48b7796c746879f11b`-এ নতুন Run #150 শুরু হয়েছে এবং ফলাফলের অপেক্ষা।
 - কোনো invitation পাঠানো হয়নি Run #14-এ; কোনো password reset বা login test করা হয়নি। Login flag বন্ধই আছে।
+
+
+## ২০২৬-১২-০২ — নতুন অ্যাপের HTTPS Hosting Blocker (সর্বশেষ অবস্থা)
+
+- বর্তমান যাচাইয়ে নতুন MASTER WORLD VIP অ্যাপের আলাদা, চালু HTTPS ওয়েবসাইট/entry URL পাওয়া যায়নি। পুরোনো GitHub Pages URL `https://rakib12301111-droid.github.io/master-world-vip/` নতুন অ্যাপের URL হিসেবে ব্যবহার করা যাবে না।
+- নতুন Supabase project: `arjgfuerunsxkonfkord`; `app/shared/config.js`-এ public anon key এখনো খালি এবং `authReleaseEnabled: false`। Login বন্ধ রাখা হয়েছে।
+- Provision Run #14: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46930584761 — `NEW_APP_AUTH_REDIRECT_URL` খালি থাকায় validation-এ fail-closed; invitation পাঠানো হয়নি।
+- Role Gate Deploy Run #6: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46930617017 — Function deploy হয়েছে; `APP_AUTH_ALLOWED_ORIGIN` secret সঠিকভাবে সেট না হওয়া পর্যন্ত browser request allow হবে না।
+- Auth Security Source Checks Run #150: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46930806089 — source checks SUCCESS; এটি বাস্তব password login বা deployed app verification নয়।
+- পরবর্তী বাধ্যতামূলক কাজ: নতুন app-এর hosting/HTTPS URL তৈরি ও যাচাই; তারপর GitHub secret `NEW_APP_AUTH_REDIRECT_URL`-এ সঠিক app route এবং Supabase Function secret `APP_AUTH_ALLOWED_ORIGIN`-এ একই site origin সেট করা; এরপর invitation/role-gate পরীক্ষা; তারপর OWNER, ADMIN, MEMBER-এর positive password login ও cross-role negative permission পরীক্ষা।
+- এই URL না পাওয়া পর্যন্ত secret অনুমান করে বসানো, invitation পাঠানো, login release flag চালু করা, `main` merge বা public deployment করা যাবে না। Production migration-ও apply করা হয়নি।
