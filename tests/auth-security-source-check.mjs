@@ -13,7 +13,10 @@ const workEntitlements = read("../supabase/migrations/20261201090000_work_entitl
 const workAccessGate = read("../supabase/functions/work-access-gate/index.ts");
 const roleProvisionWorkflow = read("../.github/workflows/provision-new-supabase-role-accounts.yml");
 assert.match(roleProvisionWorkflow, /NEW_APP_AUTH_REDIRECT_URL: \$\{\{ secrets\.NEW_APP_AUTH_REDIRECT_URL \}\}/);
-assert.match(roleProvisionWorkflow, /refusing to send an invitation to the legacy Pages site/);
+assert.match(roleProvisionWorkflow, /NEW_APP_AUTH_REDIRECT_URL.*is missing/);
+assert.match(roleProvisionWorkflow, /new app redirect must be an absolute HTTPS URL/);
+assert.match(roleProvisionWorkflow, /refusing to send an invitation to the legacy Pages site or a local host/);
+assert.match(roleProvisionWorkflow, /new app redirect must point to an app route/);
 assert.match(roleProvisionWorkflow, /const redirectTo = process\.env\.NEW_APP_AUTH_REDIRECT_URL/);
 assert.doesNotMatch(roleProvisionWorkflow, /const redirectTo = "https:\/\/rakib12301111-droid\.github\.io\/master-world-vip\//);
 
