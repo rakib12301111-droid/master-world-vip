@@ -19,7 +19,6 @@ jobs:
       PROJECT_REF: arjgfuerunsxkonfkord
       APP_ORIGIN: https://master-world-vip-new.vercel.app
       NEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.NEW_SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Read browser-safe publishable key using the new scoped PAT only
