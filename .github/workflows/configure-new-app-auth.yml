@@ -1,0 +1,166 @@
+name: Configure MASTER WORLD VIP New App Auth Origin and Public Key
+
+on:
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - ".github/workflows/configure-new-app-auth.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mwvip-new-app-auth-config
+  cancel-in-progress: false
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PROJECT_REF: arjgfuerunsxkonfkord
+      APP_ORIGIN: https://master-world-vip-new.vercel.app
+      APP_MEMBER_REDIRECT: https://master-world-vip-new.vercel.app/app/member/index.html
+      APP_OWNER_REDIRECT: https://master-world-vip-new.vercel.app/app/owner/index.html
+      APP_ADMIN_REDIRECT: https://master-world-vip-new.vercel.app/app/admin/index.html
+      APP_PASSWORD_REDIRECT: https://master-world-vip-new.vercel.app/app/auth/password-update.html
+      NEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.NEW_SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+
+      - name: Validate target and select protected Management API token
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="${NEW_SUPABASE_ACCESS_TOKEN:-${SUPABASE_ACCESS_TOKEN:-}}"
+          test -n "$token" || { echo "::error::No Supabase Management API token configured; no changes made."; exit 1; }
+          echo "::add-mask::$token"
+          echo "SUPABASE_MGMT_TOKEN=$token" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          origin = urlparse(os.environ["APP_ORIGIN"])
+          assert origin.scheme == "https" and origin.netloc == "master-world-vip-new.vercel.app"
+          assert os.environ["PROJECT_REF"] == "arjgfuerunsxkonfkord"
+          assert os.environ["APP_MEMBER_REDIRECT"].startswith(os.environ["APP_ORIGIN"] + "/app/member/")
+          assert os.environ["APP_OWNER_REDIRECT"].startswith(os.environ["APP_ORIGIN"] + "/app/owner/")
+          assert os.environ["APP_ADMIN_REDIRECT"].startswith(os.environ["APP_ORIGIN"] + "/app/admin/")
+          assert os.environ["APP_PASSWORD_REDIRECT"].startswith(os.environ["APP_ORIGIN"] + "/app/auth/")
+          print("PASS: exact new app domain and target project validated.")
+          PY
+
+      - name: Read the public publishable key without printing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $SUPABASE_MGMT_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true" \
+            -o "$RUNNER_TEMP/api-keys.json"
+          public_key="$(jq -r '[.[] | select(.type == "publishable") | .api_key][0] // empty' "$RUNNER_TEMP/api-keys.json")"
+          [[ "$public_key" == sb_publishable_* ]] || { echo "::error::A publishable key was not available; no frontend config changed."; exit 1; }
+          echo "::add-mask::$public_key"
+          echo "MWVIP_PUBLIC_KEY=$public_key" >> "$GITHUB_ENV"
+          echo "PASS: a browser-safe publishable key was retrieved; key value suppressed."
+
+      - name: Configure Supabase Auth URLs and disable public self-signup
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $SUPABASE_MGMT_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+            -o "$RUNNER_TEMP/auth-config.json"
+          python3 - <<'PY'
+          import json, os
+          path=os.environ["RUNNER_TEMP"] + "/auth-config.json"
+          old=json.load(open(path))
+          existing=old.get("uri_allow_list") or ""
+          urls=[
+            os.environ["APP_MEMBER_REDIRECT"],
+            os.environ["APP_OWNER_REDIRECT"],
+            os.environ["APP_ADMIN_REDIRECT"],
+            os.environ["APP_PASSWORD_REDIRECT"],
+          ]
+          entries=[x.strip() for x in existing.split(",") if x.strip()]
+          for url in urls:
+            if url not in entries:
+              entries.append(url)
+          payload={
+            "site_url": os.environ["APP_ORIGIN"] + "/",
+            "uri_allow_list": ",".join(entries),
+            "disable_signup": True,
+          }
+          json.dump(payload, open(os.environ["RUNNER_TEMP"] + "/auth-patch.json","w"))
+          PY
+          status="$(curl --silent --show-error --output "$RUNNER_TEMP/auth-patch-response.json" --write-out "%{http_code}" \
+            --request PATCH \
+            -H "Authorization: Bearer $SUPABASE_MGMT_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/auth-patch.json" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth")"
+          [[ "$status" == "200" ]] || { echo "::error::Auth URL configuration update failed with HTTP $status; response body suppressed."; exit 1; }
+          echo "PASS: new app Site URL and exact role/recovery redirect routes configured; public self-signup disabled."
+
+      - name: Set Role Gate CORS origin secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -n --arg name "APP_AUTH_ALLOWED_ORIGIN" --arg value "$APP_ORIGIN" '[{name:$name,value:$value}]' > "$RUNNER_TEMP/function-secrets.json"
+          status="$(curl --silent --show-error --output "$RUNNER_TEMP/function-secrets-response.json" --write-out "%{http_code}" \
+            --request POST \
+            -H "Authorization: Bearer $SUPABASE_MGMT_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/function-secrets.json" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/secrets")"
+          [[ "$status" == "200" || "$status" == "201" ]] || { echo "::error::Role Gate origin secret update failed with HTTP $status; response body suppressed."; exit 1; }
+          echo "PASS: APP_AUTH_ALLOWED_ORIGIN set to the exact new app origin; secret value suppressed."
+
+      - name: Update browser config with the public key only
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/config.js"
+          python3 - <<'PY'
+          import os
+          key=os.environ["MWVIP_PUBLIC_KEY"]
+          assert key.startswith("sb_publishable_")
+          text='''// Public browser configuration only. Publishable keys are intended for browser use.
+          // NEVER place a Supabase secret key, service-role key, database password, or access token here.
+          window.MWVIP_SUPABASE_CONFIG = Object.freeze({
+            url: "https://arjgfuerunsxkonfkord.supabase.co",
+            anonKey: "'''+key+'''",
+            authReleaseEnabled: false
+          });
+          '''
+          open(os.environ["RUNNER_TEMP"] + "/config.js","w").write(text)
+          PY
+          response="$RUNNER_TEMP/github-content.json"
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/rakib12301111-droid/master-world-vip/contents/app/shared/config.js?ref=clean-rebuild-master-world-vip" \
+            -o "$response"
+          sha="$(jq -r '.sha' "$response")"
+          encoded="$(base64 -w0 "$file")"
+          jq -n --arg message "fix: configure public Supabase client for new app" \
+            --arg content "$encoded" --arg sha "$sha" \
+            --arg branch "clean-rebuild-master-world-vip" \
+            '{message:$message,content:$content,sha:$sha,branch:$branch}' > "$RUNNER_TEMP/github-put.json"
+          curl --fail --silent --show-error \
+            -X PUT \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/github-put.json" \
+            "https://api.github.com/repos/rakib12301111-droid/master-world-vip/contents/app/shared/config.js" \
+            -o "$RUNNER_TEMP/github-put-response.json"
+          commit="$(jq -r '.commit.sha' "$RUNNER_TEMP/github-put-response.json")"
+          test -n "$commit" && test "$commit" != "null"
+          echo "CONFIG_COMMIT=$commit" >> "$GITHUB_OUTPUT"
+          echo "PASS: browser config updated with the public publishable key; authReleaseEnabled remains false."
