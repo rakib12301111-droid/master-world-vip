@@ -2392,3 +2392,63 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Migration safety Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46871147074
 - This feature branch is still PR #53 against `new-master-world-vip-app`; no PR merge and no Production database change were made.
 - Android CI build success proves compilation and artifact upload only; it does not replace physical Realme Android 13 network-mode acceptance testing.
+
+
+## ২ ডিসেম্বর ২০২৬ — সর্বশেষ পূর্ণ CI / Supabase audit follow-up
+
+### Work & Earn / project automation migration repair
+- PR #54, "Restore required Work & Earn and 4,000-project migrations", MERGED to main after both current PR checks passed.
+- PR: https://github.com/rakib12301111-droid/master-world-vip/pull/54
+- Merge commit: 3c247ad9abd65abde60e1226e0eefefb680b106b.
+- The PR restored the Work & Earn job-board, Admin Auto Work control plane, 4,000-project registry, project automation engine, and related read-only worker handlers to the migration inventory.
+- It also added disposable runtime tests for Work & Earn wallet settlement/duplicate protection and the global project automation kill switch.
+- Post-merge main-branch checks:
+  - Migration static safety Run 46876119566: SUCCESS — all 20 static/readiness checks passed, including community readiness and referral static security checks.
+  - Disposable PostgreSQL migration/runtime Run 46876119620: SUCCESS — all repository migrations applied and runtime tests completed on isolated disposable databases; no Production DB write.
+  - GitHub Pages deployment Run 46876119570: SUCCESS.
+  - Pages build/deployment Run 46876118440: SUCCESS.
+- PR #54 merge and these CI successes do not imply that Production migrations were applied.
+
+### Current DB Safety Pipeline — Production remains unchanged
+- Run 46876119555: FAILURE at migration preview.
+- URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46876119555
+- Encrypted full logical backup: PASS.
+- Decrypt + restore to isolated disposable PostgreSQL: PASS.
+- Remote migration history inspection: PASS.
+- Migration preview: FAIL — Supabase CLI reports remote migration versions not found in local migrations directory.
+- Encrypted backup and non-secret report artifact upload: PASS.
+- Cloudflare R2 backup copy: SKIPPED because R2 configuration is not present.
+- No db push, migration repair, DDL or Production data modification was run.
+- Do not mark DB Safety as PASS while migration preview fails.
+
+### Supabase target split — important
+- Legacy project ref: lztbbrzeuyjkuiyzrsxp (the old project used by legacy main workflows and referral processor).
+- New clean-rebuild project ref: arjgfuerunsxkonfkord (configured in clean-rebuild-master-world-vip as MASTER-WORLD-VIP-NEW).
+- Clean-rebuild migration preview Run 46875283266: SUCCESS, target-guarded, preview-only; apply job was SKIPPED. The log identified a Session Pooler in ap-southeast-2. This is not proof that migrations were applied.
+- Clean-rebuild OWNER/ADMIN/MEMBER Auth provisioning Run 46874617026: SUCCESS against the new project. Logs show exact MEMBER Auth UUID lookup, MEMBER user_roles mapping, OWNER/ADMIN/MEMBER role rows, and database permission boundary all verified. Password-based sign-in and deployed role-gate Edge Function remain separate outstanding checks; login must stay disabled.
+- Supabase management connector still returns Permission Denied for project reads. GitHub Actions workflows have working database credentials for specific targets, but those targets must not be conflated.
+- Read-only database audit Run 46876119714: SUCCESS against the legacy SUPABASE_DB_URL target. Its report showed an empty supabase_migrations.schema_migrations table and only the legacy public profiles, update_events, update_modules, and update_releases tables. This audit made no changes. It must not be used as evidence about the new clean-rebuild project.
+
+### Referral Rewards — missing HTTP secrets bypassed safely; processor still absent
+- The new branch workflow fix/referral-db-cron-processor-20261202 replaces the old HTTP SUPABASE_URL + REFERRAL_CRON_SECRET requirement with a project-bound PostgreSQL Session Pooler secret SUPABASE_DB_URL, serial execution, and read-only function/privilege preflight. It does not invoke the processor on push.
+- This is a safer alternative to storing the old HTTP secrets, and the workflow verified the supplied Session Pooler URI targets the legacy project ref lztbbrzeuyjkuiyzrsxp.
+- Live preflight Run 46876443623: FAILURE, because public.process_eligible_referrals() does not exist on that target; reward processing was skipped.
+- The branch static verifier originally had an incorrect literal-host assertion. Fixed it to verify the dynamic expected project ref safely in commit 028901cc47b05b3ab9fce525083b26ec249973c6.
+- Static migration safety Run 46876449724: SUCCESS after that correction.
+- The function still requires its reviewed referral migration(s) to be applied to the intended project through the guarded migration process. No referral credit was processed.
+- The new clean-rebuild branch currently does not contain the referral migrations or referral workflow; do not point legacy referral credentials at the new project without a deliberate migration/architecture decision.
+
+### Other latest workflow results
+- Historical failures remain in Actions history and should not be confused with current head checks.
+- Latest current-main migration static verification, disposable full migration/runtime test, and GitHub Pages deployment all pass.
+- Latest current-main DB Safety pipeline remains failed only at remote/local migration preview; backup/restore gates passed.
+- The referral live preflight remains failed due to missing database function, not missing SUPABASE_URL/REFERRAL_CRON_SECRET in the new DB-based workflow.
+- APK build Run 46871095324 remains SUCCESS from the earlier feature branch; this is compilation/artifact evidence, not physical-device acceptance.
+
+### Current safety gates / next exact work
+1. Preserve PR #54 merge commit and do not redo its successful disposable tests unless source changes.
+2. Reconcile exact remote migration versions for the new project arjgfuerunsxkonfkord against the clean-rebuild branch's local migrations. Do not repair history by guessing.
+3. Decide whether referral rewards belong on legacy lztbbrzeuyjkuiyzrsxp or are to be ported into the new project. If legacy remains the target, stage and test the missing referral function migration, then require backup/restore + preview + exact owner approval before applying.
+4. Deploy/test the new project's role-gate Edge Function and perform interactive OWNER/ADMIN/MEMBER positive/negative sign-in tests after email invitation acceptance. Until then keep login disabled.
+5. Configure Cloudflare R2 only if long-term encrypted backup replication is required; current R2 copy was skipped.
+6. Do not activate referral rewards, Member payouts, or Production migrations until the matching target and all gates are proven.
