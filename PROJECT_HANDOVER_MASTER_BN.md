@@ -2626,3 +2626,16 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - On the next run, require: CLI version step succeeds; deployment command succeeds; read-only Management API function listing contains `role-gate`. Never print the token.
 - If CLI installation or deployment still fails, stop and inspect the new log; do not rotate or expose the token without evidence.
 - Login release remains disabled. Production migrations, referral processing, and wallet changes remain HOLD / NOT APPLIED.
+
+
+## 2026-12-02 — Role Gate CLI token validation failure and Management API deployment path
+
+- New manual workflow run: `46882164264`, commit `574c9db349655094e2c144c0050255c83155b7b9`.
+- Logs prove CLI `4.0.0-next.51` installed correctly, but `supabase functions deploy` still failed with `Invalid access token format. Must be like sbp_0102...1920.` No function deployment occurred; listing step was skipped.
+- Updated `.github/workflows/deploy-role-gate.yml` on `clean-rebuild-master-world-vip` to bypass CLI token parsing and use the official Supabase Management API endpoint `POST /v1/projects/{ref}/functions/deploy?slug=role-gate`.
+- New workflow commit: `0bb900381dd4402aae415c4e53ca99c5d43e45e2`.
+- Workflow packages only `supabase/functions/role-gate/index.ts`, submits it with metadata `entrypoint_path=index.ts`, `verify_jwt=true`, then requires HTTP 201 and ACTIVE status before running the existing read-only function listing.
+- Official API requires fine-grained token permission `edge_functions_write`; the subsequent listing also requires the corresponding read permission. If the new run returns 403/missing_permissions, inspect the exact permission name; do not expose or paste the token.
+- The new workflow run was not yet visible in Actions immediately after the commit. If push did not trigger, manually run workflow `.github/workflows/deploy-role-gate.yml` on branch `clean-rebuild-master-world-vip`.
+- Login release remains disabled. No production migrations, wallet changes, or referral payout processing were applied.
+- Official reference: https://supabase.com/docs/reference/api/v1-deploy-a-function
