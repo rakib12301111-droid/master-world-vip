@@ -51,9 +51,8 @@ jobs:
           test -s "supabase/functions/role-gate/index.ts"
           mkdir -p "$RUNNER_TEMP/role-gate-deploy"
           cp "supabase/functions/role-gate/index.ts" "$RUNNER_TEMP/role-gate-deploy/index.ts"
-          (cd "$RUNNER_TEMP/role-gate-deploy" && zip -q "$RUNNER_TEMP/role-gate.zip" index.ts)
-          test -s "$RUNNER_TEMP/role-gate.zip"
-          echo "PASS: Role Gate source packaged; no secrets included."
+          test -s "$RUNNER_TEMP/role-gate-deploy/index.ts"
+          echo "PASS: Role Gate entrypoint staged as a raw source file; no secrets included."
 
       - name: Deploy Role Gate through Supabase Management API
         shell: bash
@@ -72,7 +71,7 @@ jobs:
             status="$(curl --silent --show-error --output "$response_file" --write-out "%{http_code}" \
               --request POST --url "$deploy_url" \
               --header "Authorization: Bearer $token" \
-              --form "file=@$RUNNER_TEMP/role-gate.zip;type=application/zip" \
+              --form "file=@$RUNNER_TEMP/role-gate-deploy/index.ts;type=application/typescript" \
               --form-string 'metadata={"name":"role-gate","entrypoint_path":"index.ts","verify_jwt":true}')"
             if [ "$status" = "201" ]; then
               selected_token="$token"
