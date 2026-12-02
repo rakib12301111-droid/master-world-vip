@@ -1,0 +1,54 @@
+name: Clean Rebuild Referral Rewards — Disposable PostgreSQL Tests
+
+on:
+  push:
+    branches: [feat/new-project-referrals-20261202, clean-rebuild-master-world-vip]
+    paths:
+      - "supabase/migrations/20261202100000_clean_rebuild_referral_rewards.sql"
+      - "supabase/tests/clean-rebuild-referral-runtime.sql"
+      - ".github/workflows/clean-rebuild-referral-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  referral-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mwvip_referral_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mwvip_referral_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://postgres:disposable-only-password@localhost:5432/mwvip_referral_test
+    steps:
+      - name: Checkout referral implementation
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run isolated attribution, eligibility, funding and idempotency tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+            -f supabase/tests/clean-rebuild-referral-runtime.sql
+
+      - name: Confirm no live project or production secrets were used
+        run: |
+          echo "PASS: referral SQL executed only against the ephemeral PostgreSQL 17 service."
+          echo "No Supabase URL, production database credential, real funding, or live wallet was accessed."

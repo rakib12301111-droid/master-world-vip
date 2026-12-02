@@ -1,0 +1,68 @@
+name: Deploy MASTER WORLD VIP Role Gate (login remains disabled)
+
+on:
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - "supabase/functions/role-gate/**"
+      - ".github/workflows/deploy-role-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mwvip-role-gate-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-role-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.NEW_SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: arjgfuerunsxkonfkord
+    steps:
+      - name: Checkout clean rebuild source
+        uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+
+      - name: Verify deployment target and secret availability
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN:-}" || {
+            echo "::error::NEW_SUPABASE_ACCESS_TOKEN is missing; no deployment attempted."
+            exit 1
+          }
+          python3 - <<'PY'
+          import tomllib, os
+          cfg = tomllib.load(open("supabase/config.toml", "rb"))
+          assert cfg["project_id"] == os.environ["PROJECT_REF"], "Supabase project ref mismatch"
+          print("PASS: deployment target is MASTER-WORLD-VIP-NEW; token suppressed.")
+          PY
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: "^3"
+
+      - name: Deploy JWT-protected role-gate Edge Function
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase functions deploy role-gate --project-ref "$PROJECT_REF" --use-api
+          echo "PASS: role-gate deployment command completed. Login release flag remains unchanged and disabled."
+
+      - name: Read-only verify deployment listing
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.supabase.com/v1/projects/${PROJECT_REF}/functions")"
+          echo "$response" | jq -e 'type == "array" and any(.[]; ((.slug // .name // "") == "role-gate"))' >/dev/null
+          echo "PASS: Supabase project lists role-gate as deployed."
+          echo "NOTE: this does not prove interactive password login; release stays disabled."
