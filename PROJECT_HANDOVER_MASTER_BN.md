@@ -3718,3 +3718,12 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - New run #10 (46934918483): Auth setup attempted both configured PATs. NEW_SUPABASE_ACCESS_TOKEN returned HTTP 401; SUPABASE_ACCESS_TOKEN returned HTTP 403 indicating the token is recognized but lacks API Keys read/API Key Secrets read permission or project scope. Auth URLs, APP_AUTH_ALLOWED_ORIGIN, and browser publishable key were not changed; later steps skipped. Role Gate deploy job was correctly SKIPPED by the new guard.
 - Older queued run #9 (46933627128) is now redundant. It was created before the duplicate-deploy guard and may redeploy the already-verified Role Gate; canceling that queued run is safe because a newer run already tested the improved Auth token fallback. Do not cancel or rerun successful Auth/RLS, source security, Role Mapping, or prior Role Gate verification jobs.
 - Next blocker is Supabase Management API token access: use a valid token with the target project scope and permissions to read API keys and API key secrets. Never paste the token into chat. Login remains disabled; no production migration or wallet action performed.
+
+
+## ২ ডিসেম্বর ২০২৬ — Workflow cleanup status (latest check)
+
+- GitHub Actions-এর সর্বশেষ runs তালিকায় Run #9 (46933627128) এখনো `queued`; Run #10 (46934918483) `completed` / `failure`। Run #10-এর Auth configuration ব্যর্থতার কারণ আগের log-এ নিশ্চিত HTTP 401 + HTTP 403 PAT permission/scope blocker; Role Gate redeploy job `skipped`।
+- এই সংযুক্ত GitHub ব্যবস্থায় workflow run cancel/delete করার write action উপলব্ধ নয়; তাই Run #9 আমি নিজে cancel করতে পারিনি। ব্যবহারকারী GitHub Actions-এ Run #9 খুলে `Cancel workflow` চাপবেন। Run #10 cancel করার প্রয়োজন নেই—এটি ইতিমধ্যে শেষ।
+- পুরোনো workflow run history/log মুছে ফেলা হবে না: এগুলো নিরাপত্তা ও deployment audit evidence। সফল Role Gate deployment, Auth/RLS/source security, role mapping tests, এবং `PROJECT_HANDOVER_MASTER_BN.md`-ও প্রয়োজনীয় রেকর্ড—মুছবেন না।
+- এই মুহূর্তে নিশ্চিতভাবে অপ্রয়োজনীয় কোনো source file শনাক্ত হয়নি; অনুমান করে workflow, migration, secrets, বা project files delete করা হয়নি।
+- পরবর্তী কাজ: Supabase Management API token-এ target project scope এবং API Keys read + API Key Secrets read permission ঠিক করা; তারপর কেবল Auth configuration পুনরায় যাচাই। Login Release `false` থাকবে যতক্ষণ OWNER/ADMIN real password login এবং OWNER-only positive/negative authorization tests PASS না হয়।
