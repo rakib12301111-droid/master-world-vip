@@ -2,7 +2,7 @@ name: Clean Rebuild Referral Rewards — Disposable PostgreSQL Tests
 
 on:
   push:
-    branches: [feat/new-project-referrals-20261202]
+    branches: [feat/new-project-referrals-20261202, clean-rebuild-master-world-vip]
     paths:
       - "supabase/migrations/20261202100000_clean_rebuild_referral_rewards.sql"
       - "supabase/tests/clean-rebuild-referral-runtime.sql"
