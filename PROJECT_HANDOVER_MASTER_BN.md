@@ -2669,3 +2669,12 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Updated `.github/workflows/deploy-role-gate.yml` on `clean-rebuild-master-world-vip` to upload the staged raw `index.ts` source file as the multipart `file` field. Both token secrets remain supported, with fallback to `SUPABASE_ACCESS_TOKEN` only after the dedicated token returns the exact JWT-decode 401. Commit: `f82d801bfd3bad251e875e974fd732b24252499e`.
 - Push should automatically start Role Gate Deploy run #5. Await its result. Required evidence remains HTTP 201 with `role-gate` ACTIVE and `verify_jwt=true`, followed by successful read-only function listing. Do not claim deployed until both pass.
 - Login remains disabled; no production migrations, wallet changes, or referral payouts were applied.
+
+
+## 2026-12-02 — Role Gate successfully deployed and listed (workflow run #5)
+
+- Run `46883745098` on `clean-rebuild-master-world-vip`, commit `f82d801bfd3bad251e875e974fd732b24252499e`, completed SUCCESS.
+- `NEW_SUPABASE_ACCESS_TOKEN` was rejected with the previously observed JWT-decode 401; workflow safely fell back to `SUPABASE_ACCESS_TOKEN`, which Supabase accepted for the fixed clean-rebuild project target.
+- Corrected multipart upload of raw `index.ts) succeeded. Supabase Management API response passed checks: slug `role-gate`, status `ACTIVE`, `verify_jwt=true`.
+- Read-only Supabase function listing independently confirmed `role-gate` exists in the target project.
+- This verifies Role Gate deployment and listing only. It does NOT prove OWNER/ADMIN/MEMBER interactive password sign-in or role isolation. Login remains disabled until runtime positive and negative role-permission tests pass. No Production migrations, wallet changes, or referral payouts were applied.
