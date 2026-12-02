@@ -2466,3 +2466,44 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Run 46876449724 now passes all static migration/readiness checks, including referral static checks.
 - Run 46876443623 still correctly fails its live read-only preflight because public.process_eligible_referrals() is absent on the legacy target. Processor invocation was skipped; no rewards were credited.
 - Missing legacy HTTP secrets SUPABASE_URL and REFERRAL_CRON_SECRET are no longer required by the new DB-Session-Pooler workflow on that feature branch. The existing SUPABASE_DB_URL was verified against the legacy project ref. Do not describe this as a completed live processor.
+
+
+## 2026-12-02 — বিকল্প সমাধান ও চারটি রান পুনরায় যাচাই
+
+### Migration Verification — SUCCESS
+- PR #54 merged: https://github.com/rakib12301111-droid/master-world-vip/pull/54
+- Merge commit: `3c247ad9abd65abde60e1226e0eefefb680b106b`
+- Missing Work & Earn / Admin Auto Work / 4,000-project registry / worker safety migration chain and disposable tests restored.
+- Main-branch migration validation Run `46876119620`: SUCCESS. Disposable PostgreSQL-এ 40টি migration fresh ও legacy-schema fixture—দুই জায়গাতেই apply/test হয়েছে.
+- Static migration safety Run `46876119566`: SUCCESS.
+- এটি disposable CI validation; Production migration apply নয়.
+
+### DB Safety Pipeline — SUCCESS
+- Workflow fix commit: `990dd6e88243f3e1be01e5e884e971ba30f34667`
+- Root cause: backup workflow `NEW_SUPABASE_DB_URL` দিয়ে নতুন project `arjgfuerunsxkonfkord` backup করছিল, কিন্তু main branch-এর legacy migration folder দিয়ে preview করছিল. ফলে remote-only versions `20261130120000` এবং `20261201090000` পাওয়া যাচ্ছিল না.
+- Fix: backup/restore workflow-তে `clean-rebuild-master-world-vip` branch-এর matching migration source checkout করে migration list ও dry-run preview চালানো হয়.
+- Run `46876785611`: SUCCESS. Encrypted backup, disposable restore, table-count/row-count match, remote migration history এবং matching migration dry-run সব সফল.
+- Preview-তে শুধু `20261201120000_customer_order_worker_wallet.sql` pending দেখিয়েছে.
+- Dedicated new-project preview Run `46875283266`: SUCCESS; disposable Auth/RLS test SUCCESS; exact production apply job SKIPPED.
+- কোনো Production migration apply করা হয়নি. Cloudflare R2 copy এখনও skipped, কারণ R2 secrets configured নেই.
+
+### Auth Provisioning — SUCCESS (role mapping)
+- Workflow fix commit: `3e527f3df37c5bf13f1f4f47f293e6103683b285`
+- Run `46874617026`: SUCCESS.
+- Read-only verification output: `OWNER|OK`, `ADMIN|OK`, `MEMBER|OK`, `PERMISSION_CHECK|PASS`.
+- MEMBER-এর exact Auth UUID role mapping এখন database-এ verified.
+- সীমা: Password-based end-to-end login এখনও verified নয়. Invitees-কে email invitation accept করে password set করতে হবে; Role Gate Edge Function deploy ও live positive/negative permission tests না হওয়া পর্যন্ত app login release flag disabled থাকবে.
+
+### Referral Rewards — NOT READY; নিরাপদ বিকল্প নির্ধারিত
+- পুরনো GitHub HTTP workflow-এর `SUPABASE_URL` / `REFERRAL_CRON_SECRET` অনুপস্থিত ছিল.
+- বিকল্প হিসেবে project-bound DB Session Pooler দিয়ে read-only preflight চালানো হয় (PR #55 push run `46876103861`). URI target validation সফল, কিন্তু target legacy project `lztbbrzeuyjkuiyzrsxp`-এ `public.process_eligible_referrals()` function নেই.
+- PR #55 closed without merge: https://github.com/rakib12301111-droid/master-world-vip/pull/55. কোনো reward process হয়নি.
+- Active clean-rebuild project-এর schema আলাদা: `public.user_roles` uppercase OWNER/ADMIN/MEMBER, `profiles.user_id`, নতুন `wallet_ledger` ও `admin_profit_ledger`. Legacy referral migrations unchanged অবস্থায় এই project-এ চালানো যাবে না.
+- পরবর্তী নিরাপদ সমাধান: Referral Rewards-কে clean-rebuild schema-র জন্য নতুন migration + disposable runtime test দিয়ে port করতে হবে; rewards default disabled থাকবে এবং confirmed funding/Owner approval ছাড়া কোনো credit হবে না. তারপর নতুন project-এর DB-backed scheduled processor যুক্ত করতে হবে.
+- পুরনো project-এ referral migration apply বা remote migration history repair করা হয়নি.
+
+### বর্তমান নিরাপত্তা গেট
+- Production migration: NOT APPLIED.
+- Auth login release: HOLD.
+- Referral reward processing: HOLD until new-project implementation and tests.
+- Historical failed runs GitHub history-তে থাকবে; উপরের নতুন successful runs-ই বর্তমান সংশোধিত checks-এর evidence.
