@@ -196,6 +196,36 @@ jobs:
             exit 1
           fi
 
+      - name: Audit email confirmation and password credential readiness (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 \\
+            -v owner_email="$OWNER_GMAIL" \\
+            -v admin_email="$ADMIN_GMAIL" \\
+            -v member_email="$MEMBER_GMAIL" <<'SQL'
+          begin transaction read only;
+          with expected(role_name,email) as (
+            values ('OWNER',lower(:'owner_email')),
+                   ('ADMIN',lower(:'admin_email')),
+                   ('MEMBER',lower(:'member_email'))
+          )
+          select e.role_name,
+                 case when u.id is null then 'AUTH_USER_MISSING'
+                      when u.email_confirmed_at is null then 'EMAIL_NOT_CONFIRMED'
+                      else 'EMAIL_CONFIRMED' end as email_status,
+                 case when u.id is null then 'NO_AUTH_USER'
+                      when coalesce(u.encrypted_password,'') = '' then 'PASSWORD_NOT_SET'
+                      else 'PASSWORD_CREDENTIAL_EXISTS' end as password_status,
+                 case when u.id is null or u.last_sign_in_at is null then 'NO_SUCCESSFUL_SIGNIN_RECORDED'
+                      else 'SIGNIN_RECORDED' end as signin_status
+          from expected e
+          left join auth.users u on lower(u.email)=e.email
+          order by case e.role_name when 'OWNER' then 1 when 'ADMIN' then 2 else 3 end;
+          rollback;
+          SQL
+          echo "READ-ONLY AUDIT: no confirmation, password, or sign-in action was performed."
+
       - name: Report remaining interactive login gate
         if: success()
         run: |
