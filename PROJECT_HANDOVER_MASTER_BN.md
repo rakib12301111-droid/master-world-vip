@@ -3594,3 +3594,24 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - নিরাপত্তা/রিলিজ সীমা: Vercel Git project creation/deployment করা হয়নি, কারণ tool-এর Git-project flow production branch থেকে deployment করতে পারে এবং বর্তমান production branch-এ legacy app থাকতে পারে। `main`, Pages এবং production deployment অপরিবর্তিত।
 - পরবর্তী নিরাপদ পথ: নতুন app source-কে আলাদা Vercel project-এ নির্দিষ্ট clean branch `clean-rebuild-master-world-vip` থেকে deploy করার explicit branch-targeted setup প্রয়োজন। Project/preview URL হাতে এলে সেটি যাচাই করে GitHub `NEW_APP_AUTH_REDIRECT_URL` ও Supabase Function `APP_AUTH_ALLOWED_ORIGIN` configure করতে হবে। এরপর invitation এবং OWNER/ADMIN/MEMBER বাস্তব login/role tests চালানো যাবে।
 - এখনো `NEW_APP_AUTH_REDIRECT_URL` এবং `APP_AUTH_ALLOWED_ORIGIN` অনুমান করে সেট করা হয়নি; invitation পাঠানো হয়নি; login release বন্ধ; production migration apply হয়নি।
+
+
+## ২০২৬-১২-০২ — নতুন MASTER WORLD VIP Vercel Project Deploy সম্পন্ন
+
+আগের hosting audit-এর পর ব্যবহারকারীর নির্দেশ অনুযায়ী নতুন অ্যাপকে অগ্রাধিকার দিয়ে আলাদা Vercel project তৈরি ও deploy করা হয়েছে।
+
+- Vercel Project: `master-world-vip-new`
+- Project ID: `prj_BgT1BRMcw5XEbgd0Cy5LrB1Fn3Uv`
+- Team plan: Hobby
+- Source repository: `rakib12301111-droid/master-world-vip`
+- নির্দিষ্ট source branch: `clean-rebuild-master-world-vip`
+- প্রথম deploy: `dpl_BQwzFMhVNpGcrpXAh1rvTtso7Dkx` — READY; পরবর্তী metadata fix deploy দ্বারা superseded।
+- সর্বশেষ deploy: `dpl_3YF4PTNmWuKNxKXzBT1EMeMdZsLA` — READY, target production, branch `clean-rebuild-master-world-vip`, commit `c1850d13f17da1da15447ad40b5e73a6ad063be6`।
+- Stable HTTPS URL: https://master-world-vip-new.vercel.app
+- Deployment URL: https://master-world-vip-6xy0mv3h5-mohammad-rakib-islam.vercel.app
+- Vercel project domain listing-এ `master-world-vip-new.vercel.app` verified=true এবং latest deployment alias-এ উপস্থিত।
+- Project SSO protection বন্ধ করা হয়েছে, যাতে public app URL-এ Vercel team login বাধ্যতামূলক না হয়; password protection ও trusted IP restriction বন্ধ।
+- নতুন app-এর root `index.html`-এর Open Graph URL পুরোনো GitHub Pages address থেকে নতুন stable Vercel URL-এ সংশোধন করা হয়েছে। এই পরিবর্তন clean branch-এ commit `c1850d13f17da1da15447ad40b5e73a6ad063be6`।
+- পুরোনো `main` branch ও GitHub Pages-এ কোনো পরিবর্তন করা হয়নি। Vercel project আলাদা; source deploy সরাসরি clean branch-এর নির্দিষ্ট commit থেকে করা হয়েছে।
+- গুরুত্বপূর্ণ: এটি hosting deployment READY প্রমাণ করে; বাস্তব OWNER/ADMIN/MEMBER password login বা role isolation এখনো PASS প্রমাণ করে না। Login release বন্ধই থাকবে।
+- পরবর্তী কাজ: নতুন stable origin `https://master-world-vip-new.vercel.app` এবং সঠিক auth callback route যাচাই করে GitHub secret `NEW_APP_AUTH_REDIRECT_URL` সেট করা; Supabase Function secret `APP_AUTH_ALLOWED_ORIGIN`-এ শুধু origin `https://master-world-vip-new.vercel.app` সেট করা; তারপর auth provisioning/invitation এবং বাস্তব positive/negative role login tests করা। Callback route অনুমান করে সেট করা যাবে না।
