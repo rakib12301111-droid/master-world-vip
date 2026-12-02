@@ -2598,3 +2598,18 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - These results verify the updated repository site was built and published. They do NOT verify Supabase Role Gate deployment, password login, or production database migrations.
 - No production migration, referral wallet credit, wallet mutation, or login release was performed.
 - Remaining blocker is still the new-project Actions credential: `NEW_SUPABASE_ACCESS_TOKEN`. GitHub connector does not support reading or writing repository secrets. Owner must add/confirm it in Repository Settings → Secrets and variables → Actions; never send its value in chat. After that, dispatch the guarded Role Gate workflow and verify deployment listing before live sign-in tests.
+
+
+## 2026-12-02 — Role Gate deployment retry: token-format blocker
+
+- Owner-provided GitHub Settings screenshot shows `NEW_SUPABASE_ACCESS_TOKEN` listed under **Repository secrets** with Last updated “now”. This verifies the secret name is present in the UI, but does not expose or verify its value.
+- Retried the previously failed deploy job in workflow run `46879124922`; retry job ID `143461697454`.
+- Target guard passed: workflow checked `supabase/config.toml` against clean-rebuild project ref `arjgfuerunsxkonfkord`.
+- Supabase CLI setup resolved `supabase/setup-cli@v3` to CLI version `3.5.0`.
+- Deployment failed at `supabase functions deploy role-gate --project-ref "$PROJECT_REF" --use-api` with: `Invalid access token format. Must be like sbp_0102...1920.`
+- Therefore the CLI rejected the supplied token format before calling the deploy API. No Edge Function deployment was completed; read-only function-listing step did not run.
+- Do not infer that the token is expired or that the project ref is wrong. The current evidence establishes a token-format/CLI compatibility blocker, not successful authentication.
+- Supabase's current PAT documentation describes scoped tokens (example prefix `sbp_fc`) and recommends narrow permissions; the CLI error shows its accepted legacy-style shape. Do not ask the Owner to paste any token into chat or logs. Before another retry, identify only the token's non-secret prefix/type and choose a supported safe path. If a legacy/full-access token is considered, explain its broader scope and avoid it unless necessary and explicitly accepted.
+- Next: resolve token/CLI compatibility without exposing credentials; then rerun deploy, require successful deploy step and read-only function listing of `role-gate`; only afterward perform actual OWNER/ADMIN/MEMBER password sign-in and cross-role permission tests.
+- Login release remains disabled. Production migrations, referral processing, and wallet changes remain on HOLD / NOT APPLIED.
+- Reference run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46879124922
