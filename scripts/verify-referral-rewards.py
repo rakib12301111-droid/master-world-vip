@@ -50,7 +50,8 @@ checks = {
  'Edge Function validates protected cron secret': 'REFERRAL_CRON_SECRET' in edge and 'x-cron-secret' in edge and 'SUPABASE_SERVICE_ROLE_KEY' in edge,
  'cron runs every 15 minutes through the project-bound DB Session Pooler': (
      '*/15 * * * *' in cron and 'secrets.SUPABASE_DB_URL' in cron
-     and 'postgres.lztbbrzeuyjkuiyzrsxp' in cron
+     and 'expected = "lztbbrzeuyjkuiyzrsxp"' in cron
+     and 'unquote(u.username or "") == "postgres." + expected' in cron
      and "set_config('request.jwt.claim.role','service_role',true)" in cron
      and 'public.process_eligible_referrals()' in cron
  ),
