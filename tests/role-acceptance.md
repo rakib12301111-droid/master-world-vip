@@ -49,3 +49,13 @@ Important distinction: a database password hash/credential and a prior sign-in t
 Next safe prerequisite: ADMIN and MEMBER must each confirm their own invitation/email and set their own password using the Supabase Auth flow. Do not request or store passwords, OTPs, recovery links, access tokens, or service keys in chat or repository files. Then run a dedicated non-production/read-only runtime acceptance workflow using protected GitHub Actions secrets and report redacted status only.
 
 Release rule: keep app login release flag disabled until every required positive and negative runtime test passes. No production migration, role reassignment, wallet mutation, or referral payout is authorized by this update.
+
+
+## User prerequisite and release gate — 2 December 2026, 18:45 Bangladesh time
+
+- [ ] ADMIN account owner independently confirms their own Supabase Auth invitation/email and sets a password.
+- [ ] MEMBER account owner independently confirms their own Supabase Auth invitation/email and sets a password.
+- Never send passwords, OTPs, recovery links, access tokens, or service keys to ChatGPT or commit them to the repository.
+- After both prerequisites, run the protected, redacted runtime acceptance workflow for OWNER, ADMIN, and MEMBER: actual password sign-in, expected-role positive access, cross-role negative access, forged-role/self-escalation/impersonation denial, protected RPC/API and RLS isolation, recovery-token behavior, and sign-out/session revocation.
+- Current result remains PARTIAL / NOT RUN for runtime acceptance. Role Gate deployment and database role mapping/permission checks retain their separately evidenced PASS status; they do not prove end-to-end login.
+- Release decision: LOGIN CLOSED until every required runtime case passes with redacted evidence. No production migration, role reassignment, wallet mutation, or referral payout is authorized.
