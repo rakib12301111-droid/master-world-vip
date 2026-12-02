@@ -2507,3 +2507,46 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Auth login release: HOLD.
 - Referral reward processing: HOLD until new-project implementation and tests.
 - Historical failed runs GitHub history-তে থাকবে; উপরের নতুন successful runs-ই বর্তমান সংশোধিত checks-এর evidence.
+
+
+## 2026-12-02 — Clean Rebuild Referral + Role Gate update (PR #56)
+
+### Referral Rewards — implementation and disposable verification PASS; production HOLD
+- Added and merged PR #56 into `clean-rebuild-master-world-vip`:
+  https://github.com/rakib12301111-droid/master-world-vip/pull/56
+- Merge commit: `9191d0c09f240c9acb05c5bbc87171f717d6db57`.
+- New migration: `supabase/migrations/20261202100000_clean_rebuild_referral_rewards.sql`.
+- New runtime test: `supabase/tests/clean-rebuild-referral-runtime.sql`.
+- New workflow: `.github/workflows/clean-rebuild-referral-disposable.yml`.
+- Referral schema is specifically for clean-rebuild project `arjgfuerunsxkonfkord`; it uses `user_roles.role`, `profiles.user_id`, and the existing append-only `wallet_ledger`. It must NOT be run on legacy project `lztbbrzeuyjkuiyzrsxp`.
+- Eligibility: Auth email confirmed, account age at least 24 hours, not banned, completed display-name profile, and referred user mapped as MEMBER. Referral attribution comes from Auth signup metadata and rejects self-referral.
+- Rewards default OFF. A verified OWNER must enable after at least BDT 100 confirmed referral funding exists. Processor is service_role-only, serialized, and idempotent; it credits BDT 50 to the direct Member and BDT 50 to the single OWNER from confirmed funding only.
+- Disposable PostgreSQL runtime Run `46878934882`: SUCCESS. Tests cover attribution, 24-hour eligibility, profile/email checks, no reward without funding, Owner enable gate, grants, and exactly-once Member + Owner ledger credits.
+- Same disposable referral workflow on merged clean branch Run `46879124556`: SUCCESS.
+- No real funds or live wallet were touched; rewards remain disabled until migration is explicitly applied and confirmed funding is supplied.
+
+### New-project migration preview — SUCCESS, no apply
+- Run `46879124626`: SUCCESS. Target-guarded preview and disposable migration/RLS tests passed; production apply job was SKIPPED.
+- Read-only migration history Run `46879124616`: SUCCESS. It confirms the new project already has versions `20261130120000` and `20261201090000`.
+- Exact pending migration set on `arjgfuerunsxkonfkord` is now:
+  1. `20261201120000_customer_order_worker_wallet.sql`
+  2. `20261202100000_clean_rebuild_referral_rewards.sql`
+- Dry-run listed exactly those two files. No Production DDL or data changes were made.
+- Do not create an approval marker or apply these migrations until the Owner explicitly supplies `APPLY-MASTER-WORLD-VIP-MIGRATIONS` as an approval, not merely as quoted instructions.
+
+### Interactive Login / Role Gate — still HOLD
+- Added target-guarded deployment workflow `.github/workflows/deploy-role-gate.yml` in PR #56.
+- Deployment Run `46879124922`: FAILURE at the pre-deploy check because GitHub Actions secret `NEW_SUPABASE_ACCESS_TOKEN` is absent. Supabase CLI was not run; no Edge Function deployment was attempted.
+- Existing Supabase management connector still returns Permission Denied. Do not substitute legacy project's token/credentials for the new project.
+- OWNER/ADMIN/MEMBER role mapping and database permission tests remain successful from Run `46874617026`, and source/disposable security checks from PR #56 passed.
+- Password-based interactive sign-in and live positive/negative Role Gate tests are NOT verified. Keep app login release disabled.
+- Next access step: add a fresh, new-project-scoped Supabase Access Token to GitHub repository Actions secret named exactly `NEW_SUPABASE_ACCESS_TOKEN`, or reauthorize the Supabase management connection for project `arjgfuerunsxkonfkord`. Never paste the token in chat. Then rerun the guarded role-gate deployment and read-only deployment audit; afterward run real sign-in/permission tests.
+
+### Current release gates
+- Referral source + disposable runtime: PASS.
+- New-project migration preview + disposable validation: PASS.
+- Production migration apply: HOLD — two migrations pending; explicit Owner approval required.
+- Referral real wallet credits: HOLD — migration not applied; rewards disabled; no confirmed funds posted.
+- Role Gate Edge Function deployment: HOLD — `NEW_SUPABASE_ACCESS_TOKEN` missing.
+- Interactive OWNER/ADMIN/MEMBER password login: HOLD — not yet tested.
+- Legacy Supabase project remains separate; no cross-project migration or referral write is permitted.
