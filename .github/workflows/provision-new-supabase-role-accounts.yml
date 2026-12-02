@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 15
     env:
       SUPABASE_URL: https://arjgfuerunsxkonfkord.supabase.co
+      NEW_APP_AUTH_REDIRECT_URL: ${{ secrets.NEW_APP_AUTH_REDIRECT_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.NEW_SUPABASE_SECRET_KEY }}
       DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
       OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
@@ -103,7 +104,7 @@ jobs:
           const base = process.env.SUPABASE_URL;
           const key = process.env.SUPABASE_SECRET_KEY;
           const email = process.env.MEMBER_GMAIL.trim().toLowerCase();
-          const redirectTo = "https://rakib12301111-droid.github.io/master-world-vip/";
+          const redirectTo = process.env.NEW_APP_AUTH_REDIRECT_URL;
           const response = await fetch(base + "/auth/v1/invite?redirect_to=" + encodeURIComponent(redirectTo), {
             method: "POST",
             headers: { apikey: key, "Content-Type": "application/json" },
