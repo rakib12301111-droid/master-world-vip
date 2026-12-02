@@ -3783,7 +3783,7 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 
 ## ৩ ডিসেম্বর ২০২৬ — পুনরায় GitHub Actions Run তালিকা যাচাই (সর্বশেষ API snapshot)
 
-- Branch `clean-rebuild-master-world-vip`-এর বর্তমান head: `43fe18bd5fd3e657dce4dc28a51bed498d8c25ef` (এই handover audit commit)।
+- Audit শুরুতে branch head ছিল `43fe18bd5fd3e657dce4dc28a51bed498d8c25ef`; এই আপডেটের পর handover-এর নতুন verified branch head/commit: `c4a846e5bc0f00881107bab87d9cd6caf2c7786c`।
 - GitHub Actions API-তে branch-filtered run list (per_page=100; total_count=299) পুনরায় পরীক্ষা করা হয়েছে। সর্বশেষ দৃশ্যমান run-গুলোর মধ্যে নতুন PAT-only workflow source commit `7715a58...` / cleanup `ae7cec...`-এর পর কোনো নতুন manual `workflow_dispatch` run নেই। তাই নতুন token দিয়ে API access সফল হয়েছে কি না এখনো প্রমাণিত নয়।
 - সর্বশেষ Auth workflow run #10, ID `46934918483`, event `push`, commit `4544d242ad38750840d2e9660cd81b90e8d6b140`, failure, attempt 1। এটি পুরোনো “configured PAT fallback” step-সহ workflow revision; নতুন PAT-only step-সহ run নয়।
 - Auth runs #7 (ID `46932747473`), #8 (ID `46933227271`), #10 আলাদা run ID এবং প্রত্যেকটি attempt 1; এগুলো একই run-এর পুনরায় attempt নয়। তবে একই Auth configuration stage-এ বারবার push-triggered run হওয়ায় কাজের পুনরাবৃত্তি হয়েছে। Run #9 ID `46933627128` API snapshot-এ এখনও queued; এই audit-এ cancel করা হয়নি এবং পুনরায় trigger করা হবে না।
