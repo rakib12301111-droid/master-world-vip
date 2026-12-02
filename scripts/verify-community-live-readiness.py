@@ -34,10 +34,17 @@ migration_block = (
     if migration_block_start >= 0 and migration_block_end > migration_block_start
     else ""
 )
-workflow_migrations = sorted(
-    re.findall(r"\b[0-9]{12,14}_[A-Za-z0-9_-]+\.sql\b", migration_block)
+workflow_migrations = re.findall(
+    r"\b[0-9]{12,14}_[A-Za-z0-9_-]+\.sql\b", migration_block
 )
 repository_migrations = sorted(p.name for p in migration_files)
+workflow_migration_set = set(workflow_migrations)
+repository_migration_set = set(repository_migrations)
+migration_inventory_complete = (
+    workflow_migration_set == repository_migration_set
+    and len(workflow_migrations) == len(workflow_migration_set)
+    and len(repository_migrations) == len(repository_migration_set)
+)
 required_migrations = [
     "20261121120000_facebook_setup_orders.sql",
     "20261121130000_facebook_setup_feedback.sql",
@@ -58,9 +65,7 @@ required_migrations = [
 ]
 checks = {
     "Supabase migration versions are unique": migration_version_unique,
-    "production workflow covers every SQL migration exactly once": (
-        workflow_migrations == repository_migrations
-    ),
+    "production workflow covers every SQL migration exactly once": migration_inventory_complete,
     "all latest database migrations are present": all(
         Path("supabase/migrations", name).exists() for name in required_migrations
     ),
@@ -199,6 +204,12 @@ checks = {
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + " — " + name)
+if not migration_inventory_complete:
+    missing = sorted(repository_migration_set - workflow_migration_set)
+    unexpected = sorted(workflow_migration_set - repository_migration_set)
+    duplicates = sorted({name for name in workflow_migrations if workflow_migrations.count(name) > 1})
+    print(f"Migration inventory diagnostics — missing: {missing}; unexpected: {unexpected}; duplicates: {duplicates}")
+
 failed = [name for name, passed in checks.items() if not passed]
 if failed:
     print(f"\n{len(failed)} readiness check(s) failed.", file=sys.stderr)
