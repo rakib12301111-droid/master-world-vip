@@ -3432,3 +3432,13 @@ The earlier target-guarded dry-run and disposable SQL tests remain green, but ne
 
 ### পরবর্তী নিরাপদ ধাপ
 ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password set করার পর protected GitHub Actions secret-এ credentials নিরাপদে provision করে read-only runtime acceptance workflow চালাতে হবে। কোনো password বা token log-এ print করা যাবে না।
+
+
+## ২ ডিসেম্বর ২০২৬ — পরবর্তী পদক্ষেপ নিশ্চিতকরণ (১৮:৪৫ বাংলাদেশ সময়)
+
+- বর্তমান release decision অপরিবর্তিত: **LOGIN CLOSED**।
+- OWNER/ADMIN/MEMBER role mapping এবং database role-table permission check আগের যাচাইকৃত evidence অনুযায়ী PASS; Role Gate deployment/listing-ও PASS।
+- OWNER-এর Auth email confirmed, password credential আছে এবং prior sign-in record আছে। ADMIN ও MEMBER-এর email এখনো confirmed নয় এবং password credential সেট হয়নি—সর্বশেষ read-only Auth audit Run [46706247413](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46706247413)।
+- **একমাত্র ব্যবহারকারী-পক্ষের prerequisite:** ADMIN ও MEMBER প্রত্যেকে নিজের Supabase Auth invitation/email নিজে confirm করে নিজের password set করবেন। Password, OTP, recovery link বা token কাউকে/ChatGPT-কে দেবেন না।
+- এরপর protected GitHub Actions secret ব্যবহার করে credential values log না করে তিনটি account-এর real password sign-in এবং positive/negative role-isolation runtime acceptance চালাতে হবে। এই পরীক্ষা এখনো চালানো হয়নি।
+- সব আবশ্যিক runtime test redacted evidence-সহ PASS না হওয়া পর্যন্ত app login release flag বন্ধ থাকবে। এই নথি আপডেট কোনো production migration, role change, wallet mutation বা referral payout অনুমোদন করে না।
