@@ -4,6 +4,17 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      execute_rewards:
+        description: "Run the protected referral processor now (requires rewards enabled and fully confirmed funding)"
+        required: true
+        type: boolean
+        default: false
+  push:
+    branches: [fix/referral-db-cron-processor-20261202]
+    paths:
+      - ".github/workflows/process-referral-rewards.yml"
+      - "scripts/verify-referral-rewards.py"
 
 permissions:
   contents: read
@@ -16,26 +27,65 @@ jobs:
   process:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
-      - name: Validate protected secrets
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          REFERRAL_CRON_SECRET: ${{ secrets.REFERRAL_CRON_SECRET }}
+      - name: Validate exact legacy referral project and Session Pooler
+        shell: bash
         run: |
           set -euo pipefail
-          test -n "${SUPABASE_URL:-}" || { echo "::error::Missing SUPABASE_URL Actions secret."; exit 1; }
-          test -n "${REFERRAL_CRON_SECRET:-}" || { echo "::error::Missing REFERRAL_CRON_SECRET Actions secret."; exit 1; }
-          case "$SUPABASE_URL" in https://*.supabase.co) ;; *) echo "::error::SUPABASE_URL must be the HTTPS Supabase project URL."; exit 1;; esac
+          test -n "${SUPABASE_DB_URL:-}" || { echo "::error::Missing SUPABASE_DB_URL Actions secret."; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit, unquote
+          expected = "lztbbrzeuyjkuiyzrsxp"
+          u = urlsplit(os.environ["SUPABASE_DB_URL"].strip())
+          assert u.scheme in ("postgres", "postgresql"), "not a PostgreSQL URI"
+          assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Supabase Session Pooler"
+          assert unquote(u.username or "") == "postgres." + expected, "SUPABASE_DB_URL targets a different project"
+          assert u.port == 5432 and u.path == "/postgres", "expected Session Pooler port 5432 and database postgres"
+          print("PASS: referral processor is bound to the legacy referral project Session Pooler; credentials suppressed.")
+          PY
 
-      - name: Process verified eligible referrals
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          REFERRAL_CRON_SECRET: ${{ secrets.REFERRAL_CRON_SECRET }}
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Read-only verify referral processor and execute permission
+        shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail-with-body --silent --show-error \
-            --request POST \
-            --header "x-cron-secret: $REFERRAL_CRON_SECRET" \
-            --header "content-type: application/json" \
-            "$SUPABASE_URL/functions/v1/process-referral-rewards")"
-          echo "$response" | jq '{ok, result}'
+          export PGSSLMODE=require
+          result="$(psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -At -F '|' -c "
+            select current_database(),
+                   to_regprocedure('public.process_eligible_referrals()') is not null,
+                   has_function_privilege('service_role','public.process_eligible_referrals()','EXECUTE');
+          ")"
+          [[ "$result" == "postgres|t|t" ]] || {
+            echo "::error::Referral processor function or service_role permission is missing on the approved target."
+            exit 1
+          }
+          echo "PASS: database target, referral processor function and service_role grant verified read-only."
+
+      - name: Process confirmed eligible referrals
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.execute_rewards == true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PGSSLMODE=require
+          result="$(psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -At <<'SQL'
+          begin;
+          select set_config('request.jwt.claim.role','service_role',true);
+          select public.process_eligible_referrals();
+          commit;
+          SQL
+          )"
+          result_json="$(printf '%s\n' "$result" | tail -n 1)"
+          echo "$result_json" | jq -e 'type == "object" and (.paused == true or .paused == false)' >/dev/null
+          echo "$result_json" | jq '{paused, qualified, new_entitlements, credited_referrals, waiting_for_country, waiting_for_exchange_rate, waiting_for_funds, reason}'
+          echo "Referral processor completed. Credits remain gated by rewards_enabled, exactly one verified Owner, verified country/FX and confirmed funds covering both 100% entitlements."
+
+      - name: Report safe preflight-only run
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.execute_rewards != true)
+        run: echo "Read-only preflight passed. Referral processing was not invoked in this run."
