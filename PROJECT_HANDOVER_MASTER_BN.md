@@ -3491,3 +3491,42 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - বর্তমান blocker অপরিবর্তিত: ADMIN ও MEMBER-এর `email_confirmed_at` নেই, `encrypted_password` ফাঁকা, successful sign-in নেই। তাদের নিজ নিজ mailbox/account holder-এর confirmation ও password setup আবশ্যক। OWNER-এর পূর্বের credential status অপরিবর্তিত।
 - পরবর্তী ধাপ: Supabase Dashboard > Authentication > Users-এ exact mapped ADMIN ও MEMBER account-এর invitation status দেখে Supabase-supported invite acceptance/re-invitation action ব্যবহার করতে হবে; invite link/OTP/password কখনো chat বা logs-এ দেওয়া যাবে না। Account holder-ই link গ্রহণ ও password set করবেন। এরপর তিন role-এর password sign-in এবং positive/negative cross-role runtime tests চালাতে হবে।
 - Login release **CLOSED** থাকবে। কোনো account confirmation, password reset/set, role write, production migration, wallet/referral mutation বা login release এই update-এ করা হয়নি।
+
+
+
+
+## ২ ডিসেম্বর ২০২৬ — International Free Income মডিউল UI সংযোজন (OWNER / ADMIN / MEMBER)
+
+### ব্যবহারকারীর নিশ্চিত scope
+- MASTER WORLD VIP-এর একই অ্যাপের মধ্যে, আগের 24/7 Automatic Work থেকে সম্পূর্ণ আলাদা `International Free Income` মডিউল।
+- OWNER, ADMIN ও MEMBER—তিনটি role-ই নিজ নিজ dashboard থেকে মডিউলে প্রবেশ করতে পারবেন; role অনুযায়ী কন্ট্রোল আলাদা থাকবে।
+- Member-এর জন্য বিনামূল্যে যোগদান; কোনো বাধ্যতামূলক deposit, task, ad click বা ad view নয়।
+- Member অ্যাপ ব্যবহার না করলেও যোগ্যতা/হিসাব চলতে পারে—তবে কেবল partner contract, platform capability, local law এবং consent policy তা সমর্থন করলে।
+- কেবল বাস্তবে পাওয়া, যাচাইকৃত ও settled sponsor/partner revenue থেকে policy অনুযায়ী ভাগ বণ্টন হবে। আয় না থাকলে ব্যালেন্স শূন্য; USD ও স্থানীয় মুদ্রার হিসাব পৃথক; wallet credit ও payout evidence-backed ledger-এ হবে।
+- স্পষ্ট ও প্রত্যাহারযোগ্য consent, bandwidth/data cap, stop control, privacy, multi-account/fake-traffic detection এবং duplicate payout protection আবশ্যক।
+- OWNER global partner/policy/revenue-share control; ADMIN কেবল OWNER-বরাদ্দ operations/monitoring; MEMBER কেবল নিজের eligibility, income ও wallet তথ্য দেখবেন।
+
+### এই update-এ repository-তে করা পরিবর্তন
+- নতুন `app/international-income/index.html`: International Free Income-এর role-aware module UI; partner, income, wallet, consent, fraud/security এবং OWNER/ADMIN control sections।
+- নতুন `app/international-income/index.js`: বিদ্যমান Supabase session ও deployed `role-gate` দিয়ে OWNER/ADMIN/MEMBER access যাচাই; অননুমোদিত বা অচেনা role হলে access বন্ধ।
+- `app/owner/dashboard.html`, `app/admin/dashboard.html`, `app/member/dashboard.html`—তিনটি dashboard-এ নতুন module card ও link যোগ। আগের dashboard module বা code মুছে/প্রতিস্থাপন করা হয়নি।
+- Branch: `clean-rebuild-master-world-vip`। Commits:
+  - Module page: `e8b67d47c1c3675306797773779c903ead673ccb`
+  - Role gate script: `1e3f3a36629cc0590c24849a695d7f61850f73d2`
+  - Member dashboard: `e5ed67cdc628887e40839bdfd2f84ef0ac6beebd`
+  - Admin dashboard: `f0e44af71f9344872bdab7c1ab4fb2194169b75a`
+  - Owner dashboard: `fd8e1e367f54866521ce72111aeab56c9a2473c1`
+
+### বর্তমান বাস্তব অবস্থা ও সীমাবদ্ধতা
+- এটি UI/navigation ও role-gated access scaffold; **আসল আয়, partner SDK, bandwidth sharing, member income calculation, ledger posting বা payout backend তৈরি/চালু হয়নি**।
+- Infatica বা অন্য কোনো partner-এর লিখিত approval, বাংলাদেশসহ দেশভিত্তিক availability, rate card, SDK terms বা payout contract এখনো যাচাইকৃত/অনুমোদিত নয়। কোনো partner connected বলা যাবে না।
+- PWA background execution সীমাবদ্ধ; Android native SDK দরকার হতে পারে। Member-এর স্পষ্ট consent ছাড়া device/bandwidth resource ব্যবহার করা যাবে না।
+- UI-তে স্পষ্টভাবে দেখানো হয়েছে যে partner অনুমোদিত/সংযুক্ত নয়, আয় ও payout চালু নয়, এবং balance শূন্য থাকবে।
+- কোনো database migration, production write, wallet mutation, payout, referral mutation, secret পরিবর্তন বা production login release করা হয়নি।
+
+### পরবর্তী নিরাপদ কাজ
+1. তিনটি dashboard ও নতুন module-এর static/role-gate CI checks এবং GitHub Pages deploy ফলাফল যাচাই।
+2. Infatica ও বিকল্প provider-এর কাছ থেকে লিখিত partner eligibility, Bangladesh/worldwide coverage, per-country payout terms, SDK/PWA/Android permissions, consent/privacy requirements এবং payment terms যাচাই।
+3. Partner contract নিশ্চিত হওয়ার আগে bandwidth-sharing SDK বা income promise implement/activate নয়।
+4. তারপর isolated test database-এ আলাদা International Income schema/ledger, fraud controls, consent records ও reconciliation tests তৈরি; production migration/payout-এর জন্য বিদ্যমান approval/safety gates বজায় থাকবে।
+5. OWNER/ADMIN/MEMBER login runtime acceptance এখনও পৃথক blocker; login release CLOSED থাকবে যতক্ষণ না আগের handover-এ বর্ণিত সব positive/negative tests PASS হয়।
