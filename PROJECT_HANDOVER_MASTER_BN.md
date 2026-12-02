@@ -3697,3 +3697,15 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - এই commit-এর জন্য GitHub Actions push event run খুঁজে পাওয়া যায়নি; তাই `configure-new-app-auth` job শুরু হয়েছে বা সফল হয়েছে বলা যাচ্ছে না।
 - Browser automation দিয়ে Run workflow চাপার চেষ্টাও শুরু হয়নি; automation service wallet balance `-$0.208` হওয়ায় run শুরু করতে অস্বীকার করেছে। ব্যবহারকারীকে কোনো top-up দিতে বলা হচ্ছে না।
 - পরবর্তী নির্ভরযোগ্য ধাপ: GitHub Actions UI-তে Deploy MASTER WORLD VIP Role Gate workflow-তে clean-rebuild-master-world-vip branch নির্বাচন করে Run workflow চাপা; তারপর run ID/job logs যাচাই।
+
+
+## ২ ডিসেম্বর ২০২৬ — Supabase Management API 401 বিশ্লেষণ ও PAT fallback সংশোধন
+
+- ব্যবহারকারীর দেওয়া Run #7-এর log-এ GET /v1/projects/$PROJECT_REF/api-keys?reveal=true request HTTP 401 দিয়ে ব্যর্থ হয়েছে। এটি API-তে পাঠানো Management API token গ্রহণ করা হয়নি—এমন প্রমাণ; Publishable Key উদ্ধার হয়নি, Auth URL/redirect config বা Edge Function secret update ধাপেও পৌঁছায়নি।
+- .github/workflows/deploy-role-gate.yml-এর publishable-key step সংশোধন করে এখন NEW_SUPABASE_ACCESS_TOKEN ব্যর্থ হলে SUPABASE_ACCESS_TOKEN দিয়ে দ্বিতীয়বার চেষ্টা করবে। উভয় token-ই 401 হলে পরিষ্কার error দেবে; 403 হলে অনুমতি/Project scope সমস্যা আলাদা করে জানাবে। Token ও key mask করা থাকবে।
+- সংশোধনের commit: 9345bd25cd18d21a061cb942877e5f04e7e118fd। Branch clean-rebuild-master-world-vip-এ ফাইল পুনরায় পড়ে নিশ্চিত করা হয়েছে যে fallback code commit হয়েছে।
+- এই commit SHA-এর জন্য GitHub Actions push run lookup-এ কোনো run পাওয়া যায়নি। তাই সংশোধিত step execute হয়েছে বা Auth setup সফল হয়েছে—এমন দাবি করা যাবে না।
+- পরবর্তী ধাপ: GitHub Actions UI-তে Deploy MASTER WORLD VIP Role Gate workflow খুলে clean-rebuild-master-world-vip branch-এ Run workflow চাপতে হবে। তারপর নতুন run ID ও configure-new-app-auth job logs পরীক্ষা করতে হবে।
+- যদি উভয় token 401 দেয়, GitHub Secrets-এ token-এর validity/expiry এবং সঠিক Supabase project access যাচাই করতে হবে। যদি 403 দেয়, API Keys read ও API Key Secrets read এবং project scope অনুমতি যাচাই করতে হবে। Token value কখনো chat/log-এ প্রকাশ করা যাবে না।
+- Login Release এখনো false থাকবে। OWNER/ADMIN real password login ও ADMIN-এর Owner-only action denial tests সব PASS না হওয়া পর্যন্ত Login enable করা যাবে না।
+- TinyFish wallet top-up বা ব্যবহারকারীর ব্যক্তিগত payment প্রয়োজন নেই।
