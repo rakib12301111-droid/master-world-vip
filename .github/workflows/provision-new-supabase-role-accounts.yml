@@ -33,12 +33,17 @@ jobs:
           set -euo pipefail
           test -n "${SUPABASE_SECRET_KEY:-}" || { echo "::error::NEW_SUPABASE_SECRET_KEY is missing"; exit 1; }
           test -n "${DATABASE_URL:-}" || { echo "::error::NEW_SUPABASE_DB_URL is missing"; exit 1; }
+          test -n "${NEW_APP_AUTH_REDIRECT_URL:-}" || { echo "::error::NEW_APP_AUTH_REDIRECT_URL is missing; refusing to send an invitation to an unknown app URL."; exit 1; }
           test -n "${OWNER_GMAIL:-}" && test -n "${ADMIN_GMAIL:-}" && test -n "${MEMBER_GMAIL:-}" || { echo "::error::A role email secret is missing"; exit 1; }
           [[ "$SUPABASE_SECRET_KEY" == sb_secret_* ]] || { echo "::error::Expected the new project's sb_secret_ API key type"; exit 1; }
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse, unquote
           expected = "arjgfuerunsxkonfkord"
+          redirect = urlparse(os.environ["NEW_APP_AUTH_REDIRECT_URL"])
+          assert redirect.scheme == "https" and redirect.hostname, "new app redirect must be an absolute HTTPS URL"
+          assert redirect.hostname.lower() not in {"localhost", "127.0.0.1", "rakib12301111-droid.github.io"}, "refusing to send an invitation to the legacy Pages site or a local host"
+          assert redirect.path not in ("", "/"), "new app redirect must point to an app route, not a generic domain root"
           u = urlparse(os.environ["DATABASE_URL"])
           assert os.environ["SUPABASE_URL"] == f"https://{expected}.supabase.co", "wrong Supabase URL"
           assert u.scheme in ("postgres", "postgresql"), "not a PostgreSQL URI"
