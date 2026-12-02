@@ -5,6 +5,7 @@ on:
     branches: [clean-rebuild-master-world-vip]
     paths:
       - ".github/workflows/auth-readiness-audit.yml"
+      - ".github/workflows/provision-new-supabase-role-accounts.yml"
   workflow_dispatch:
 
 permissions:
