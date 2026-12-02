@@ -3562,3 +3562,10 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - **এখনো বাকি:** নতুন অ্যাপের সুনির্দিষ্ট HTTPS URL নিশ্চিত করা; GitHub Actions secret `NEW_APP_AUTH_REDIRECT_URL` এবং Supabase Function secret `APP_AUTH_ALLOWED_ORIGIN` একই নতুন অ্যাপ origin/route অনুযায়ী সেট করা; role-gate Function deploy করা; MEMBER invitation/confirmation/password setup প্রয়োজন হলে সম্পন্ন করা; OWNER/ADMIN/MEMBER-এর বাস্তব password login এবং cross-role deny tests চালানো।
 - `app/shared/config.js`-এ anon key এখনো খালি এবং `authReleaseEnabled: false`; login ইচ্ছাকৃতভাবে বন্ধ। live positive/negative role tests PASS না হওয়া পর্যন্ত এই flag চালু করা যাবে না।
 - এই কাজগুলো branch `clean-rebuild-master-world-vip`-এ; `main`/public Pages-এ deploy বা merge করা হয়নি। কোনো Production migration apply করা হয়নি।
+
+
+### অতিরিক্ত ২০২৬-১২-০২ যাচাই
+- Provision Run #14: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46930584761 — FAIL at “Validate exact target and role inputs”; PostgreSQL install, invitation, role write বা পরবর্তী ধাপ চালানো হয়নি। কারণ নতুন অ্যাপের `NEW_APP_AUTH_REDIRECT_URL` secret অনুপস্থিত/খালি; fail-closed guard কাজ করেছে।
+- Role Gate Deploy Run #6: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46930617017 — Supabase নতুন project-এ `role-gate` function ACTIVE হিসেবে deploy/list-verify হয়েছে। তবে `APP_AUTH_ALLOWED_ORIGIN` secret সেট না থাকলে function কোনো browser origin-কে অনুমতি দেবে না; এটি ইচ্ছাকৃত fail-closed আচরণ।
+- Auth Security Source Checks Run #147 PASS: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46930596675 — ওই commit-এর source checks সফল। পরের CORS পরিবর্তনের পর Run #148/#149 FAIL ছিল stale test assertion-এর কারণে; assertion সংশোধনের commit `a30d5c2e9af174a4209e9c48b7796c746879f11b`-এ নতুন Run #150 শুরু হয়েছে এবং ফলাফলের অপেক্ষা।
+- কোনো invitation পাঠানো হয়নি Run #14-এ; কোনো password reset বা login test করা হয়নি। Login flag বন্ধই আছে।
