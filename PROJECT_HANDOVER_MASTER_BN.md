@@ -2381,3 +2381,14 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - MEMBER invitation / login activation: HOLD.
 - Referral reward processor: HOLD until the two required secrets are correctly configured and endpoint/auth are verified.
 - Android dual-mode feature: build pending and physical-device acceptance still required.
+
+
+### CI remediation verification — ২ ডিসেম্বর ২০২৬, ১১:২৭ UTC
+- Android APK Run `46871095324`: **SUCCESS**; all job steps passed, including `Build installable debug APK` and `Upload APK artifact`. URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46871095324
+- Android PR validation Run `46871147014`: **SUCCESS**; all job steps passed. URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46871147014
+- Corrected migration-safety workflow now parses and executes its static checks. Run `46871147074` is **FAILURE at real readiness validation**, not YAML/job parsing. All preceding static checks passed; `verify-community-live-readiness.py` failed on two genuine source gaps:
+  1. Production migration workflow does not yet cover every SQL migration exactly once.
+  2. Required Work & Earn job-board, 4,000-project registry and project automation engine migrations are absent from the current `main` / `new-master-world-vip-app` migration directory. They exist on separate draft planning PR #20 branch `planning/4000-automated-project-economy` (40 migrations vs 30 on main). Do not copy/merge those migrations blindly; inspect dependencies and the full draft PR first.
+- Migration safety Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46871147074
+- This feature branch is still PR #53 against `new-master-world-vip-app`; no PR merge and no Production database change were made.
+- Android CI build success proves compilation and artifact upload only; it does not replace physical Realme Android 13 network-mode acceptance testing.
