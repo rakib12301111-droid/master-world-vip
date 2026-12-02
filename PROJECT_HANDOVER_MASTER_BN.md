@@ -3727,3 +3727,14 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - পুরোনো workflow run history/log মুছে ফেলা হবে না: এগুলো নিরাপত্তা ও deployment audit evidence। সফল Role Gate deployment, Auth/RLS/source security, role mapping tests, এবং `PROJECT_HANDOVER_MASTER_BN.md`-ও প্রয়োজনীয় রেকর্ড—মুছবেন না।
 - এই মুহূর্তে নিশ্চিতভাবে অপ্রয়োজনীয় কোনো source file শনাক্ত হয়নি; অনুমান করে workflow, migration, secrets, বা project files delete করা হয়নি।
 - পরবর্তী কাজ: Supabase Management API token-এ target project scope এবং API Keys read + API Key Secrets read permission ঠিক করা; তারপর কেবল Auth configuration পুনরায় যাচাই। Login Release `false` থাকবে যতক্ষণ OWNER/ADMIN real password login এবং OWNER-only positive/negative authorization tests PASS না হয়।
+
+
+## ২ ডিসেম্বর ২০২৬ — Auth token blocker-এর নিরাপদ workflow প্রস্তুতি
+
+- Supabase-এর বর্তমান PAT নথি অনুযায়ী scoped PAT-এর permission token তৈরির সময় নির্ধারিত হয়; বিদ্যমান scoped token-এর permission পরে edit করা যায় না—প্রয়োজনে নতুন token তৈরি করে GitHub Secret replace করতে হবে।
+- .github/workflows/deploy-role-gate.yml আপডেট: workflow এখন শুধু workflow_dispatch-এ চলবে; file push হলেই আর ব্যর্থ Auth run তৈরি হবে না। আগেই ACTIVE/verify_jwt=true হিসেবে যাচাইকৃত Role Gate-কে এই Auth setup workflow থেকে আর redeploy করা হবে না।
+- 403 error message-এ এখন প্রয়োজনীয় scope স্পষ্ট দেখাবে: target project scope; API Keys Read; API Key Secrets Read; Auth config Read and write; Project settings Read and write; Edge function secrets Read and write। GitHub Contents write permission GITHUB_TOKEN দিয়ে আলাদা ভাবে ব্যবহৃত হয়।
+- Workflow update commit: b818715fc7c155a198100aaf5c606f1c8424349e। এই commit নিজে কোনো workflow run শুরু করে না।
+- পরবর্তী নির্ভরতা: Supabase account owner-কে Supabase Dashboard → Account → Access Tokens-এ target project arjgfuerunsxkonfkord scope করে উপরের সীমিত permission-সহ নতুন PAT তৈরি করতে হবে; এরপর GitHub repo Settings → Secrets and variables → Actions-এ NEW_SUPABASE_ACCESS_TOKEN secret-এর value replace করতে হবে। Token value chat-এ দেওয়া যাবে না।
+- Secret replace হওয়ার পরই GitHub Actions-এ Deploy MASTER WORLD VIP Role Gate workflow-র Run workflow দিয়ে Auth configuration চালাতে হবে। সফল run-এ Auth URL, signup disable, Edge Function origin secret, publishable key config update যাচাই হবে। authReleaseEnabled: false থাকবে।
+- OWNER/ADMIN real password login ও server-side Owner-only positive/negative authorization tests এখনো অসম্পন্ন; Login Release বন্ধ। কোনো user payment/top-up প্রয়োজন নেই।
