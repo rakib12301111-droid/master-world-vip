@@ -3690,3 +3690,10 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - এরপর real login এবং OWNER-only positive/negative authorization tests চালাতে হবে। সব PASS না হওয়া পর্যন্ত authReleaseEnabled: false অপরিবর্তিত থাকবে।
 
 **অর্থনৈতিক সীমা:** TinyFish wallet top-up বা $10/$25/$50 payment এই GitHub Actions workflow চালানোর পূর্বশর্ত নয়; ব্যবহারকারীর কাছ থেকে কোনো payment প্রয়োজন নেই।
+
+
+## ২ ডিসেম্বর ২০২৬ — Workflow পুনরায় চালানোর চেষ্টা
+- `.github/workflows/deploy-role-gate.yml`-এ push-trigger মন্তব্যসহ একটি workflow-file commit করা হয়েছে: `19639f001f6ddffe421f0d15c093767f1ca3b648`। উদ্দেশ্য ছিল clean branch-এ workflow পুনরায় চালু করা।
+- এই commit-এর জন্য GitHub Actions push event run খুঁজে পাওয়া যায়নি; তাই `configure-new-app-auth` job শুরু হয়েছে বা সফল হয়েছে বলা যাচ্ছে না।
+- Browser automation দিয়ে Run workflow চাপার চেষ্টাও শুরু হয়নি; automation service wallet balance `-$0.208` হওয়ায় run শুরু করতে অস্বীকার করেছে। ব্যবহারকারীকে কোনো top-up দিতে বলা হচ্ছে না।
+- পরবর্তী নির্ভরযোগ্য ধাপ: GitHub Actions UI-তে Deploy MASTER WORLD VIP Role Gate workflow-তে clean-rebuild-master-world-vip branch নির্বাচন করে Run workflow চাপা; তারপর run ID/job logs যাচাই।
