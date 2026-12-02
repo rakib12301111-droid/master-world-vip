@@ -3748,3 +3748,5 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - Workflow update commit: 7715a58fa5a15a40433672b1cfd9ea12a37cd1fc (branch: clean-rebuild-master-world-vip).
 - এই source update নিজে workflow run শুরু করেনি; Supabase API-তে token সফলভাবে গ্রহণ হয়েছে—এমন প্রমাণ নেই। পরবর্তী যাচাইয়ের জন্য GitHub Actions UI-তে Deploy MASTER WORLD VIP Role Gate workflow manual Run করতে হবে; run log-এ নতুন step title হবে “Read browser-safe publishable key using the new scoped PAT only”।
 - Login Release false থাকবে। কোনো Production migration, live login enable, wallet/payment বা top-up করা হয়নি।
+
+- অতিরিক্ত cleanup commit: ae7cecbdde0d2acd22bc270929161741aefbfbbd — workflow job environment থেকেও পুরোনো SUPABASE_ACCESS_TOKEN mapping সরানো হয়েছে; পুনরায় fetch করে নিশ্চিত করা হয়েছে যে legacy secret mapping নেই এবং new-token-only step আছে।
