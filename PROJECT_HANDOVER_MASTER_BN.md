@@ -2650,3 +2650,13 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Next safe action: if the complete token value from creation was saved securely, replace/update the GitHub **repository** Actions secret `NEW_SUPABASE_ACCESS_TOKEN` with that exact value. If the complete value is no longer available (the dashboard masks existing tokens), create a fresh scoped PAT, ensure it is authorized for the organization/project containing `arjgfuerunsxkonfkord` and has Edge Functions deploy/write plus function-list/read access, then immediately save its full value as that GitHub repository secret. Never paste the token into chat or logs. Do not grant broad legacy/full-account access just to bypass this error.
 - After saving the secret, rerun `.github/workflows/deploy-role-gate.yml` on `clean-rebuild-master-world-vip`. Require deploy HTTP 201 with `role-gate` ACTIVE and the read-only function listing to pass. A later 403 with explicit `missing_permissions` would indicate a scope issue; another 401 indicates the supplied secret value/authentication still needs correction.
 - Login remains disabled. No production migrations, wallet changes, or referral payouts were applied.
+
+
+## 2026-12-02 — Role Gate workflow updated to recognize both PAT secrets
+
+- Owner clarified that the GitHub repository contains both `NEW_SUPABASE_ACCESS_TOKEN` and `SUPABASE_ACCESS_TOKEN`.
+- Updated `.github/workflows/deploy-role-gate.yml` on `clean-rebuild-master-world-vip` (commit `c8005e68d20b0223788d74efbb6a7fbce075d1fa`) to read both repository secrets without printing either value.
+- Deployment tries `NEW_SUPABASE_ACCESS_TOKEN` first. It tries `SUPABASE_ACCESS_TOKEN` only if Supabase responds specifically with HTTP 401 and `JWT could not be decoded` for the first token. A 403/permission response or any other error stops immediately; no broad retry is performed.
+- If deployment succeeds, the workflow carries the accepted token (masked) into the read-only function-list verification step. Target remains the clean rebuild project `arjgfuerunsxkonfkord`; no legacy project ref or database credentials were changed.
+- This is a workflow-code update only. It does not prove either GitHub secret contains the expected full PAT, and it does not mean Role Gate is deployed yet. Await the next workflow run and inspect its deploy/listing results.
+- Login remains disabled; no production migrations, wallet changes, or referral payouts were applied.
