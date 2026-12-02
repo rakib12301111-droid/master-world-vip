@@ -3539,3 +3539,13 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - ADMIN dashboard commit `f0e44af71f9344872bdab7c1ab4fb2194169b75a`: Auth Security Source Checks Run [46889213096](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46889213096) SUCCESS; both `source-security` and `disposable-postgres` jobs SUCCESS।
 - OWNER dashboard commit `fd8e1e367f54866521ce72111aeab56c9a2473c1`: Auth Security Source Checks Run [46889225617](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46889225617) SUCCESS।
 - এই checks হলো source/disposable-test evidence; production Pages deployment বা real income service activation নয়। Branch `clean-rebuild-master-world-vip`-এ কাজ রাখা হয়েছে; `main`-এ merge বা public deployment করা হয়নি। Login remains CLOSED as separately gated.
+
+## ২০২৬-১২-০২ — MEMBER Invitation পুরোনো Project-এ Redirect হওয়া প্রতিরোধ
+
+- Gmail-এ পাওয়া ২০২৬-১১-২৮ তারিখের `rakib12301111+member@gmail.com` invitation link-এর Supabase host ছিল legacy project `lztbbrzeuyjkuiyzrsxp`; এটি নতুন project-এর MEMBER invitation নয়।
+- ২০২৬-১২-০১ তারিখের invitation নতুন project `arjgfuerunsxkonfkord` থেকে primary Gmail `rakib12301111@gmail.com`-এ এসেছে; এটি MEMBER alias mailbox-এ পাঠানো invitation-এর প্রমাণ নয়।
+- Provisioning workflow commit `162f1f107dc29d95b6d44d2b575abc9f8bfe8934`: legacy Pages redirect hardcode সরানো হয়েছে। এখন `NEW_APP_AUTH_REDIRECT_URL` secret বাধ্যতামূলক; না থাকলে invite পাঠানোর আগেই workflow fail-closed হবে।
+- Source regression test commit `c340952343c93223feac15071c320e1e1692afe7`; redirect/handover note commit `ddfa389ea6074449b5a577e1e3ba81c96938756b`।
+- সঠিক নতুন অ্যাপের deployed HTTPS URL এখনো যাচাই করা হয়নি; তাই secret value অনুমান করে বসানো বা নতুন invitation পাঠানো হয়নি।
+- MEMBER account/mapping, invitation acceptance, password setup এবং OWNER/ADMIN/MEMBER-এর positive ও cross-role negative login test pending। Auth release disabled থাকবে।
+- পরবর্তী ধাপ: নতুন app-এর প্রকৃত deployed entry URL যাচাই করে GitHub repository secret `NEW_APP_AUTH_REDIRECT_URL` সেট করা; তারপর rate-limit/SMTP readiness যাচাই করে MEMBER-এর জন্য একবার invite workflow চালানো। পুরোনো invitation link ব্যবহার করা যাবে না।
