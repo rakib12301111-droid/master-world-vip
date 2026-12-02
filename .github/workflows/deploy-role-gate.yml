@@ -149,7 +149,10 @@ jobs:
           commit="$(jq -r '.commit.sha' "$RUNNER_TEMP/put-response.json")"
           test -n "$commit" && test "$commit" != "null"
           echo "PASS: public Supabase client config committed to clean branch; authReleaseEnabled remains false."
+  # Role Gate was already deployed and independently listed as ACTIVE with verify_jwt=true.
+  # Do not redeploy it on ordinary workflow-file pushes; retain manual dispatch for intentional redeploys.
   deploy-role-gate:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
