@@ -2660,3 +2660,12 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - If deployment succeeds, the workflow carries the accepted token (masked) into the read-only function-list verification step. Target remains the clean rebuild project `arjgfuerunsxkonfkord`; no legacy project ref or database credentials were changed.
 - This is a workflow-code update only. It does not prove either GitHub secret contains the expected full PAT, and it does not mean Role Gate is deployed yet. Await the next workflow run and inspect its deploy/listing results.
 - Login remains disabled; no production migrations, wallet changes, or referral payouts were applied.
+
+
+## 2026-12-02 — Role Gate deploy token fallback and raw-source upload fix
+
+- Workflow run `46883602438` (run #4, commit `c8005e68d20b0223788d74efbb6a7fbce075d1fa`) confirmed the dedicated `NEW_SUPABASE_ACCESS_TOKEN` receives HTTP 401 `JWT could not be decoded`, then the separately configured `SUPABASE_ACCESS_TOKEN` passed authentication. The second token reached the deploy handler, which returned HTTP 400 because the endpoint could not find `source/index.ts`.
+- Official Supabase Management API guidance describes uploading source files as multipart form data; a Supabase maintainer clarification says the file need not be a ZIP. The previous workflow incorrectly sent a ZIP as the single `file` upload.
+- Updated `.github/workflows/deploy-role-gate.yml` on `clean-rebuild-master-world-vip` to upload the staged raw `index.ts` source file as the multipart `file` field. Both token secrets remain supported, with fallback to `SUPABASE_ACCESS_TOKEN` only after the dedicated token returns the exact JWT-decode 401. Commit: `f82d801bfd3bad251e875e974fd732b24252499e`.
+- Push should automatically start Role Gate Deploy run #5. Await its result. Required evidence remains HTTP 201 with `role-gate` ACTIVE and `verify_jwt=true`, followed by successful read-only function listing. Do not claim deployed until both pass.
+- Login remains disabled; no production migrations, wallet changes, or referral payouts were applied.
