@@ -2338,3 +2338,12 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - **Health Check SUCCESS** কেবল read-only health workflow-এর ফল হিসেবে থাকবে।
 - এই audit-এ কোনো secret value, password, token বা personal email লেখা হয়নি।
 - পরবর্তী কাজের ক্রম: (১) Referral workflow secret-name mapping যাচাই, (২) APK Java source/PR সংশোধন, (৩) migration workflow-এর প্রকৃত job/log ও remote migration history নিরাপদে reconcile, (৪) MEMBER-এর Auth/role state যাচাই। Production write/approval gate অপরিবর্তিত।
+
+
+### Audit follow-up — ২ ডিসেম্বর ২০২৬, ১১:১০ UTC
+- Handover update commit-এর পর সর্বশেষ ১০০টি Run পুনরায় পড়া হয়েছে; এই নতুন window-এর সময়সীমা: ১ ডিসেম্বর ১৬:০২:৫০ UTC থেকে ২ ডিসেম্বর ১১:১০:২৬ UTC।
+- এই ১০০টির মধ্যে **৫৬টি Run-এর conclusion = failure**।
+- Failure breakdown: Supabase Migration Verification ৫১টি; Android APK Build ২টি; Referral Rewards ১টি; DB Safety Pipeline ১টি; Auth Provisioning ১টি।
+- একই window-এ Android APK Build-এর ১৭টির মধ্যে ১৫টি success ও ২টি failure; Auth Provisioning-এর ২টির মধ্যে ১টি success ও ১টি failure।
+- Handover update-এর কারণে GitHub Pages build/deployment Run ID `46868548023` তৈরি হয়েছে; সর্বশেষ read-back-এ status `in_progress`, conclusion এখনো নেই। তাই Pages deployment success এখনো নিশ্চিত নয়।
+- এই follow-up-এও কোনো Production database write, migration apply/repair, Auth invite retry বা login activation করা হয়নি।
