@@ -11,6 +11,12 @@ const recovery = read("../app/shared/password-recovery.js");
 const update = read("../app/shared/password-update.js");
 const workEntitlements = read("../supabase/migrations/20261201090000_work_entitlement_foundation.sql");
 const workAccessGate = read("../supabase/functions/work-access-gate/index.ts");
+const roleProvisionWorkflow = read("../.github/workflows/provision-new-supabase-role-accounts.yml");
+assert.match(roleProvisionWorkflow, /NEW_APP_AUTH_REDIRECT_URL: \$\{\{ secrets\.NEW_APP_AUTH_REDIRECT_URL \}\}/);
+assert.match(roleProvisionWorkflow, /refusing to send an invitation to the legacy Pages site/);
+assert.match(roleProvisionWorkflow, /const redirectTo = process\.env\.NEW_APP_AUTH_REDIRECT_URL/);
+assert.doesNotMatch(roleProvisionWorkflow, /const redirectTo = "https:\/\/rakib12301111-droid\.github\.io\/master-world-vip\//);
+
 
 // Database role mapping must remain server-only. No client role read/write path.
 assert.match(migration, /create table if not exists public\.user_roles/i);
