@@ -65,9 +65,9 @@ jobs:
           : > "$lookup_file"
           chmod 600 "$lookup_file"
           # Query only the exact MEMBER email. Never enumerate the Auth user list.
-          matches="$(psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -F $'\t' \
+          matches="$(psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At \
             -v member_email="$MEMBER_GMAIL" <<'SQL'
-          select 'MEMBER', id::text
+          select id::text
           from auth.users
           where lower(email) = lower(:'member_email')
           limit 2;
@@ -90,15 +90,16 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFile, writeFile } from "node:fs/promises";
           const file = process.env.RUNNER_TEMP + "/mwvip-role-ids.tsv";
-          const rows = (await readFile(file, "utf8")).trim().split("\n").filter(Boolean);
-          if (rows.length > 0) {
-            const [role, id] = rows[0].split("\t");
-            if (role !== "MEMBER" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id ?? "")) {
-              throw new Error("Database lookup returned an invalid MEMBER identity; refusing role mapping.");
+          const existingId = (await readFile(file, "utf8")).trim();
+          const validUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+          if (existingId) {
+            if (!validUuid.test(existingId)) {
+              throw new Error("Exact-email lookup returned an invalid MEMBER Auth UUID; refusing invitation or role assignment.");
             }
-            console.log("MEMBER: existing Auth account confirmed; invitation skipped.");
+            console.log("MEMBER: existing Auth UUID confirmed; invitation skipped.");
             process.exit(0);
           }
+
           const base = process.env.SUPABASE_URL;
           const key = process.env.SUPABASE_SECRET_KEY;
           const email = process.env.MEMBER_GMAIL.trim().toLowerCase();
@@ -110,41 +111,42 @@ jobs:
           });
           if (!response.ok) {
             console.error("MEMBER invitation failed. HTTP status:", response.status, "- response body suppressed.");
-            if (response.status === 429) {
-              console.log("MEMBER: HTTP 429; invitation deferred. No retry in this run.");
-              process.exit(0);
-            }
-            throw new Error("MEMBER invitation failed; no role row will be created.");
+            throw new Error("MEMBER invitation did not complete; no role mapping will be attempted. Retry only after checking the Auth user directory.");
           }
           const body = await response.json();
           const id = body?.id;
           const returnedEmail = (body?.email ?? "").toLowerCase();
-          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id ?? "") || returnedEmail !== email) {
+          if (!validUuid.test(id ?? "") || returnedEmail !== email) {
             throw new Error("Invite response did not contain the exact MEMBER email and a valid UUID; refusing role mapping.");
           }
-          await writeFile(file, "MEMBER\t" + id + "\n", { mode: 0o600 });
-          console.log("MEMBER: invitation accepted by Auth API; exact Auth UUID saved privately for role mapping.");
-          NODE
+          await writeFile(file, id + "\n", { mode: 0o600 });
+          console.log("MEMBER: Auth invitation accepted; UUID saved privately for the role-only step.");
+          NODEE
 
       - name: Create or verify MEMBER role mapping only
         shell: bash
         run: |
           set -euo pipefail
-          while IFS=$'\t' read -r role user_id; do
-            test -n "$role" && test -n "$user_id"
-            mapped="$(psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At \
-              -v role_name="$role" -v auth_user_id="$user_id" <<'SQL'
+          user_id="$(tr -d '\r\n' < "$RUNNER_TEMP/mwvip-role-ids.tsv")"
+          [[ "$user_id" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$ ]] || {
+            echo "::error::No valid MEMBER Auth UUID was recorded; refusing role mapping."
+            exit 1
+          }
+          mapped="$(psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At \
+            -v auth_user_id="$user_id" <<'SQL'
           insert into public.user_roles (user_id, role)
-          values (:'auth_user_id'::uuid, :'role_name')
+          values (:'auth_user_id'::uuid, 'MEMBER')
           on conflict (user_id) do update
             set updated_at = now()
             where public.user_roles.role = excluded.role
           returning role;
           SQL
-            )"
-            [[ "$mapped" == "$role" ]] || { echo "::error::Role mapping conflict detected for $role; no different role was overwritten."; exit 1; }
-            echo "$role: role mapping stored and verified."
-          done < "$RUNNER_TEMP/mwvip-role-ids.tsv"
+          )"
+          [[ "$mapped" == "MEMBER" ]] || {
+            echo "::error::MEMBER role mapping conflict or insert failure; no existing role was overwritten."
+            exit 1
+          }
+          echo "MEMBER: exact Auth UUID role mapping stored and verified."
 
       - name: Verify live role mapping and database permission boundaries
         shell: bash
