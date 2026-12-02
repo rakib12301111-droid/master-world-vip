@@ -3820,3 +3820,6 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - Login Release disabled; OWNER/ADMIN/MEMBER actual password login এবং server-side role authorization/denial tests PASS না হওয়া পর্যন্ত enable নয়।
 - Referral Processor missing function এবং Provisioning missing `NEW_APP_AUTH_REDIRECT_URL` আলাদা unresolved blockers।
 - কোনো production migration, wallet/payment/top-up, Role Gate redeploy বা পুরোনো backup rerun করা হয়নি।
+
+- Cleanup-এর পর Actions API run list আবার পরীক্ষা করা হয়েছে: নতুন Auth configuration run তৈরি হয়নি; পুরোনো Run #9 এখনও queued এবং নতুন retry হয়নি। তাই cleanup-এর পর কোনো অপ্রত্যাশিত নতুন Auth/Role Gate run নেই।
+- এই live-hosting audit-এর handover সর্বশেষ update commit: `79529e3161de451f0dd6f4c2084155dcdd5e75af`; branch head read-back-এ একই SHA নিশ্চিত।
