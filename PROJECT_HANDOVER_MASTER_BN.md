@@ -3664,3 +3664,29 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 ### এই আপডেটের সীমা
 - নতুন project/branch-এ Auth automation source ও handover update হয়েছে।
 - কোনো Supabase Auth URL config, Edge Function secret, public key, user password, or Production migration live পরিবর্তন সফল হয়েছে—এমন প্রমাণ এখনো নেই।
+
+
+## ২ ডিসেম্বর ২০২৬ — OWNER / ADMIN Login ও Owner-only Permission পুনঃযাচাই
+
+### বর্তমান যাচাইকৃত অবস্থা
+- Role Gate deploy run 46883745098-এর deploy-role-gate job সফল (success)। এটি Edge Function deployment/job success; বাস্তব OWNER/ADMIN password login test নয়।
+- Auth Readiness Audit run 46885423078 সফল হলেও audit result: OWNER-এর password credential ও sign-in record আছে; ADMIN-এর email confirmation ও password credential নেই এবং successful sign-in record নেই।
+- Provision/role mapping run 46885423083: OWNER/ADMIN/MEMBER role mapping OK, permission mapping check PASS। এটি role mapping check; end-to-end Owner-only API denial test নয়।
+- Branch clean-rebuild-master-world-vip-এর app/shared/config.js-এ public anon/publishable key এখনো খালি এবং authReleaseEnabled: false। তাই Login Release বন্ধই থাকবে।
+- .github/workflows/deploy-role-gate.yml-এ configure-new-app-auth job যোগ করা আছে, কিন্তু এই যাচাইয়ের সময় তার কোনো নতুন run/job result পাওয়া যায়নি। ফলে Supabase Auth URL, public publishable key, এবং APP_AUTH_ALLOWED_ORIGIN live update হয়েছে—এমন প্রমাণ নেই।
+
+### OWNER / ADMIN acceptance criteria — সবগুলো PASS না হওয়া পর্যন্ত Login Release নিষিদ্ধ
+1. OWNER নিজের confirmed account দিয়ে নতুন app-এ password login করতে পারবে এবং server-side verified role OWNER পাবে।
+2. ADMIN নিজের confirmed account দিয়ে password login করতে পারবে এবং server-side verified role ADMIN পাবে।
+3. ADMIN দিয়ে Owner-only endpoint/RPC/table mutation (যেমন owner settings, ownership/role assignment, privileged account control) চালালে server/database 403/permission denied দেবে; UI-তে button লুকানো একা যথেষ্ট নয়।
+4. ADMIN নিজের ADMIN-অনুমোদিত কাজ করতে পারবে; OWNER-only action করতে পারবে না।
+5. OWNER ও ADMIN-এর session/logout/recovery flow সঠিক account-এ সীমাবদ্ধ থাকবে; cross-role session leakage হবে না।
+6. প্রতিটি test-এ বাস্তব request/response বা automated test log evidence সংরক্ষণ করতে হবে; role mapping PASS-কে login বা authorization acceptance হিসেবে গণ্য করা যাবে না।
+
+### পরবর্তী পদক্ষেপ
+- GitHub Actions → Deploy MASTER WORLD VIP Role Gate workflow-তে branch clean-rebuild-master-world-vip নির্বাচন করে Run workflow চালাতে হবে। এটি configure-new-app-auth job-সহ workflow; নতুন run না হওয়া পর্যন্ত Auth config setup unverified।
+- ওই job সফল হলে exact commit-এ নতুন app deploy ও public page smoke test করতে হবে।
+- ADMIN-এর invitation/confirmation সম্পন্ন করে ADMIN নিজে password সেট করবেন; password কখনো চ্যাটে পাঠাবেন না। OWNER credential-ও চ্যাটে দেওয়া যাবে না।
+- এরপর real login এবং OWNER-only positive/negative authorization tests চালাতে হবে। সব PASS না হওয়া পর্যন্ত authReleaseEnabled: false অপরিবর্তিত থাকবে।
+
+**অর্থনৈতিক সীমা:** TinyFish wallet top-up বা $10/$25/$50 payment এই GitHub Actions workflow চালানোর পূর্বশর্ত নয়; ব্যবহারকারীর কাছ থেকে কোনো payment প্রয়োজন নেই।
