@@ -3549,3 +3549,16 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - সঠিক নতুন অ্যাপের deployed HTTPS URL এখনো যাচাই করা হয়নি; তাই secret value অনুমান করে বসানো বা নতুন invitation পাঠানো হয়নি।
 - MEMBER account/mapping, invitation acceptance, password setup এবং OWNER/ADMIN/MEMBER-এর positive ও cross-role negative login test pending। Auth release disabled থাকবে।
 - পরবর্তী ধাপ: নতুন app-এর প্রকৃত deployed entry URL যাচাই করে GitHub repository secret `NEW_APP_AUTH_REDIRECT_URL` সেট করা; তারপর rate-limit/SMTP readiness যাচাই করে MEMBER-এর জন্য একবার invite workflow চালানো। পুরোনো invitation link ব্যবহার করা যাবে না।
+
+
+## ২০২৬-১২-০২ — নতুন অ্যাপের Auth/Login readiness update
+
+- Provision workflow Run #13: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46929946760 — job-level success; exact target/role input validation, MEMBER exact-email lookup, MEMBER role mapping step, OWNER/ADMIN/MEMBER role verification step, permission-boundary step এবং read-only password/sign-in readiness audit সব ধাপ চালানো হয়েছে। **তবে job-এর success একা MEMBER-এর final status বা বাস্তব Password Login সফল হওয়ার প্রমাণ নয়**; output/log-এর role-status ও password/sign-in ফল আলাদাভাবে নিশ্চিত করতে হবে।
+- Auth Readiness Audit Run #5: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46929946690 — read-only audit workflow/job সফলভাবে শেষ; এটি login attempt নয়।
+- Auth Security Source Checks Run #146: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46929971323 — FAIL; failure ছিল source assertion-এ redirect validation wording mismatch। এই failure-কে security pass হিসেবে ধরা যাবে না।
+- সংশোধন: নতুন invitation redirect secret অনুপস্থিত হলে provisioning workflow এখন fail-closed হবে; redirect অবশ্যই absolute HTTPS app route হতে হবে এবং legacy GitHub Pages/local host প্রত্যাখ্যান করা হবে।
+- সংশোধন: role-gate Edge Function আর legacy GitHub Pages origin hardcode করে না; এটি Supabase Function secret `APP_AUTH_ALLOWED_ORIGIN` থেকে exact origin নেবে এবং secret/origin না মিললে request প্রত্যাখ্যান করবে।
+- সংশ্লিষ্ট commit: workflow `f39942cdb7aa3cf6bb3d9567ee471fdd97ffacf6`; source test `2e4d63e9daa82ecc92bd013638c722c02f79c4de` ও `c9bce7c846f3ae30dae98b90e1693d6a51f75b35`; role-gate `aefbc073acfe590f2afc810999753da04480a4bc`।
+- **এখনো বাকি:** নতুন অ্যাপের সুনির্দিষ্ট HTTPS URL নিশ্চিত করা; GitHub Actions secret `NEW_APP_AUTH_REDIRECT_URL` এবং Supabase Function secret `APP_AUTH_ALLOWED_ORIGIN` একই নতুন অ্যাপ origin/route অনুযায়ী সেট করা; role-gate Function deploy করা; MEMBER invitation/confirmation/password setup প্রয়োজন হলে সম্পন্ন করা; OWNER/ADMIN/MEMBER-এর বাস্তব password login এবং cross-role deny tests চালানো।
+- `app/shared/config.js`-এ anon key এখনো খালি এবং `authReleaseEnabled: false`; login ইচ্ছাকৃতভাবে বন্ধ। live positive/negative role tests PASS না হওয়া পর্যন্ত এই flag চালু করা যাবে না।
+- এই কাজগুলো branch `clean-rebuild-master-world-vip`-এ; `main`/public Pages-এ deploy বা merge করা হয়নি। কোনো Production migration apply করা হয়নি।
