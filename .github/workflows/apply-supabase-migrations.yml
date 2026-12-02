@@ -101,6 +101,7 @@ jobs:
             202611240005_international_referral_usd_equivalent.sql \
             202611240006_network_admin_referral_rewards.sql \
             202611240007_referral_payout_reference_hardening.sql \
+            20261125100000_admin_auto_work_control_plane.sql \
             20261125120000_anti_theft_device_recovery.sql \
             20261126120000_free_paid_plan_customer_order_gates.sql \
             20261126130000_member_loss_prevention_hardening.sql \
