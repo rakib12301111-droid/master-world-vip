@@ -3709,3 +3709,12 @@ ADMIN ও MEMBER নিজ নিজ email invitation confirm করে password
 - যদি উভয় token 401 দেয়, GitHub Secrets-এ token-এর validity/expiry এবং সঠিক Supabase project access যাচাই করতে হবে। যদি 403 দেয়, API Keys read ও API Key Secrets read এবং project scope অনুমতি যাচাই করতে হবে। Token value কখনো chat/log-এ প্রকাশ করা যাবে না।
 - Login Release এখনো false থাকবে। OWNER/ADMIN real password login ও ADMIN-এর Owner-only action denial tests সব PASS না হওয়া পর্যন্ত Login enable করা যাবে না।
 - TinyFish wallet top-up বা ব্যবহারকারীর ব্যক্তিগত payment প্রয়োজন নেই।
+
+
+## 2026-12-02 — Avoid duplicate Role Gate deployment; Auth Management API permission blocker
+
+- Verified Role Gate was already deployed and independently listed as ACTIVE with verify_jwt=true in successful run #8 (run ID 46932747473, deploy-role-gate job SUCCESS; listing step SUCCESS). This does not prove interactive password login.
+- Updated .github/workflows/deploy-role-gate.yml in commit 4544d242ad38750840d2e9660cd81b90e8d6b140 so ordinary push-triggered Auth configuration runs skip the already-verified Role Gate redeployment. Intentional manual workflow_dispatch still retains the deploy job.
+- New run #10 (46934918483): Auth setup attempted both configured PATs. NEW_SUPABASE_ACCESS_TOKEN returned HTTP 401; SUPABASE_ACCESS_TOKEN returned HTTP 403 indicating the token is recognized but lacks API Keys read/API Key Secrets read permission or project scope. Auth URLs, APP_AUTH_ALLOWED_ORIGIN, and browser publishable key were not changed; later steps skipped. Role Gate deploy job was correctly SKIPPED by the new guard.
+- Older queued run #9 (46933627128) is now redundant. It was created before the duplicate-deploy guard and may redeploy the already-verified Role Gate; canceling that queued run is safe because a newer run already tested the improved Auth token fallback. Do not cancel or rerun successful Auth/RLS, source security, Role Mapping, or prior Role Gate verification jobs.
+- Next blocker is Supabase Management API token access: use a valid token with the target project scope and permissions to read API keys and API key secrets. Never paste the token into chat. Login remains disabled; no production migration or wallet action performed.
