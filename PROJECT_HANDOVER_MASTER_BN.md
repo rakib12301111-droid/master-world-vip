@@ -2588,3 +2588,13 @@ Owner-এর সর্বশেষ নির্দেশ (৩০ নভেম্
 - Role Gate deployment: BLOCKED before deploy by unavailable/empty `NEW_SUPABASE_ACCESS_TOKEN` in the workflow environment.
 - Interactive login release: HOLD / disabled.
 - Production migrations and wallet changes: NOT APPLIED / NOT AUTHORIZED.
+
+
+## 2026-12-02 — GitHub Pages post-handover deployment verification
+
+- The two Pages runs previously marked in-progress are now complete and independently checked at job/step level.
+- Deploy workflow Run `46880523598`: SUCCESS. Build, upload, deploy, and “Verify live GitHub Pages release” all completed successfully.
+- GitHub Pages build workflow Run `46880520888`: SUCCESS. Jekyll build, artifact upload, and deployment completed successfully.
+- These results verify the updated repository site was built and published. They do NOT verify Supabase Role Gate deployment, password login, or production database migrations.
+- No production migration, referral wallet credit, wallet mutation, or login release was performed.
+- Remaining blocker is still the new-project Actions credential: `NEW_SUPABASE_ACCESS_TOKEN`. GitHub connector does not support reading or writing repository secrets. Owner must add/confirm it in Repository Settings → Secrets and variables → Actions; never send its value in chat. After that, dispatch the guarded Role Gate workflow and verify deployment listing before live sign-in tests.
