@@ -27,3 +27,25 @@ Record Auth UUIDs only where appropriate; never record passwords, OTPs, recovery
 - [ ] Supabase Auth live test, deployed Edge Function test and all role acceptance cases remain NOT RUN.
 - [ ] Dashboard panels are UI scaffolds; business data and actions are not connected.
 - [ ] Login remains disabled until configuration and live security tests pass.
+
+
+## Runtime verification update — 2 December 2026
+
+Status: PARTIAL — LOGIN MUST REMAIN DISABLED.
+
+Evidence:
+- Role Gate Edge Function deployment and read-only deployment listing: PASS, workflow run [46883745098](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46883745098), commit `f82d801bfd3bad251e875e974fd732b24252499e`.
+- Live database account/role read-back: OWNER=OK, ADMIN=OK, MEMBER=OK; authenticated role-table privileges denied and service-role privileges verified (PERMISSION_CHECK=PASS), workflow run [46874617026](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46874617026).
+- Earlier read-only Auth audit: OWNER email confirmed, password credential exists, successful sign-in recorded; ADMIN and MEMBER emails unconfirmed, password credentials not set, and no successful sign-in recorded, workflow run [46706247413](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46706247413).
+
+Still NOT RUN / NOT VERIFIED:
+- Actual password sign-in for all three roles against the currently deployed Role Gate.
+- Positive authorization tests for each role and negative cross-role tests (OWNER-only denied to ADMIN/MEMBER; ADMIN-only denied to MEMBER; member-to-member private data isolation).
+- Forged role, self-role escalation, impersonation, protected RPC/API and RLS enforcement tests.
+- Password recovery and sign-out/revocation acceptance tests.
+
+Important distinction: a database password hash/credential and a prior sign-in timestamp are not proof that the current app login flow and deployed Role Gate work end-to-end. OWNER/ADMIN/MEMBER role-row checks are not authorization-boundary runtime tests. Do not mark these acceptance cases PASS without live request/response evidence.
+
+Next safe prerequisite: ADMIN and MEMBER must each confirm their own invitation/email and set their own password using the Supabase Auth flow. Do not request or store passwords, OTPs, recovery links, access tokens, or service keys in chat or repository files. Then run a dedicated non-production/read-only runtime acceptance workflow using protected GitHub Actions secrets and report redacted status only.
+
+Release rule: keep app login release flag disabled until every required positive and negative runtime test passes. No production migration, role reassignment, wallet mutation, or referral payout is authorized by this update.
