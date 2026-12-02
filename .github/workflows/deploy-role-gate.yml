@@ -43,26 +43,37 @@ jobs:
           print("PASS: deployment target is MASTER-WORLD-VIP-NEW; token suppressed.")
           PY
 
-      - name: Install Supabase CLI (sbp_v0 token-compatible build)
-        uses: supabase/setup-cli@v3
-        with:
-          # CLI 3.5.0 rejected dashboard-issued sbp_v0_ PATs before API auth.
-          # Pin the post-fix CLI build containing the sbp_v0 validator fix.
-          version: "4.0.0-next.51"
-
-      - name: Verify Supabase CLI version
+      - name: Package Role Gate function
         shell: bash
         run: |
           set -euo pipefail
-          supabase --version
+          test -s "supabase/functions/role-gate/index.ts"
+          mkdir -p "$RUNNER_TEMP/role-gate-deploy"
+          cp "supabase/functions/role-gate/index.ts" "$RUNNER_TEMP/role-gate-deploy/index.ts"
+          (cd "$RUNNER_TEMP/role-gate-deploy" && zip -q "$RUNNER_TEMP/role-gate.zip" index.ts)
+          test -s "$RUNNER_TEMP/role-gate.zip"
+          echo "PASS: Role Gate source packaged; no secrets included."
 
-      - name: Deploy JWT-protected role-gate Edge Function
+      - name: Deploy Role Gate through Supabase Management API
         shell: bash
         run: |
           set -euo pipefail
-          supabase functions deploy role-gate --project-ref "$PROJECT_REF" --use-api
-          echo "PASS: role-gate deployment command completed. Login release flag remains unchanged and disabled."
-
+          response_file="$RUNNER_TEMP/role-gate-deploy-response.json"
+          status="$(curl --silent --show-error \
+            --output "$response_file" \
+            --write-out "%{http_code}" \
+            --request POST \
+            --url "https://api.supabase.com/v1/projects/${PROJECT_REF}/functions/deploy?slug=role-gate" \
+            --header "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            --form "file=@$RUNNER_TEMP/role-gate.zip;type=application/zip" \
+            --form-string 'metadata={"name":"role-gate","entrypoint_path":"index.ts","verify_jwt":true}')"
+          if [ "$status" != "201" ]; then
+            echo "::error::Supabase Management API deployment returned HTTP $status."
+            jq -c '{message,error,code,missing_permissions}' "$response_file" 2>/dev/null || echo "Response body omitted."
+            exit 1
+          fi
+          jq -e '(.slug == "role-gate") and (.status == "ACTIVE") and (.verify_jwt == true)' "$response_file" >/dev/null
+          echo "PASS: Supabase Management API reports role-gate ACTIVE with JWT verification enabled."
       - name: Read-only verify deployment listing
         shell: bash
         run: |
