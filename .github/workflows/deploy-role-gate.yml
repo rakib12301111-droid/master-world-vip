@@ -18,16 +18,16 @@ jobs:
     env:
       PROJECT_REF: arjgfuerunsxkonfkord
       APP_ORIGIN: https://master-world-vip-new.vercel.app
-      NEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.NEW_SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_ACCESS_TOKEN_NEW_PROJECT: ${{ secrets.SUPABASE_ACCESS_TOKEN_NEW_PROJECT }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Read browser-safe publishable key using the new scoped PAT only
         shell: bash
         run: |
           set -euo pipefail
-          token="${NEW_SUPABASE_ACCESS_TOKEN:-}"
+          token="${SUPABASE_ACCESS_TOKEN_NEW_PROJECT:-}"
           if [ -z "$token" ]; then
-            echo "::error::NEW_SUPABASE_ACCESS_TOKEN secret is missing."
+            echo "::error::SUPABASE_ACCESS_TOKEN_NEW_PROJECT secret is missing."
             exit 1
           fi
           echo "::add-mask::$token"
@@ -36,7 +36,7 @@ jobs:
             "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true")"
           if [ "$status" != "200" ]; then
             if [ "$status" = "401" ]; then
-              echo "::error::NEW_SUPABASE_ACCESS_TOKEN was rejected (HTTP 401). Check that the GitHub secret contains the newly generated Supabase Personal Access Token and that it has not expired. No fallback token will be used."
+              echo "::error::SUPABASE_ACCESS_TOKEN_NEW_PROJECT was rejected (HTTP 401). Check that the GitHub secret contains the newly generated Supabase Personal Access Token and that it has not expired. No fallback token will be used."
             elif [ "$status" = "403" ]; then
               echo "::error::Token recognized but missing target-project scope or API Keys: Read / API Key Secrets: Read permission."
             else
