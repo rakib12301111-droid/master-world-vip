@@ -1,12 +1,11 @@
 name: MASTER WORLD VIP Auth Readiness Audit
-# Read-only live audit target: new Vercel app https://master-world-vip-new.vercel.app
+# Read-only live audit target: new Supabase project arjgfuerunsxkonfkord
 
 on:
   push:
     branches: [clean-rebuild-master-world-vip]
     paths:
       - ".github/workflows/auth-readiness-audit.yml"
-      - ".github/workflows/provision-new-supabase-role-accounts.yml"
   workflow_dispatch:
 
 permissions:
@@ -22,16 +21,12 @@ jobs:
     timeout-minutes: 10
     env:
       DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
-      OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
-      ADMIN_GMAIL: ${{ secrets.ADMIN_GMAIL }}
-      MEMBER_GMAIL: ${{ secrets.MEMBER_GMAIL }}
     steps:
-      - name: Validate target inputs without printing secrets
+      - name: Validate target database secret without printing it
         shell: bash
         run: |
           set -euo pipefail
-          test -n "${DATABASE_URL:-}" || { echo "::error::NEW_SUPABASE_DB_URL missing"; exit 1; }
-          test -n "${OWNER_GMAIL:-}" && test -n "${ADMIN_GMAIL:-}" && test -n "${MEMBER_GMAIL:-}" || { echo "::error::Role email secret missing"; exit 1; }
+          test -n "${DATABASE_URL:-}" || { echo "::error::NEW_SUPABASE_DB_URL is missing"; exit 1; }
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse, unquote
@@ -40,8 +35,7 @@ jobs:
           assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Session Pooler"
           assert unquote(u.username or "") == "postgres.arjgfuerunsxkonfkord", "wrong project username"
           assert u.port == 5432 and u.path == "/postgres", "unexpected DB endpoint"
-          assert os.environ["MEMBER_GMAIL"].strip().lower() == "r01609066610@gmail.com", "wrong MEMBER assignment"
-          print("PASS: protected connection targets the expected project; values suppressed.")
+          print("PASS: NEW_SUPABASE_DB_URL targets the expected project; credentials suppressed.")
           PY
 
       - name: Install PostgreSQL client
@@ -49,37 +43,45 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
-      - name: Read-only Auth confirmation and role status
+      - name: Read-only Owner Admin Member Auth and Role audit
         shell: bash
         run: |
           set -euo pipefail
-          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 \
-            -v owner_email="$OWNER_GMAIL" \
-            -v admin_email="$ADMIN_GMAIL" \
-            -v member_email="$MEMBER_GMAIL" <<'SQL'
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 <<'SQL'
           begin transaction read only;
-          with expected(role_name,email) as (
-            values ('OWNER',lower(:'owner_email')),
-                   ('ADMIN',lower(:'admin_email')),
-                   ('MEMBER',lower(:'member_email'))
+          with expected(role_name, sort_order) as (
+            values ('OWNER', 1), ('ADMIN', 2), ('MEMBER', 3)
+          ),
+          audit as (
+            select
+              upper(r.role) as role_name,
+              count(*) as role_rows,
+              count(u.id) as auth_accounts,
+              count(u.id) filter (where u.email_confirmed_at is not null) as confirmed_emails,
+              count(u.id) filter (where u.encrypted_password is not null and u.encrypted_password <> '') as password_credentials,
+              count(u.id) filter (where u.last_sign_in_at is not null) as successful_signins
+            from public.user_roles r
+            left join auth.users u on u.id = r.user_id
+            where upper(r.role) in ('OWNER','ADMIN','MEMBER')
+            group by upper(r.role)
           )
           select
             e.role_name,
-            case when u.id is null then 'AUTH_USER_MISSING'
-                 when u.email_confirmed_at is null then 'EMAIL_NOT_CONFIRMED'
-                 else 'EMAIL_CONFIRMED' end as email_status,
-            case when u.id is null then 'NO_AUTH_USER'
-                 when u.encrypted_password is null or u.encrypted_password = '' then 'PASSWORD_NOT_SET'
-                 else 'PASSWORD_CREDENTIAL_EXISTS' end as password_status,
-            case when u.last_sign_in_at is null then 'NO_SUCCESSFUL_SIGNIN_RECORDED'
-                 else 'SIGNIN_RECORDED' end as signin_status,
-            case when r.role = e.role_name then 'ROLE_OK'
-                 when r.role is null then 'ROLE_MISSING'
-                 else 'ROLE_MISMATCH' end as role_status
+            coalesce(a.role_rows, 0) as role_rows,
+            coalesce(a.auth_accounts, 0) as auth_accounts,
+            coalesce(a.confirmed_emails, 0) as confirmed_emails,
+            coalesce(a.password_credentials, 0) as password_credentials,
+            coalesce(a.successful_signins, 0) as successful_signins,
+            case
+              when coalesce(a.role_rows,0) <> 1 then 'CHECK_REQUIRED_ROLE_ROW_COUNT'
+              when coalesce(a.auth_accounts,0) <> 1 then 'FAIL_AUTH_ACCOUNT'
+              when coalesce(a.confirmed_emails,0) <> 1 then 'FAIL_EMAIL_CONFIRMATION'
+              when coalesce(a.password_credentials,0) <> 1 then 'FAIL_PASSWORD_CREDENTIAL'
+              else 'PASS_ACCOUNT_EMAIL_PASSWORD_ROLE'
+            end as readiness
           from expected e
-          left join auth.users u on lower(u.email)=e.email
-          left join public.user_roles r on r.user_id=u.id
-          order by case e.role_name when 'OWNER' then 1 when 'ADMIN' then 2 else 3 end;
+          left join audit a using (role_name)
+          order by e.sort_order;
           rollback;
           SQL
-          echo "READ-ONLY ONLY: no invitation, password reset, role write, or login setting change was performed."
+          echo "READ-ONLY ONLY: no user creation, invitation, password reset, role write, login release, or migration was performed."
