@@ -1,6 +1,11 @@
 name: MASTER WORLD VIP New Project Auth Config Read Diagnostic
 
 on:
+  push:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - .github/workflows/supabase-auth-config-readonly-diagnostic.yml
   workflow_dispatch:
 
 permissions:
