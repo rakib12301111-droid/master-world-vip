@@ -68,7 +68,7 @@ assert.match(dashboard, /gate\?\.role !== expectedRole/);
 assert.match(dashboard, /gate\?\.user_id !== session\.user\.id/);
 assert.match(dashboard, /auth\.signOut\(\)/);
 assert.match(recovery, /resetPasswordForEmail/);
-assert.match(recovery, /password-update\.html/);
+assert.match(recovery, /password-recovery\.html/);\nassert.match(recovery, /event === "SIGNED_IN"/);
 assert.match(update, /auth\.updateUser\(\{ password \}\)/);
 assert.match(update, /password\.length < 12/);
 
