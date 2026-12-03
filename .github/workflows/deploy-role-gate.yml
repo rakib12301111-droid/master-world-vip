@@ -60,10 +60,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error \
+          status="$(curl --silent --show-error --output "$RUNNER_TEMP/auth-config-response.json" --write-out "%{http_code}" \
             -H "Authorization: Bearer $SUPABASE_MGMT_TOKEN" \
-            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
-            -o "$RUNNER_TEMP/auth-config.json"
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth")"
+          if [[ "$status" != "200" ]]; then
+            echo "::error::Auth config read failed (HTTP $status)."
+            python3 - <<'PY'
+          import json, os
+          p=os.environ["RUNNER_TEMP"] + "/auth-config-response.json"
+          try:
+            d=json.load(open(p))
+            missing=d.get("missing_permissions")
+            if missing: print("Supabase missing_permissions:", json.dumps(missing))
+            elif d.get("message"): print("Supabase API message:", str(d["message"])[:300])
+            else: print("Supabase returned a non-JSON or detail-free error body; response omitted.")
+          except Exception:
+            print("Supabase returned a non-JSON error body; response omitted.")
+          PY
+            exit 1
+          fi
+          cp "$RUNNER_TEMP/auth-config-response.json" "$RUNNER_TEMP/auth-config.json"
           python3 - <<'PY'
           import json, os
           old=json.load(open(os.environ["RUNNER_TEMP"] + "/auth-config.json"))
