@@ -51,6 +51,26 @@ jobs:
             echo "$label Auth Config GET HTTP status: $status"
             if [ "$status" = "200" ]; then
               echo "AUTH_CONFIG_READ: PASS via $label. No settings were changed."
+              python3 - "$response" <<'PY'
+          import json, sys
+          try:
+              data=json.load(open(sys.argv[1], encoding="utf-8"))
+              allowed=[x.strip() for x in str(data.get("uri_allow_list") or "").split(",") if x.strip()]
+              expected=[
+                  "/app/owner/index.html",
+                  "/app/admin/index.html",
+                  "/app/member/index.html",
+                  "/app/auth/password-recovery.html",
+                  "/app/auth/password-update.html",
+              ]
+              print("SITE_URL:", data.get("site_url") or "(empty)")
+              print("PUBLIC_SIGNUP_DISABLED:", bool(data.get("disable_signup")))
+              print("REDIRECT_ALLOWLIST_COUNT:", len(allowed))
+              for path in expected:
+                  print("REDIRECT_ALLOWED", path + ":", any(x.rstrip("/").endswith(path) for x in allowed))
+          except Exception:
+              print("Auth Config JSON could not be safely summarized; values suppressed.")
+          PY
               rm -f "$response"
               exit 0
             fi
