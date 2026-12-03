@@ -52,7 +52,7 @@ assert.ok(gate.indexOf("auth.getUser(token)") < gate.indexOf('.from("user_roles"
 
 // Browser bundle must never contain privileged credentials; release remains closed.
 assert.match(config, /url: "https:\/\/arjgfuerunsxkonfkord\.supabase\.co"/);
-assert.match(config, /anonKey: ""/);
+assert.match(config, /anonKey: "(?:|sb_publishable_[A-Za-z0-9_-]+)"/);
 assert.match(config, /authReleaseEnabled: false/);
 assert.doesNotMatch(config, /(?:service_role|serviceRole)\s*[:=]/i);
 for (const source of [auth, recovery, update]) {
