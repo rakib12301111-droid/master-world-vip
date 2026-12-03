@@ -85,11 +85,11 @@ jobs:
                 where u.encrypted_password is not null and u.encrypted_password <> ''
               ) as password_credentials,
               count(distinct u.id) filter (where u.last_sign_in_at is not null) as successful_signins,
-              count(distinct r.id) filter (where upper(r.role) = e.role_name) as expected_role_rows,
-              count(distinct r.id) as all_role_rows
+              count(distinct r.user_id) filter (where upper(r.role) = e.role_name) as expected_role_rows,
+              count(distinct r.user_id) as all_role_rows
             from expected e
             left join auth.users u on lower(u.email) = e.email
-            left join public.user_roles r on r.user_id = u.id
+            left join public.app_user_roles r on r.user_id = u.id
             group by e.role_name, e.email
           )
           select
