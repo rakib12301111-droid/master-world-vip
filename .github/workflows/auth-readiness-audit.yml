@@ -1,5 +1,7 @@
 name: MASTER WORLD VIP Auth Readiness Audit
-# Read-only live audit target: new Supabase project arjgfuerunsxkonfkord
+# Read-only identity-specific audit for new Supabase project arjgfuerunsxkonfkord.
+# Requires NEW_SUPABASE_DB_URL, OWNER_GMAIL, ADMIN_GMAIL, MEMBER_GMAIL.
+# This workflow never creates users, sets/resets passwords, changes roles, enables login, or migrates.
 
 on:
   push:
@@ -21,12 +23,25 @@ jobs:
     timeout-minutes: 10
     env:
       DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+      OWNER_EMAIL: ${{ secrets.OWNER_GMAIL }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_GMAIL }}
+      MEMBER_EMAIL: ${{ secrets.MEMBER_GMAIL }}
     steps:
-      - name: Validate target database secret without printing it
+      - name: Validate required secrets and target database without printing values
         shell: bash
         run: |
           set -euo pipefail
-          test -n "${DATABASE_URL:-}" || { echo "::error::NEW_SUPABASE_DB_URL is missing"; exit 1; }
+          for name in DATABASE_URL OWNER_EMAIL ADMIN_EMAIL MEMBER_EMAIL; do
+            if [[ -z "${!name:-}" ]]; then
+              case "$name" in
+                DATABASE_URL) echo "::error::Missing GitHub Secret: NEW_SUPABASE_DB_URL" ;;
+                OWNER_EMAIL) echo "::error::Missing GitHub Secret: OWNER_GMAIL" ;;
+                ADMIN_EMAIL) echo "::error::Missing GitHub Secret: ADMIN_GMAIL" ;;
+                MEMBER_EMAIL) echo "::error::Missing GitHub Secret: MEMBER_GMAIL" ;;
+              esac
+              exit 1
+            fi
+          done
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse, unquote
@@ -35,7 +50,10 @@ jobs:
           assert (u.hostname or "").endswith(".pooler.supabase.com"), "not Session Pooler"
           assert unquote(u.username or "") == "postgres.arjgfuerunsxkonfkord", "wrong project username"
           assert u.port == 5432 and u.path == "/postgres", "unexpected DB endpoint"
-          print("PASS: NEW_SUPABASE_DB_URL targets the expected project; credentials suppressed.")
+          emails=[os.environ[k].strip().lower() for k in ("OWNER_EMAIL","ADMIN_EMAIL","MEMBER_EMAIL")]
+          assert all("@" in e for e in emails), "one or more role email secrets are invalid"
+          assert len(set(emails)) == 3, "Owner, Admin, and Member emails must be distinct"
+          print("PASS: all four required secrets are present; database target and distinct role identities validated. Values suppressed.")
           PY
 
       - name: Install PostgreSQL client
@@ -43,45 +61,56 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
-      - name: Read-only Owner Admin Member Auth and Role audit
+      - name: Read-only identity-specific Owner Admin Member audit
         shell: bash
         run: |
           set -euo pipefail
-          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 <<'SQL'
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 \
+            -v owner_email="$OWNER_EMAIL" \
+            -v admin_email="$ADMIN_EMAIL" \
+            -v member_email="$MEMBER_EMAIL" <<'SQL'
           begin transaction read only;
-          with expected(role_name, sort_order) as (
-            values ('OWNER', 1), ('ADMIN', 2), ('MEMBER', 3)
+          with expected(role_name, email, sort_order) as (
+            values
+              ('OWNER', lower(:'owner_email'), 1),
+              ('ADMIN', lower(:'admin_email'), 2),
+              ('MEMBER', lower(:'member_email'), 3)
           ),
-          audit as (
+          identity_audit as (
             select
-              upper(r.role) as role_name,
-              count(*) as role_rows,
-              count(u.id) as auth_accounts,
-              count(u.id) filter (where u.email_confirmed_at is not null) as confirmed_emails,
-              count(u.id) filter (where u.encrypted_password is not null and u.encrypted_password <> '') as password_credentials,
-              count(u.id) filter (where u.last_sign_in_at is not null) as successful_signins
-            from public.user_roles r
-            left join auth.users u on u.id = r.user_id
-            where upper(r.role) in ('OWNER','ADMIN','MEMBER')
-            group by upper(r.role)
+              e.role_name,
+              count(distinct u.id) as auth_accounts,
+              count(distinct u.id) filter (where u.email_confirmed_at is not null) as confirmed_emails,
+              count(distinct u.id) filter (
+                where u.encrypted_password is not null and u.encrypted_password <> ''
+              ) as password_credentials,
+              count(distinct u.id) filter (where u.last_sign_in_at is not null) as successful_signins,
+              count(distinct r.id) filter (where upper(r.role) = e.role_name) as expected_role_rows,
+              count(distinct r.id) as all_role_rows
+            from expected e
+            left join auth.users u on lower(u.email) = e.email
+            left join public.user_roles r on r.user_id = u.id
+            group by e.role_name, e.email
           )
           select
             e.role_name,
-            coalesce(a.role_rows, 0) as role_rows,
-            coalesce(a.auth_accounts, 0) as auth_accounts,
-            coalesce(a.confirmed_emails, 0) as confirmed_emails,
-            coalesce(a.password_credentials, 0) as password_credentials,
-            coalesce(a.successful_signins, 0) as successful_signins,
+            coalesce(a.auth_accounts,0) as auth_accounts,
+            coalesce(a.confirmed_emails,0) as confirmed_emails,
+            coalesce(a.password_credentials,0) as password_credentials,
+            coalesce(a.expected_role_rows,0) as expected_role_rows,
+            coalesce(a.all_role_rows,0) as all_role_rows,
+            coalesce(a.successful_signins,0) as successful_signins,
             case
-              when coalesce(a.role_rows,0) <> 1 then 'CHECK_REQUIRED_ROLE_ROW_COUNT'
               when coalesce(a.auth_accounts,0) <> 1 then 'FAIL_AUTH_ACCOUNT'
               when coalesce(a.confirmed_emails,0) <> 1 then 'FAIL_EMAIL_CONFIRMATION'
-              when coalesce(a.password_credentials,0) <> 1 then 'FAIL_PASSWORD_CREDENTIAL'
-              else 'PASS_ACCOUNT_EMAIL_PASSWORD_ROLE'
+              when coalesce(a.password_credentials,0) <> 1 then 'FAIL_PASSWORD_NOT_SET_OR_MISSING'
+              when coalesce(a.expected_role_rows,0) <> 1 then 'FAIL_EXPECTED_ROLE_NOT_UNIQUE'
+              when coalesce(a.all_role_rows,0) <> 1 then 'FAIL_EXTRA_OR_CONFLICTING_ROLE'
+              else 'PASS_ACCOUNT_EMAIL_PASSWORD_CREDENTIAL_ROLE'
             end as readiness
           from expected e
-          left join audit a using (role_name)
+          left join identity_audit a using (role_name)
           order by e.sort_order;
           rollback;
           SQL
-          echo "READ-ONLY ONLY: no user creation, invitation, password reset, role write, login release, or migration was performed."
+          echo "READ-ONLY ONLY: password values were not read or changed; no user creation, invitation, password reset, role write, login release, or migration was performed."
