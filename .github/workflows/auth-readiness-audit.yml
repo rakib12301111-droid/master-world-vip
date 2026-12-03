@@ -89,7 +89,7 @@ jobs:
               count(distinct r.user_id) as all_role_rows
             from expected e
             left join auth.users u on lower(u.email) = e.email
-            left join public.app_user_roles r on r.user_id = u.id
+            left join public.user_roles r on r.user_id = u.id
             group by e.role_name, e.email
           )
           select
