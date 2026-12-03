@@ -17,51 +17,78 @@ jobs:
     timeout-minutes: 5
     env:
       NEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.NEW_SUPABASE_ACCESS_TOKEN }}
+      LEGACY_SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_NEW_PROJECT }}
       PROJECT_REF: arjgfuerunsxkonfkord
     steps:
-      - name: Validate secret presence without exposing its value
+      - name: Validate available secrets without exposing values
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${NEW_SUPABASE_ACCESS_TOKEN:-}" ]; then
-            echo "::error::NEW_SUPABASE_ACCESS_TOKEN is missing or empty."
+          primary="${NEW_SUPABASE_ACCESS_TOKEN:-}"
+          fallback="${LEGACY_SUPABASE_ACCESS_TOKEN:-}"
+          if [ -z "$primary" ] && [ -z "$fallback" ]; then
+            echo "::error::Neither NEW_SUPABASE_ACCESS_TOKEN nor SUPABASE_ACCESS_TOKEN_NEW_PROJECT is configured."
             exit 1
           fi
-          echo "Secret presence: PASS (value masked; not printed)."
+          [ -z "$primary" ] || echo "::add-mask::$primary"
+          [ -z "$fallback" ] || echo "::add-mask::$fallback"
+          echo "Secret presence: PASS (values masked; not printed)."
 
-      - name: Read exact new project's Auth configuration permission
+      - name: Read Auth Config using current token, then prior known-good secret if needed
         shell: bash
         run: |
           set -euo pipefail
           response="$(mktemp)"
-          status="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
-            --request GET \
-            --header "Authorization: Bearer $NEW_SUPABASE_ACCESS_TOKEN" \
-            --header "Accept: application/json" \
-            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth")"
-          echo "Target project: $PROJECT_REF"
-          echo "Auth Config GET HTTP status: $status"
-          if [ "$status" = "200" ]; then
-            echo "AUTH_CONFIG_READ: PASS — GET succeeded. No settings were changed."
-            rm -f "$response"
-            exit 0
-          fi
-          if [ "$status" = "403" ]; then
-            echo "AUTH_CONFIG_READ: BLOCKED — Supabase denied read access. No settings were changed."
-            python3 - "$response" <<'PY'
+          try_read() {
+            local label="$1"
+            local token="$2"
+            local status
+            status="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+              --request GET \
+              --header "Authorization: Bearer $token" \
+              --header "Accept: application/json" \
+              "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth")"
+            echo "$label Auth Config GET HTTP status: $status"
+            if [ "$status" = "200" ]; then
+              echo "AUTH_CONFIG_READ: PASS via $label. No settings were changed."
+              rm -f "$response"
+              exit 0
+            fi
+            if [ "$status" = "403" ]; then
+              python3 - "$response" "$label" <<'PY'
           import json, sys
           try:
               with open(sys.argv[1], encoding="utf-8") as f:
                   data = json.load(f)
               message = data.get("message") or data.get("error_description") or data.get("error")
               if message:
-                  print("Supabase response:", str(message)[:500])
+                  print(sys.argv[2] + " Supabase response:", str(message)[:500])
           except Exception:
               pass
           PY
-            rm -f "$response"
-            exit 1
+              return 1
+            fi
+            echo "$label Auth Config read not verified (HTTP $status); response body suppressed."
+            return 1
+          }
+
+          echo "Target project: $PROJECT_REF"
+          primary="${NEW_SUPABASE_ACCESS_TOKEN:-}"
+          fallback="${LEGACY_SUPABASE_ACCESS_TOKEN:-}"
+
+          if [ -n "$primary" ]; then
+            if try_read "NEW_SUPABASE_ACCESS_TOKEN" "$primary"; then exit 0; fi
+          else
+            echo "NEW_SUPABASE_ACCESS_TOKEN: not configured."
           fi
-          echo "AUTH_CONFIG_READ: NOT VERIFIED — unexpected HTTP status. Response body suppressed."
+
+          if [ -n "$fallback" ]; then
+            echo "Trying prior secret as a read-only fallback."
+            if try_read "SUPABASE_ACCESS_TOKEN_NEW_PROJECT" "$fallback"; then exit 0; fi
+          else
+            echo "SUPABASE_ACCESS_TOKEN_NEW_PROJECT: not configured."
+          fi
+
           rm -f "$response"
+          echo "::error::AUTH_CONFIG_READ remains blocked for all available secrets. No settings were changed."
           exit 1
