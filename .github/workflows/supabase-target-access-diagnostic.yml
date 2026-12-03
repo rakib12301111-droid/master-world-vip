@@ -36,9 +36,9 @@ jobs:
           status="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
             --header "Authorization: Bearer $NEW_SUPABASE_ACCESS_TOKEN" \
             --header "Content-Type: application/json" \
-            https://api.supabase.com/v1/projects)"
+            https://api.supabase.com/v1/projects/arjgfuerunsxkonfkord)"
           if [ "$status" != "200" ]; then
-            echo "::error::Supabase Management API returned HTTP $status. Response body is suppressed to avoid leaking account details."
+            echo "::error::Supabase project-detail API returned HTTP $status. Response body is suppressed to avoid leaking account details."
             rm -f "$response"
             exit 1
           fi
@@ -46,17 +46,13 @@ jobs:
           import json, sys
           target = "arjgfuerunsxkonfkord"
           with open(sys.argv[1], encoding="utf-8") as f:
-              projects = json.load(f)
-          matches = [p for p in projects if p.get("id") == target]
-          print(f"Management API project count visible to this token: {len(projects)}")
-          if not matches:
-              print(f"TARGET_NOT_VISIBLE: {target}")
+              project = json.load(f)
+          if project.get("id") != target:
+              print("TARGET_REF_MISMATCH")
               raise SystemExit(2)
-          p = matches[0]
           print("TARGET_VISIBLE: exact new project reference matched.")
-          print("Project name:", p.get("name", "(not returned)"))
-          print("Project status:", p.get("status", "(not returned)"))
-          print("Region:", p.get("region", "(not returned)"))
-          print("Organization ID:", p.get("organization_id", "(not returned)"))
+          print("Project name:", project.get("name", "(not returned)"))
+          print("Project status:", project.get("status", "(not returned)"))
+          print("Region:", project.get("region", "(not returned)"))
           PY
           rm -f "$response"
