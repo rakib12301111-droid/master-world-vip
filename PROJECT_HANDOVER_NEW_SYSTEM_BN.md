@@ -169,3 +169,21 @@
 - তাই ব্যবহারকারীর Secret যোগ করার কাজ সম্পন্ন হওয়ার বক্তব্যকে অস্বীকার করা হচ্ছে না; তবে এই workflow-তে secretটি উপলব্ধ হয়নি। সম্ভাব্য কারণ: secret অন্য repository-তে যোগ হয়েছে, নামের অমিল/অতিরিক্ত whitespace, অথবা secretটি Repository Actions secret হিসেবে নয় অন্য scope-এ রাখা হয়েছে। এই audit দিয়ে সুনির্দিষ্ট কারণ নির্ধারণ করা যায়নি।
 - পরবর্তী পদক্ষেপ: নিশ্চিত করতে হবে secretটি ঠিক এই repository `rakib12301111-droid/master-world-vip`-এর Settings → Secrets and variables → Actions → Repository secrets-এ আছে এবং নাম হুবহু `NEW_SUPABASE_ACCESS_TOKEN`; কোনো value chat-এ প্রকাশ নয়। তারপর audit পুনরায় চালাতে হবে।
 - Role Gate deployed status এবং OWNER/ADMIN/MEMBER permission tests এখনো NOT VERIFIED। Login বন্ধ থাকবে। কোনো deployment/config change করা হয়নি।
+
+
+## ১১. নতুন Supabase Project access diagnostic — 2026-12-03
+
+- Target project: `arjgfuerunsxkonfkord` (শুধু নতুন Project)।
+- GitHub Secret presence check: `NEW_SUPABASE_ACCESS_TOKEN` উপস্থিত — workflow log-এ নিশ্চিত; secret value কখনো print করা হয়নি।
+- Workflow: **MASTER WORLD VIP Supabase Target Access Diagnostic (Read Only)**
+- Workflow file: `.github/workflows/supabase-target-access-diagnostic.yml`
+- Run ID: `47077328337`
+- Run URL: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/47077328337
+- Job ID: `144151860203`
+- Source commit: `14ce99e3674e26bd8a6b55b158b129b13d23d4ae`
+- Endpoint: `GET /v1/projects/arjgfuerunsxkonfkord`
+- Result: **FAIL / BLOCKED — HTTP 403**। Token উপস্থিত, কিন্তু Management API target project details পড়তে অনুমতি দেয়নি। এই ফল token invalid/expired প্রমাণ করে না; permission বা Supabase account/project membership-এর বাধা হতে পারে।
+- Supabase official PAT documentation: https://supabase.com/docs/guides/platform/personal-access-tokens — scoped PAT-এ এই `GET /v1/projects/{ref}` endpoint-এর জন্য target project-এর **Project Settings → Read** permission দরকার। Scoped PAT feature সবার account-এ এখনো নাও থাকতে পারে; token creation screen-এ permission বাছাই না দেখালে feature account-এ চালু নেই।
+- নিরাপদ পরবর্তী পদক্ষেপ: token তৈরির সময় scoped permission বাছাইয়ের সুবিধা থাকলে শুধু target new project-এ **Project Settings: Read** নিশ্চিত করতে হবে; অন্য কোনো Write permission, SQL snippets বা Organization settings permission যোগ করা যাবে না। এরপর GitHub-এর একই `NEW_SUPABASE_ACCESS_TOKEN` secret-এ নতুন scoped token value সংরক্ষণ করে read-only diagnostic পুনরায় চালাতে হবে। Token value chat-এ দেওয়া যাবে না। যদি scoped token option না থাকে, account-level access/role যাচাই ছাড়া নতুন token তৈরি বা Production change করা হবে না।
+- পুরোনো project `lztbbrzeuyjkuiyzrsxp` এবং তার token/secret এই diagnostic-এর অংশ নয়। নতুন project-এ কোনো database, Auth, Edge Function বা migration পরিবর্তন হয়নি।
+- Login release বন্ধ থাকবে। Production migration চালানো হয়নি; backup/restore, dry-run এবং explicit approval gates অপরিবর্তিত।
