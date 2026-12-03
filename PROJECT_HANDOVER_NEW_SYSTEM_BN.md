@@ -187,3 +187,32 @@
 - নিরাপদ পরবর্তী পদক্ষেপ: token তৈরির সময় scoped permission বাছাইয়ের সুবিধা থাকলে শুধু target new project-এ **Project Settings: Read** নিশ্চিত করতে হবে; অন্য কোনো Write permission, SQL snippets বা Organization settings permission যোগ করা যাবে না। এরপর GitHub-এর একই `NEW_SUPABASE_ACCESS_TOKEN` secret-এ নতুন scoped token value সংরক্ষণ করে read-only diagnostic পুনরায় চালাতে হবে। Token value chat-এ দেওয়া যাবে না। যদি scoped token option না থাকে, account-level access/role যাচাই ছাড়া নতুন token তৈরি বা Production change করা হবে না।
 - পুরোনো project `lztbbrzeuyjkuiyzrsxp` এবং তার token/secret এই diagnostic-এর অংশ নয়। নতুন project-এ কোনো database, Auth, Edge Function বা migration পরিবর্তন হয়নি।
 - Login release বন্ধ থাকবে। Production migration চালানো হয়নি; backup/restore, dry-run এবং explicit approval gates অপরিবর্তিত।
+
+
+## ১২. সম্পূর্ণ GitHub Actions রান অডিট — 2026-12-03
+
+- Branch: clean-rebuild-master-world-vip
+- GitHub Actions API-তে ৪টি পৃষ্ঠা পরীক্ষা করা হয়েছে; মোট 301টি run (প্রথম 100 + পরের 100 + পরের 100 + শেষ 1)।
+- এই তালিকায় 90টি failure conclusion আছে; এগুলোর অনেকগুলো পুরোনো commit-এর পুনরাবৃত্ত/আগের ব্যর্থতা। এগুলোকে বর্তমান কোডের 90টি আলাদা ত্রুটি বলা যাবে না।
+- প্রতিটি workflow-এর সর্বশেষ run অনুযায়ী 18টি workflow দেখা গেছে; অধিকাংশ সর্বশেষ run SUCCESS। সাম্প্রতিক গুরুত্বপূর্ণ PASS:
+  - Auth Readiness Audit: run 46932667530 SUCCESS।
+  - Auth Security Source Checks: run 46930806089 SUCCESS।
+  - Auth Release Guard Tests: run 46930616927 SUCCESS।
+  - New Supabase Migration Preview and Approved Apply: run 46879124626 SUCCESS (এটি run conclusion; production migration apply হয়েছে—এমন প্রমাণ নয়)।
+  - Production Readiness Diagnostic: run 46879124616 SUCCESS (read-only)।
+  - Customer Order Worker Wallet Disposable PostgreSQL Tests: run 46626670831 SUCCESS; আগের run 46625706429-এ active lease duplicate claim test FAIL হয়েছিল, পরে নতুন run PASS হয়েছে।
+  - Encrypted Backup and Restore Test: run 46594955278 SUCCESS।
+- সর্বশেষ run-এ এখনও ব্যর্থ/অবরুদ্ধ workflow:
+  1. Target Access Diagnostic — run 47077328337: NEW_SUPABASE_ACCESS_TOKEN উপস্থিত; target project GET endpoint HTTP 403।
+  2. Deploy Role Gate — run 46934918483: নতুন PAT দিয়ে API key retrieval সফল; Auth config GET/পরবর্তী update ধাপে HTTP 403। একই workflow-এর আগের run-এ API key retrieval HTTP 401-ও হয়েছিল। এটি token-এ target project-এর প্রয়োজনীয় Project Settings permission না থাকা/অ্যাকাউন্ট role সীমাবদ্ধতার সঙ্গে সামঞ্জস্যপূর্ণ।
+  3. Configure New App Auth Origin and Public Key — run 46932721584: HTTP 401; পরবর্তী deploy workflow run-এ নতুন PAT দিয়ে API key retrieval সফল হলেও Auth config ধাপে 403। পুরোনো ব্যর্থতা এখনকার credential অবস্থার সম্পূর্ণ চিত্র নয়।
+  4. Provision OWNER/ADMIN/MEMBER — run 46930584761: NEW_APP_AUTH_REDIRECT_URL secret অনুপস্থিত; workflow নিরাপত্তার কারণে invite পাঠায়নি।
+  5. Apply Approved New Supabase Migrations — run 46595198873: exact owner approval marker পাওয়া যায়নি; apply gate প্রত্যাখ্যান করেছে। পরবর্তী preview workflow-এ dry-run/temporary database checks সফল হলেও apply step-এ migration file list পুনরায় মেলেনি। কোনো Production migration apply হয়েছে—এমন প্রমাণ নেই।
+  6. Verify OWNER/ADMIN/MEMBER Gmail Role Mapping — run 46533813954: live Auth user/role read check ব্যর্থ; পরবর্তী Auth readiness audit run সফল হলেও Gmail mapping-এর পূর্ণ live verification আলাদা।
+- Auth Security Source Checks-এর পুরোনো failure run 46930648703-এ source test regex পুরোনো CORS expression প্রত্যাশা করেছিল; পরবর্তী run 46930806089 SUCCESS হয়েছে। তাই এই failure-কে বর্তমান unresolved defect হিসেবে গণ্য করা হচ্ছে না।
+- Migration apply workflow, provision workflow, এবং Role Gate deploy workflow অন্ধভাবে re-run করা হবে না: প্রয়োজনীয় secret/permission/approval/target state না বদলালে একই ব্যর্থতা পুনরাবৃত্ত হবে; migration apply-তে নিরাপত্তা gate এড়িয়ে যাওয়া যাবে না।
+- পরবর্তী নিরাপদ কাজ:
+  1. Supabase token-এর target project scope-এ Project Settings: Read-write আছে কি না যাচাই (Role Gate deploy-এর Auth config read/update-এর জন্য); token creation UI-তে scoped permissions না থাকলে অনুমান করে token scope বানানো যাবে না।
+  2. Workflow-এ NEW_APP_AUTH_REDIRECT_URL secret অনুপস্থিত থাকলে role provisioning পুনরায় চালানো যাবে না; invite link-এর redirect destination আগে নির্ধারিত ও নিরাপদে GitHub secret-এ সংরক্ষিত হতে হবে।
+  3. Production migration apply gate বন্ধ থাকবে যতক্ষণ না backup/restore, dry-run এবং নির্দিষ্ট explicit approval সব প্রমাণসহ ঠিক থাকে।
+- কোনো run-এর failure history মুছে ফেলা বা জোর করে green করা হয়নি। বর্তমান failure-এর কারণ ঠিক না করে rerun করা হয়নি।
