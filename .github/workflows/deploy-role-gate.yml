@@ -1,7 +1,12 @@
 name: Deploy MASTER WORLD VIP Role Gate (login remains disabled)
 
 on:
-  # Run only after the Supabase Management API token secret has been corrected.
+  # Run on changes to this workflow on the clean rebuild branch; config.js commits do not retrigger it.
+  push:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - .github/workflows/deploy-role-gate.yml
   workflow_dispatch:
 
 permissions:
