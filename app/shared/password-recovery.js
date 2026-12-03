@@ -17,13 +17,13 @@ if (!client) show("Account recovery is unavailable: Supabase public configuratio
 
 if (client) {
   client.auth.onAuthStateChange((event, session) => {
-    if (event === "PASSWORD_RECOVERY" && session) {
+    if (session && (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN")) {
       if (passwordForm) passwordForm.hidden = false;
       show("Recovery link verified. Set a new password below.");
     }
   });
   client.auth.getSession().then(({ data }) => {
-    if (data?.session && window.location.hash.includes("type=recovery")) {
+    if (data?.session) {
       if (passwordForm) passwordForm.hidden = false;
       show("Recovery link verified. Set a new password below.");
     }
