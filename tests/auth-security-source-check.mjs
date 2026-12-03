@@ -91,7 +91,8 @@ for (const [path, role] of rolePages) {
   assert.match(dashboardHtml, /Backend integration pending/);
 }
 const recoveryPage = read("../app/auth/password-recovery.html");
-assert.ok(recoveryPage.includes('type="submit" disabled'), "password recovery submit must remain disabled");
+assert.match(recoveryPage, /<form data-email-form>[\\s\\S]*?<button type="submit"/, "confirmation and recovery email actions must be available");
+assert.ok(recoveryPage.includes('data-new-password-form hidden'), "password setup form must remain hidden until a valid session exists");
 const updatePage = read("../app/auth/password-update.html");
 assert.ok(updatePage.includes('type="submit" disabled'), "password update submit must remain disabled");
 
