@@ -141,7 +141,7 @@ const workerAction = read("../supabase/functions/worker-job-action/index.ts");
 const workerRecovery = read("../supabase/functions/worker-recover-expired/index.ts");
 
 // OWNER permission management: verified OWNER JWT, explicit allowlist RPC, no client-side service key.
-assert.match(ownerPermissionApi, /auth\.auth\.getUser\(token\)/);
+assert.match(ownerPermissionApi, /authClient\.auth\.getUser\(token\)/);
 assert.match(ownerPermissionApi, /role\?\.role !== "OWNER"/);
 assert.match(ownerPermissionApi, /owner_manage_admin_permission_scope/);
 assert.match(ownerPermissionApi, /admin_permission_scopes/);
