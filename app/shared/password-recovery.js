@@ -95,7 +95,7 @@ emailForm?.addEventListener("submit", async (event) => {
     if (action === "confirm") {
       const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectTo } });
       if (error) throw error;
-      show("Supabase accepted the signup-confirmation request if this account has a pending signup confirmation. If this MEMBER account was created by invitation, this resend method may not apply; use the existing invitation resend flow instead. Check the matching Gmail Inbox and Spam.");
+      show("Supabase accepted the signup-confirmation request if this account has a pending signup confirmation. If this MEMBER account was created by invitation, this resend method may not apply; use the administrator-side invite resend flow instead. Check the matching Gmail Inbox and Spam.");
     } else {
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw error;
