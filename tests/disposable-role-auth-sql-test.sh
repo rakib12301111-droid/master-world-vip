@@ -229,3 +229,98 @@ fi
 echo "PASS: profile ownership reassignment rejected by RLS WITH CHECK."
 
 echo "PASS: migration executes on disposable PostgreSQL 17; role-map and profile RLS assertions passed."
+
+echo "Applying ADMIN permission scope migration ONLY to disposable PostgreSQL..."
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261204073000_admin_permission_scopes.sql
+
+echo "Checking OWNER grant, ADMIN scope isolation, MEMBER denial and no self-escalation..."
+psql -v ON_ERROR_STOP=1 <<'SQL'
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select public.owner_manage_admin_permission_scope(
+  '00000000-0000-4000-8000-000000000003',
+  'work.read',
+  true
+);
+commit;
+SQL
+
+psql -v ON_ERROR_STOP=1 <<'SQL'
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', true);
+do $check$
+declare scopes text[];
+begin
+  scopes := public.current_admin_permission_scopes();
+  if scopes <> array['work.read']::text[] then
+    raise exception 'ADMIN did not receive exactly the OWNER-granted scope: %', scopes;
+  end if;
+end
+$check$;
+rollback;
+SQL
+
+psql -v ON_ERROR_STOP=1 <<'SQL'
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+do $check$
+begin
+  if cardinality(public.current_admin_permission_scopes()) <> 0 then
+    raise exception 'MEMBER unexpectedly received ADMIN permission scopes';
+  end if;
+end
+$check$;
+rollback;
+SQL
+
+if psql -v ON_ERROR_STOP=1 <<'SQL' >/dev/null 2>&1
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', true);
+select public.owner_manage_admin_permission_scope(
+  '00000000-0000-4000-8000-000000000004',
+  'ads.read',
+  true
+);
+commit;
+SQL
+then
+  echo "::error::ADMIN unexpectedly granted permissions to another Admin"
+  exit 1
+fi
+echo "PASS: ADMIN cannot grant or escalate another Admin's permissions."
+
+if psql -v ON_ERROR_STOP=1 <<'SQL' >/dev/null 2>&1
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', true);
+select * from public.admin_permission_scopes;
+commit;
+SQL
+then
+  echo "::error::ADMIN unexpectedly read the private permission scope table directly"
+  exit 1
+fi
+echo "PASS: browser roles cannot directly read the permission scope ledger."
+
+if psql -v ON_ERROR_STOP=1 <<'SQL' >/dev/null 2>&1
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select public.owner_manage_admin_permission_scope(
+  '00000000-0000-4000-8000-000000000003',
+  'roles.manage',
+  true
+);
+commit;
+SQL
+then
+  echo "::error::An out-of-allowlist privileged scope was accepted"
+  exit 1
+fi
+echo "PASS: out-of-allowlist privileged scopes rejected."
+echo "PASS: ADMIN permission scope assertions passed on disposable PostgreSQL 17."
+
