@@ -35,4 +35,7 @@ test("dashboard checks session and exact expected role before showing workspace"
   assert.match(dashboard, /auth\.getSession\(\)/);
   assert.match(dashboard, /gate\?\.role !== expectedRole/);
   assert.match(dashboard, /auth\.signOut\(\)/);
+  assert.match(dashboard, /permissionScopes\.includes\(requiredScope\)/);
+  assert.match(dashboard, /card\.hidden = !allowed/);
+  assert.match(dashboard, /no module scopes have been granted by OWNER yet/);
 });
