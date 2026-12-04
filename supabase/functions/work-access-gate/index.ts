@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
-const allowedOrigin = "https://rakib12301111-droid.github.io";
+const allowedOrigin = Deno.env.get("APP_AUTH_ALLOWED_ORIGIN") ?? "";
 const corsFor = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin === allowedOrigin ? allowedOrigin : "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -11,7 +11,7 @@ const corsFor = (origin: string | null) => ({
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   const corsHeaders = corsFor(origin);
-  if (origin && origin !== allowedOrigin) {
+  if (origin && (!allowedOrigin || origin !== allowedOrigin)) {
     return Response.json({ error: "Origin not allowed" }, { status: 403, headers: corsHeaders });
   }
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -62,6 +62,13 @@ Deno.serve(async (req: Request) => {
   const role = roleRow?.role;
   if (!["OWNER", "ADMIN", "MEMBER"].includes(role)) {
     return Response.json({ error: "No authorized application role" }, { status: 403, headers: corsHeaders });
+  }
+
+  if (role === "ADMIN") {
+    const { data: scopeRow, error: scopeError } = await admin.from("admin_permission_scopes")
+      .select("scope_code").eq("admin_user_id", userId).eq("scope_code", "work.read").maybeSingle();
+    if (scopeError) return Response.json({ error: "ADMIN permission verification unavailable" }, { status: 503, headers: corsHeaders });
+    if (!scopeRow) return Response.json({ allowed: false, role, reason: "OWNER has not granted work.read permission" }, { status: 403, headers: corsHeaders });
   }
 
   const active = (entitlements ?? []).filter((item: any) =>
