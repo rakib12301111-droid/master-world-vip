@@ -173,4 +173,14 @@ assert.match(orderIntake, /customer_user_id: authData\.user\.id/);
 assert.match(workerAction, /p_worker_id: userData\.user\.id/);
 assert.match(workerClaim, /p_worker_id: userData\.user\.id/);
 
+// Recovery requests must be limited to the exact ADMIN/MEMBER identities.
+assert.match(recovery, /ADMIN: "rakib12301111@gmail\\.com"/);
+assert.match(recovery, /MEMBER: "r01609066610@gmail\\.com"/);
+assert.match(recovery, /ROLE_EMAILS\\[role\\]/);
+assert.match(recovery, /client\\.auth\\.resend\\(\\{ type: "signup"/);
+assert.match(recovery, /client\\.auth\\.resetPasswordForEmail/);
+assert.match(recovery, /administrator-side invite resend/);
+assert.match(recoveryPage, /name="role"/);
+assert.match(recoveryPage, /name="email" type="email"[^>]*readonly/);
+
 console.log("PASS: Auth/RBAC, OWNER permission UI, all reviewed Edge Function scope/origin checks and Auto Work entitlement source safety checks. Static validation only; no live migration, payment webhook, job execution or login is performed.");
