@@ -116,3 +116,4 @@ jobs:
           SQL
           echo "READ-ONLY ONLY: password values were not read or changed; no user creation, invitation, password reset, role write, login release, or migration was performed."
 # Audit trigger marker 2026-12-04: no behavior change; permits the existing push trigger to run the read-only audit.
+# Manual request marker: run the existing read-only Auth Readiness Audit on this branch.
