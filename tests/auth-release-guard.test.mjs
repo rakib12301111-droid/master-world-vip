@@ -6,7 +6,8 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("production login remains explicitly locked", async () => {
   const config = await read("../app/shared/config.js");
-  assert.match(config, /anonKey:\s*"(?:sb_publishable_[A-Za-z0-9_-]+)?"/);\n  assert.doesNotMatch(config, /service_role|sb_secret_/i);
+  assert.match(config, /anonKey:\s*"(?:sb_publishable_[A-Za-z0-9_-]+)?"/);
+  assert.doesNotMatch(config, /service_role|sb_secret_/i);
   assert.match(config, /authReleaseEnabled:\s*false/);
 });
 
@@ -23,7 +24,10 @@ test("role gate validates the bearer token with Supabase Auth before role lookup
   assert.match(gate, /authClient\.auth\.getUser\(token\)/);
   assert.match(gate, /\.from\("user_roles"\)/);
   assert.match(gate, /\[\s*"OWNER"\s*,\s*"ADMIN"\s*,\s*"MEMBER"\s*\]/);
-  assert.match(gate, /roleRow\.role/);\n  assert.match(gate, /admin_permission_scopes/);\n  assert.match(gate, /permission_scopes:\s*permissionScopes/);\n  assert.match(gate, /ADMIN permission verification failed/);
+  assert.match(gate, /roleRow\.role/);
+  assert.match(gate, /admin_permission_scopes/);
+  assert.match(gate, /permission_scopes:\s*permissionScopes/);
+  assert.match(gate, /ADMIN permission verification failed/);
 });
 
 test("dashboard checks session and exact expected role before showing workspace", async () => {
