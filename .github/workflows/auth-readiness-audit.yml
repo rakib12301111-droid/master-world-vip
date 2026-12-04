@@ -66,7 +66,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 \
+          audit_output="$(psql "$DATABASE_URL" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 \
             -v owner_email="$OWNER_EMAIL" \
             -v admin_email="$ADMIN_EMAIL" \
             -v member_email="$MEMBER_EMAIL" <<'SQL'
@@ -114,6 +114,27 @@ jobs:
           order by e.sort_order;
           rollback;
           SQL
+          )"
+          printf '%s\n' "$audit_output"
+          AUDIT_OUTPUT="$audit_output" python3 - <<'PY'
+          import os
+          expected = {"OWNER", "ADMIN", "MEMBER"}
+          rows = [
+              [part.strip() for part in line.split("|")]
+              for line in os.environ.get("AUDIT_OUTPUT", "").splitlines()
+              if "|" in line
+          ]
+          if len(rows) != 3 or any(len(row) != 8 for row in rows):
+              raise SystemExit("FAIL: audit did not return exactly three complete role rows.")
+          if {row[0] for row in rows} != expected:
+              raise SystemExit("FAIL: audit role set does not match OWNER, ADMIN, MEMBER.")
+          failures = [row for row in rows if row[7] != "PASS_ACCOUNT_EMAIL_PASSWORD_CREDENTIAL_ROLE"]
+          if failures:
+              for row in failures:
+                  print(f"READINESS FAIL: {row[0]} => {row[7]}")
+              raise SystemExit("Auth Readiness Audit failed: one or more roles are not ready.")
+          print("PASS: OWNER, ADMIN, and MEMBER all have confirmed email, password credential, and exactly one expected role.")
+          PY
           echo "READ-ONLY ONLY: password values were not read or changed; no user creation, invitation, password reset, role write, login release, or migration was performed."
 # Audit trigger marker 2026-12-04: no behavior change; permits the existing push trigger to run the read-only audit.
 # Manual request marker: run the existing read-only Auth Readiness Audit on this branch.
