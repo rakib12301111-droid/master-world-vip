@@ -2,11 +2,6 @@ name: MASTER WORLD VIP MEMBER Invitation Resend via OWNER Gmail
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - clean-rebuild-master-world-vip
-    paths:
-      - .github/workflows/member-invitation-dispatch.trigger
 
 permissions:
   contents: read
