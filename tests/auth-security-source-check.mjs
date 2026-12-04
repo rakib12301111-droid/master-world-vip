@@ -120,4 +120,14 @@ assert.match(workAccessGate, /Members do not receive a Free Plan/);
 assert.match(workAccessGate, /Cache-Control": "no-store"/);
 assert.doesNotMatch(workAccessGate, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i);
 
-console.log("PASS: Auth/RBAC and Auto Work entitlement source safety checks. Static validation only; no live Supabase migration, payment webhook, job execution or login is performed.");
+
+const orderReview = read("../supabase/functions/admin-order-review/index.ts");
+assert.match(orderReview, /Deno\.env\.get\("APP_AUTH_ALLOWED_ORIGIN"\)/);
+assert.doesNotMatch(orderReview, /rakib12301111-droid\.github\.io/);
+assert.match(orderReview, /admin_permission_scopes/);
+assert.match(orderReview, /orders\.review/);
+assert.match(orderReview, /OWNER has not granted orders\.review permission/);
+assert.match(orderReview, /ADMIN permission verification unavailable/);
+assert.ok(orderReview.indexOf("auth.getUser(token)") < orderReview.indexOf("admin_permission_scopes"), "order review scope lookup must follow JWT validation");
+
+console.log("PASS: Auth/RBAC, ADMIN scope enforcement and Auto Work entitlement source safety checks. Static validation only; no live migration, payment webhook, job execution or login is performed.");
