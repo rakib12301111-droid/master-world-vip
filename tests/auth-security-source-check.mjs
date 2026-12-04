@@ -130,4 +130,47 @@ assert.match(orderReview, /OWNER has not granted orders\.review permission/);
 assert.match(orderReview, /ADMIN permission verification unavailable/);
 assert.ok(orderReview.indexOf("auth.getUser(token)") < orderReview.indexOf("admin_permission_scopes"), "order review scope lookup must follow JWT validation");
 
-console.log("PASS: Auth/RBAC, ADMIN scope enforcement and Auto Work entitlement source safety checks. Static validation only; no live migration, payment webhook, job execution or login is performed.");
+
+const ownerPermissionApi = read("../supabase/functions/owner-admin-permissions/index.ts");
+const ownerPermissionUi = read("../app/owner/admin-permissions.js");
+const ownerPermissionPage = read("../app/owner/admin-permissions.html");
+const orderIntake = read("../supabase/functions/customer-order-intake/index.ts");
+const workAccess = read("../supabase/functions/work-access-gate/index.ts");
+const workerClaim = read("../supabase/functions/worker-claim/index.ts");
+const workerAction = read("../supabase/functions/worker-job-action/index.ts");
+const workerRecovery = read("../supabase/functions/worker-recover-expired/index.ts");
+
+// OWNER permission management: verified OWNER JWT, explicit allowlist RPC, no client-side service key.
+assert.match(ownerPermissionApi, /auth\.auth\.getUser\(token\)/);
+assert.match(ownerPermissionApi, /role\?\.role !== "OWNER"/);
+assert.match(ownerPermissionApi, /owner_manage_admin_permission_scope/);
+assert.match(ownerPermissionApi, /admin_permission_scopes/);
+assert.match(ownerPermissionApi, /Access-Control-Allow-Origin/);
+assert.match(ownerPermissionApi, /Cache-Control/);
+assert.match(ownerPermissionUi, /gate\?\.role !== "OWNER"/);
+assert.match(ownerPermissionUi, /owner-admin-permissions/);
+assert.match(ownerPermissionUi, /enabled: checkbox\.checked/);
+assert.match(ownerPermissionPage, /data-expected-role="OWNER"/);
+assert.match(ownerPermissionPage, /ADMIN Permission Control/);
+
+// Every deployed browser-facing function uses the configured new-app origin, never legacy Pages origin.
+for (const source of [orderReview, orderIntake, workAccess, workerClaim, workerAction, workerRecovery, ownerPermissionApi]) {
+  assert.match(source, /Deno\.env\.get\("APP_AUTH_ALLOWED_ORIGIN"\)/);
+  assert.doesNotMatch(source, /rakib12301111-droid\.github\.io/);
+  assert.match(source, /auth\.getUser\(token\)/);
+}
+
+// ADMIN-only operational actions require OWNER-granted scopes and fail closed on lookup errors.
+assert.match(orderReview, /orders\.review/);
+assert.match(workerRecovery, /work\.queue\.manage/);
+assert.match(workAccess, /work\.read/);
+for (const source of [orderReview, workerRecovery, workAccess]) {
+  assert.match(source, /ADMIN permission verification unavailable/);
+}
+assert.match(workerClaim, /roleRow\?\.role !== "MEMBER"/);
+assert.match(workerAction, /roleRow\?\.role !== "MEMBER"/);
+assert.match(orderIntake, /customer_user_id: authData\.user\.id/);
+assert.match(workerAction, /p_worker_id: userData\.user\.id/);
+assert.match(workerClaim, /p_worker_id: userData\.user\.id/);
+
+console.log("PASS: Auth/RBAC, OWNER permission UI, all reviewed Edge Function scope/origin checks and Auto Work entitlement source safety checks. Static validation only; no live migration, payment webhook, job execution or login is performed.");
