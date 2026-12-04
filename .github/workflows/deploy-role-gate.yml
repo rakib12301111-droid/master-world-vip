@@ -23,7 +23,7 @@ jobs:
     env:
       PROJECT_REF: arjgfuerunsxkonfkord
       APP_ORIGIN: https://master-world-vip-new.vercel.app
-      SUPABASE_ACCESS_TOKEN_NEW_PROJECT: ${{ secrets.NEW_SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_ACCESS_TOKEN_NEW_PROJECT: ${{ secrets.SUPABASE_ACCESS_TOKEN_NEW_PROJECT }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Read browser-safe publishable key using the new scoped PAT only
@@ -87,6 +87,7 @@ jobs:
             "https://master-world-vip-new.vercel.app/app/owner/index.html",
             "https://master-world-vip-new.vercel.app/app/admin/index.html",
             "https://master-world-vip-new.vercel.app/app/member/index.html",
+            "https://master-world-vip-new.vercel.app/app/auth/password-recovery.html",
             "https://master-world-vip-new.vercel.app/app/auth/password-update.html",
           ]
           current=[x.strip() for x in (old.get("uri_allow_list") or "").split(",") if x.strip()]
