@@ -182,5 +182,8 @@ assert.ok(recovery.includes("client.auth.resetPasswordForEmail"));
 assert.ok(recovery.includes("administrator-side invite resend"));
 assert.ok(recoveryPage.includes('name="role"'));
 assert.ok(recoveryPage.includes('name="email" type="email" autocomplete="email" readonly'));
+assert.match(recovery, /sessionMatchesSelectedRole\(session\)/);
+assert.match(recovery, /!isAuthActionCallback \|\| !sessionMatchesSelectedRole\(data\.session\)/);
+assert.match(recovery, /if \(client && isAuthActionCallback\)/);
 
 console.log("PASS: Auth/RBAC, OWNER permission UI, all reviewed Edge Function scope/origin checks and Auto Work entitlement source safety checks. Static validation only; no live migration, payment webhook, job execution or login is performed.");
