@@ -1,0 +1,129 @@
+name: MASTER WORLD VIP MEMBER Invitation Resend via Resend
+
+on:
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - ".github/workflows/member-invitation-resend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mwvip-member-invitation-resend
+  cancel-in-progress: false
+
+jobs:
+  resend-existing-member-invitation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: https://arjgfuerunsxkonfkord.supabase.co
+      DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.NEW_SUPABASE_SECRET_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      FROM_EMAIL: ${{ secrets.MWVIP_RECOVERY_FROM_EMAIL }}
+      MEMBER_EMAIL: ${{ secrets.MEMBER_GMAIL }}
+      REDIRECT_URL: https://master-world-vip-new.vercel.app/app/auth/password-recovery.html
+    steps:
+      - name: Validate required secrets and exact target
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in DATABASE_URL SUPABASE_SECRET_KEY RESEND_API_KEY FROM_EMAIL MEMBER_EMAIL; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required GitHub Actions secret for $name. No invitation link was generated or sent."
+              exit 1
+            fi
+          done
+          [[ "$SUPABASE_SECRET_KEY" == sb_secret_* ]] || { echo "::error::Expected new-project sb_secret_ key; no action taken."; exit 1; }
+          [[ "$MEMBER_EMAIL" == "r01609066610@gmail.com" ]] || { echo "::error::MEMBER recipient did not match approved account."; exit 1; }
+          [[ "$FROM_EMAIL" == *"@masterworldvip.com" ]] || { echo "::error::Sender must use the MASTER WORLD VIP domain; no email sent."; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse, unquote
+          u=urlparse(os.environ["DATABASE_URL"])
+          assert u.scheme in ("postgres","postgresql"), "invalid PostgreSQL URL"
+          assert (u.hostname or "").endswith(".pooler.supabase.com"), "wrong database host"
+          assert unquote(u.username or "") == "postgres.arjgfuerunsxkonfkord", "wrong project database username"
+          assert u.port == 5432 and u.path == "/postgres", "wrong database endpoint"
+          assert os.environ["SUPABASE_URL"] == "https://arjgfuerunsxkonfkord.supabase.co"
+          print("PASS: secrets present and exact new Supabase project/recipient/sender scope validated. Values suppressed.")
+          PY
+
+      - name: Inspect only the exact MEMBER Auth record (read-only)
+        id: member
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          row="$(psql "$DATABASE_URL" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 \
+            -v member_email="$MEMBER_EMAIL" <<'SQL'
+          begin transaction read only;
+          select count(*)::text,
+                 coalesce(bool_or(email_confirmed_at is not null),false)::text,
+                 coalesce(bool_or(invited_at is not null),false)::text
+          from auth.users
+          where lower(email)=lower(:'member_email');
+          rollback;
+          SQL
+          )"
+          IFS='|' read -r count confirmed invited <<< "$row"
+          [[ "$count" == "1" ]] || { echo "::error::Expected exactly one existing MEMBER Auth record; found $count. No invite sent."; exit 1; }
+          [[ "$confirmed" == "false" ]] || { echo "::error::MEMBER email is already confirmed; refusing to send an invitation."; exit 1; }
+          if [[ "$invited" != "true" ]]; then
+            echo "::error::MEMBER record is not marked as an invitation-origin account. No invite link was generated. Use the signup-confirmation path after reviewing Auth status."
+            exit 1
+          fi
+          echo "PASS: exactly one unconfirmed invitation-origin MEMBER record found. No account, role, or password was changed."
+
+      - name: Generate a fresh invite link and deliver through Resend
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const base = process.env.SUPABASE_URL;
+          const key = process.env.SUPABASE_SECRET_KEY;
+          const email = process.env.MEMBER_EMAIL;
+          const redirectTo = process.env.REDIRECT_URL;
+          const generated = await fetch(base + "/auth/v1/admin/generate_link", {
+            method: "POST",
+            headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+            body: JSON.stringify({ type: "invite", email, redirect_to: redirectTo }),
+          });
+          if (!generated.ok) {
+            console.error("Supabase did not generate an invitation link. HTTP:", generated.status, "- response body suppressed.");
+            process.exit(1);
+          }
+          const generatedBody = await generated.json();
+          const actionLink = generatedBody?.properties?.action_link ?? generatedBody?.action_link;
+          if (typeof actionLink !== "string" || !actionLink.startsWith("https://")) {
+            console.error("Supabase response did not contain a valid HTTPS invitation link; no email sent.");
+            process.exit(1);
+          }
+
+          const emailResponse = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              from: "MASTER WORLD VIP <" + process.env.FROM_EMAIL + ">",
+              to: [email],
+              subject: "MASTER WORLD VIP — Complete your MEMBER account setup",
+              html: "<p>Your secure MASTER WORLD VIP MEMBER invitation is ready.</p><p><a href=\"" + actionLink + "\">Confirm your email and continue account setup</a></p><p>This link is private and expires. If you did not expect this invitation, ignore this email and contact the OWNER.</p>",
+              text: "Your secure MASTER WORLD VIP MEMBER invitation is ready. Open this link to confirm your email and continue account setup: " + actionLink + " . This private link expires. If you did not expect it, ignore this email and contact the OWNER."
+            })
+          });
+          if (!emailResponse.ok) {
+            console.error("Resend rejected delivery. HTTP:", emailResponse.status, "- response body suppressed. No link or credentials are logged.");
+            process.exit(1);
+          }
+          const result = await emailResponse.json();
+          if (!result?.id) {
+            console.error("Resend did not return an email ID; delivery is not verified.");
+            process.exit(1);
+          }
+          console.log("PASS: Resend accepted the MEMBER invitation email. Provider message ID:", result.id);
+          console.log("NOTE: Provider acceptance is not proof of inbox delivery or MEMBER confirmation. Do not enable Login Release.");
+          NODE
