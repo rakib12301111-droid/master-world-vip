@@ -1,5 +1,6 @@
 name: MASTER WORLD VIP Auth Readiness Audit
 # Read-only identity-specific audit for new Supabase project arjgfuerunsxkonfkord.
+# Re-run after ADMIN permission scope deployment; no credentials are changed.
 # Requires NEW_SUPABASE_DB_URL, OWNER_GMAIL, ADMIN_GMAIL, MEMBER_GMAIL.
 # This workflow never creates users, sets/resets passwords, changes roles, enables login, or migrates.
 
