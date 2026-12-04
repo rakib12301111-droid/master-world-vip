@@ -29,3 +29,7 @@ verify_jwt = true
 
 [functions.worker-recover-expired]
 verify_jwt = true
+
+# Cron-secret authenticated endpoint; the function validates x-cron-secret itself.
+[functions.process-referral-rewards]
+verify_jwt = false
