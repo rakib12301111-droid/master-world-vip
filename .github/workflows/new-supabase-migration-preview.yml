@@ -70,7 +70,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          supabase db push --dry-run --remote="$NEW_SUPABASE_DB_URL"
+          supabase db push --dry-run --include-all --remote="$NEW_SUPABASE_DB_URL"
           echo "PASS: preview command completed with --dry-run; no migrations were applied."
 
   disposable-sql-validation:
@@ -210,7 +210,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          supabase db push --dry-run --remote="$DATABASE_URL" 2>&1 | tee "$RUNNER_TEMP/migration-preview.txt"
+          supabase db push --dry-run --include-all --remote="$DATABASE_URL" 2>&1 | tee "$RUNNER_TEMP/migration-preview.txt"
           python3 - <<'PY'
           import os
           from pathlib import Path
