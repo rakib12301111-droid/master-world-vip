@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
-const allowedOrigin = "https://rakib12301111-droid.github.io";
+const allowedOrigin = Deno.env.get("APP_AUTH_ALLOWED_ORIGIN") ?? "";
 const cors = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin === allowedOrigin ? allowedOrigin : "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -11,7 +11,7 @@ const cors = (origin: string | null) => ({
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   const headers = cors(origin);
-  if (origin && origin !== allowedOrigin) return Response.json({ error: "Origin not allowed" }, { status: 403, headers });
+  if (origin && (!allowedOrigin || origin !== allowedOrigin)) return Response.json({ error: "Origin not allowed" }, { status: 403, headers });
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers });
 
