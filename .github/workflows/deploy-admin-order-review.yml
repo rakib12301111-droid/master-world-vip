@@ -7,6 +7,12 @@ on:
     paths:
       - .github/workflows/deploy-admin-order-review.yml
       - supabase/functions/admin-order-review/**
+      - supabase/functions/owner-admin-permissions/**
+      - supabase/functions/customer-order-intake/**
+      - supabase/functions/work-access-gate/**
+      - supabase/functions/worker-claim/**
+      - supabase/functions/worker-job-action/**
+      - supabase/functions/worker-recover-expired/**
   workflow_dispatch:
 
 permissions:
@@ -41,5 +47,7 @@ jobs:
           test -n "${SUPABASE_ACCESS_TOKEN:-}" || { echo "::error::New-project Supabase deploy token is missing."; exit 1; }
           test "$PROJECT_REF" = "arjgfuerunsxkonfkord" || { echo "::error::Unexpected Supabase target."; exit 1; }
           supabase functions deploy --help >/dev/null
-          supabase functions deploy admin-order-review --remote="$PROJECT_REF" --yes
-          echo "PASS: admin-order-review deploy command completed for the new project only."
+          for fn in admin-order-review owner-admin-permissions customer-order-intake work-access-gate worker-claim worker-job-action worker-recover-expired; do
+            supabase functions deploy "$fn" --remote="$PROJECT_REF" --yes
+          done
+          echo "PASS: all reviewed Auth/Work/Order Edge Functions deployed to the new project only."
