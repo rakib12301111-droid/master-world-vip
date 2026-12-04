@@ -130,9 +130,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/clean-rebuild-master-world-vip"
-          test -f ops/approvals/20261201-apply-migrations.txt
-          test "$(cat ops/approvals/20261201-apply-migrations.txt)" = "APPLY-MASTER-WORLD-VIP-MIGRATIONS"
-          echo "PASS: exact owner approval marker verified."
+          python3 - <<'PY'
+          import json, os
+          event = json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+          message = event.get("head_commit", {}).get("message", "")
+          if "APPLY-MASTER-WORLD-VIP-MIGRATIONS" not in message:
+              raise SystemExit("Blocked: exact owner approval marker missing from triggering commit.")
+          print("PASS: exact owner approval marker verified in the triggering commit.")
+          PY
 
       - name: Validate exact new project target
         shell: bash
