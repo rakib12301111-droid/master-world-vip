@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
-const allowedOrigin = "https://rakib12301111-droid.github.io";
+const allowedOrigin = Deno.env.get("APP_AUTH_ALLOWED_ORIGIN") ?? "";
 const cors = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin === allowedOrigin ? allowedOrigin : "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -11,7 +11,7 @@ const cors = (origin: string | null) => ({
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   const headers = cors(origin);
-  if (origin && origin !== allowedOrigin) return Response.json({ error: "Origin not allowed" }, { status: 403, headers });
+  if (origin && (!allowedOrigin || origin !== allowedOrigin)) return Response.json({ error: "Origin not allowed" }, { status: 403, headers });
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers });
 
@@ -33,7 +33,18 @@ Deno.serve(async (req: Request) => {
     .select("role").eq("user_id", authData.user.id).maybeSingle();
   if (roleError) return Response.json({ error: "Role verification unavailable" }, { status: 503, headers });
   if (roleRow?.role !== "OWNER" && roleRow?.role !== "ADMIN") {
-    return Response.json({ error: "Only OWNER or ADMIN may review customer orders" }, { status: 403, headers });
+    return Response.json({ error: "Only OWNER or an authorized ADMIN may review customer orders" }, { status: 403, headers });
+  }
+
+  // OWNER retains full authority. ADMIN must hold the explicit OWNER-granted orders.review scope.
+  if (roleRow.role === "ADMIN") {
+    const { data: scopeRow, error: scopeError } = await admin.from("admin_permission_scopes")
+      .select("scope_code")
+      .eq("admin_user_id", authData.user.id)
+      .eq("scope_code", "orders.review")
+      .maybeSingle();
+    if (scopeError) return Response.json({ error: "ADMIN permission verification unavailable" }, { status: 503, headers });
+    if (!scopeRow) return Response.json({ error: "OWNER has not granted orders.review permission" }, { status: 403, headers });
   }
 
   let body: { order_id?: unknown; action?: unknown; amount?: unknown; currency?: unknown; reason_code?: unknown };
