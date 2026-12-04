@@ -10,6 +10,8 @@ on:
       - "supabase/functions/customer-order-intake/**"
       - "supabase/functions/admin-order-review/**"
       - "supabase/functions/worker-recover-expired/**"
+      - "supabase/functions/work-access-gate/**"
+      - "supabase/functions/owner-admin-permissions/**"
       - ".github/workflows/worker-claim-edge-check.yml"
   workflow_dispatch:
 
@@ -34,3 +36,5 @@ jobs:
           deno check supabase/functions/customer-order-intake/index.ts
           deno check supabase/functions/admin-order-review/index.ts
           deno check supabase/functions/worker-recover-expired/index.ts
+          deno check supabase/functions/work-access-gate/index.ts
+          deno check supabase/functions/owner-admin-permissions/index.ts
