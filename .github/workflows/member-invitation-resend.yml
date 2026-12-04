@@ -1,10 +1,6 @@
-name: MASTER WORLD VIP MEMBER Invitation Resend via Resend
+name: MASTER WORLD VIP MEMBER Invitation Resend via OWNER Gmail
 
 on:
-  push:
-    branches: [clean-rebuild-master-world-vip]
-    paths:
-      - ".github/workflows/member-invitation-resend.yml"
   workflow_dispatch:
 
 permissions:
@@ -15,15 +11,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  resend-existing-member-invitation:
+  send-existing-member-invitation:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       SUPABASE_URL: https://arjgfuerunsxkonfkord.supabase.co
       DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.NEW_SUPABASE_SECRET_KEY }}
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      FROM_EMAIL: ${{ secrets.MWVIP_RECOVERY_FROM_EMAIL }}
+      OWNER_GMAIL: ${{ secrets.OWNER_GMAIL }}
+      OWNER_GMAIL_APP_PASSWORD: ${{ secrets.OWNER_GMAIL_APP_PASSWORD }}
       MEMBER_EMAIL: ${{ secrets.MEMBER_GMAIL }}
       REDIRECT_URL: https://master-world-vip-new.vercel.app/app/auth/password-recovery.html
     steps:
@@ -31,15 +27,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in DATABASE_URL SUPABASE_SECRET_KEY RESEND_API_KEY FROM_EMAIL MEMBER_EMAIL; do
+          for name in DATABASE_URL SUPABASE_SECRET_KEY OWNER_GMAIL OWNER_GMAIL_APP_PASSWORD MEMBER_EMAIL; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Missing required GitHub Actions secret for $name. No invitation link was generated or sent."
               exit 1
             fi
           done
           [[ "$SUPABASE_SECRET_KEY" == sb_secret_* ]] || { echo "::error::Expected new-project sb_secret_ key; no action taken."; exit 1; }
+          [[ "$OWNER_GMAIL" == "r94043908@gmail.com" ]] || { echo "::error::Sender is not the approved OWNER Gmail. No email sent."; exit 1; }
           [[ "$MEMBER_EMAIL" == "r01609066610@gmail.com" ]] || { echo "::error::MEMBER recipient did not match approved account."; exit 1; }
-          [[ "$FROM_EMAIL" == *"@masterworldvip.com" ]] || { echo "::error::Sender must use the MASTER WORLD VIP domain; no email sent."; exit 1; }
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse, unquote
@@ -49,11 +45,10 @@ jobs:
           assert unquote(u.username or "") == "postgres.arjgfuerunsxkonfkord", "wrong project database username"
           assert u.port == 5432 and u.path == "/postgres", "wrong database endpoint"
           assert os.environ["SUPABASE_URL"] == "https://arjgfuerunsxkonfkord.supabase.co"
-          print("PASS: secrets present and exact new Supabase project/recipient/sender scope validated. Values suppressed.")
+          print("PASS: required secrets present and exact new Supabase project/OWNER/MEMBER scope validated. Values suppressed.")
           PY
 
       - name: Inspect only the exact MEMBER Auth record (read-only)
-        id: member
         shell: bash
         run: |
           set -euo pipefail
@@ -73,57 +68,76 @@ jobs:
           IFS='|' read -r count confirmed invited <<< "$row"
           [[ "$count" == "1" ]] || { echo "::error::Expected exactly one existing MEMBER Auth record; found $count. No invite sent."; exit 1; }
           [[ "$confirmed" == "false" ]] || { echo "::error::MEMBER email is already confirmed; refusing to send an invitation."; exit 1; }
-          if [[ "$invited" != "true" ]]; then
-            echo "::error::MEMBER record is not marked as an invitation-origin account. No invite link was generated. Use the signup-confirmation path after reviewing Auth status."
-            exit 1
-          fi
+          [[ "$invited" == "true" ]] || { echo "::error::MEMBER record is not marked as an invitation-origin account. No invite link generated."; exit 1; }
           echo "PASS: exactly one unconfirmed invitation-origin MEMBER record found. No account, role, or password was changed."
 
-      - name: Generate a fresh invite link and deliver through Resend
+      - name: Generate invite link and send through OWNER Gmail SMTP
         shell: bash
         run: |
           set -euo pipefail
-          node --input-type=module <<'NODE'
-          const base = process.env.SUPABASE_URL;
-          const key = process.env.SUPABASE_SECRET_KEY;
-          const email = process.env.MEMBER_EMAIL;
-          const redirectTo = process.env.REDIRECT_URL;
-          const generated = await fetch(base + "/auth/v1/admin/generate_link", {
-            method: "POST",
-            headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
-            body: JSON.stringify({ type: "invite", email, redirect_to: redirectTo }),
-          });
-          if (!generated.ok) {
-            console.error("Supabase did not generate an invitation link. HTTP:", generated.status, "- response body suppressed.");
-            process.exit(1);
-          }
-          const generatedBody = await generated.json();
-          const actionLink = generatedBody?.properties?.action_link ?? generatedBody?.action_link;
-          if (typeof actionLink !== "string" || !actionLink.startsWith("https://")) {
-            console.error("Supabase response did not contain a valid HTTPS invitation link; no email sent.");
-            process.exit(1);
-          }
+          python3 <<'PY'
+          import os, json, urllib.request, urllib.error, smtplib, ssl
+          from email.message import EmailMessage
+          from html import escape
 
-          const emailResponse = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              from: "MASTER WORLD VIP <" + process.env.FROM_EMAIL + ">",
-              to: [email],
-              subject: "MASTER WORLD VIP — Complete your MEMBER account setup",
-              html: "<p>Your secure MASTER WORLD VIP MEMBER invitation is ready.</p><p><a href=\"" + actionLink + "\">Confirm your email and continue account setup</a></p><p>This link is private and expires. If you did not expect this invitation, ignore this email and contact the OWNER.</p>",
-              text: "Your secure MASTER WORLD VIP MEMBER invitation is ready. Open this link to confirm your email and continue account setup: " + actionLink + " . This private link expires. If you did not expect it, ignore this email and contact the OWNER."
-            })
-          });
-          if (!emailResponse.ok) {
-            console.error("Resend rejected delivery. HTTP:", emailResponse.status, "- response body suppressed. No link or credentials are logged.");
-            process.exit(1);
-          }
-          const result = await emailResponse.json();
-          if (!result?.id) {
-            console.error("Resend did not return an email ID; delivery is not verified.");
-            process.exit(1);
-          }
-          console.log("PASS: Resend accepted the MEMBER invitation email. Provider message ID:", result.id);
-          console.log("NOTE: Provider acceptance is not proof of inbox delivery or MEMBER confirmation. Do not enable Login Release.");
-          NODE
+          base = os.environ["SUPABASE_URL"]
+          key = os.environ["SUPABASE_SECRET_KEY"]
+          owner = os.environ["OWNER_GMAIL"]
+          app_password = os.environ["OWNER_GMAIL_APP_PASSWORD"].replace(" ", "")
+          member = os.environ["MEMBER_EMAIL"]
+          redirect = os.environ["REDIRECT_URL"]
+
+          payload = json.dumps({"type": "invite", "email": member, "redirect_to": redirect}).encode()
+          req = urllib.request.Request(
+              base + "/auth/v1/admin/generate_link",
+              data=payload,
+              headers={"apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  generated = json.loads(response.read().decode())
+          except urllib.error.HTTPError as exc:
+              print("Supabase did not generate invitation link. HTTP:", exc.code, "- response body suppressed.")
+              raise SystemExit(1)
+
+          action_link = (generated.get("properties") or {}).get("action_link") or generated.get("action_link")
+          if not isinstance(action_link, str) or not action_link.startswith("https://"):
+              print("Supabase response did not contain a valid HTTPS invitation link; no email sent.")
+              raise SystemExit(1)
+
+          msg = EmailMessage()
+          msg["Subject"] = "MASTER WORLD VIP — Complete your MEMBER account setup"
+          msg["From"] = f"MASTER WORLD VIP OWNER <{owner}>"
+          msg["To"] = member
+          msg.set_content(
+              "Your secure MASTER WORLD VIP MEMBER invitation is ready.\n\n"
+              "Open this private link to confirm your email and continue account setup:\n"
+              + action_link +
+              "\n\nThis link is private and expires. If you did not expect this invitation, ignore this email and contact the OWNER."
+          )
+          msg.add_alternative(
+              "<p>Your secure MASTER WORLD VIP MEMBER invitation is ready.</p>"
+              '<p><a href="' + escape(action_link, quote=True) + '">Confirm your email and continue account setup</a></p>'
+              "<p>This link is private and expires. If you did not expect this invitation, ignore this email and contact the OWNER.</p>",
+              subtype="html",
+          )
+
+          try:
+              context = ssl.create_default_context()
+              with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context, timeout=30) as server:
+                  server.login(owner, app_password)
+                  refused = server.send_message(msg)
+                  if refused:
+                      print("Gmail refused one or more recipients; no delivery success claimed.")
+                      raise SystemExit(1)
+          except smtplib.SMTPAuthenticationError:
+              print("Gmail SMTP authentication failed. Check OWNER Gmail App Password and 2-Step Verification; no credentials logged.")
+              raise SystemExit(1)
+          except Exception as exc:
+              print("Gmail SMTP send failed:", type(exc).__name__, "- details suppressed.")
+              raise SystemExit(1)
+
+          print("PASS: Gmail SMTP accepted the MEMBER invitation message for sending.")
+          print("NOTE: This confirms SMTP acceptance only, not inbox delivery or MEMBER confirmation. Login Release must remain OFF.")
+          PY
