@@ -4,28 +4,47 @@ const config = window.MWVIP_SUPABASE_CONFIG ?? {};
 const status = document.querySelector("[data-auth-status]");
 const emailForm = document.querySelector("[data-email-form]");
 const passwordForm = document.querySelector("[data-new-password-form]");
+const roleInput = emailForm?.elements.role;
+const emailInput = emailForm?.elements.email;
 const redirectTo = new URL("./password-recovery.html", window.location.href).toString();
+
+// Fixed role-to-address mapping: users cannot submit an arbitrary recipient.
+const ROLE_EMAILS = Object.freeze({
+  ADMIN: "rakib12301111@gmail.com",
+  MEMBER: "r01609066610@gmail.com",
+});
 
 function show(message) {
   if (status) status.textContent = message;
 }
+
+function syncRoleAddress() {
+  const role = String(roleInput?.value ?? "").toUpperCase();
+  if (emailInput) emailInput.value = ROLE_EMAILS[role] ?? "";
+}
+
 const client = config.url && config.anonKey
   ? createClient(config.url, config.anonKey, { auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } })
   : null;
 
-if (!client) show("Account recovery is unavailable: Supabase public configuration is missing.");
+if (!client) show("Account recovery is unavailable: new-project Supabase public configuration is missing.");
+
+if (roleInput) {
+  roleInput.addEventListener("change", syncRoleAddress);
+  syncRoleAddress();
+}
 
 if (client) {
   client.auth.onAuthStateChange((event, session) => {
     if (session && (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN")) {
       if (passwordForm) passwordForm.hidden = false;
-      show("Recovery link verified. Set a new password below.");
+      show("Recovery link verified. Set a new password below. Login remains disabled pending security tests.");
     }
   });
   client.auth.getSession().then(({ data }) => {
-    if (data?.session) {
-      if (passwordForm) passwordForm.hidden = false;
-      show("Recovery link verified. Set a new password below.");
+    if (data?.session && passwordForm) {
+      passwordForm.hidden = false;
+      show("A valid account session is available. Set a new password only if this session came from your recovery email.");
     }
   });
 }
@@ -33,23 +52,25 @@ if (client) {
 emailForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!client) return;
-  const email = String(emailForm.elements.email?.value ?? "").trim().toLowerCase();
+  const role = String(roleInput?.value ?? "").toUpperCase();
+  const email = ROLE_EMAILS[role];
   const action = event.submitter?.value;
-  if (!email) return show("Enter the registered email address.");
+  if (!email || emailInput?.value !== email) return show("Role and registered email mapping did not match. No request was sent.");
+  if (action !== "confirm" && action !== "recovery") return;
   const buttons = emailForm.querySelectorAll("button");
   buttons.forEach((button) => button.disabled = true);
   try {
     if (action === "confirm") {
       const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectTo } });
       if (error) throw error;
-      show("If this account is eligible for confirmation, Supabase has sent a verification email. Check Inbox and Spam.");
-    } else if (action === "recovery") {
+      show("Supabase accepted the confirmation request for the selected role if that account is eligible for signup confirmation. Check the matching Gmail Inbox and Spam. If the account was created by invitation, Supabase may require an administrator-side invite resend instead.");
+    } else {
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw error;
-      show("If this account is eligible for password recovery, Supabase has sent a reset email. Check Inbox and Spam.");
+      show("Supabase accepted the password-reset request if the selected account is eligible. Check the matching Gmail Inbox and Spam. This does not set a password or enable login.");
     }
   } catch {
-    show("Request could not be completed. Check the registered address and Supabase Auth email/redirect settings.");
+    show("Supabase did not confirm that an email was sent. Check Auth email provider, rate limits, redirect allow-list, and whether this account was created by signup or invitation. No password or role was changed.");
   } finally {
     buttons.forEach((button) => button.disabled = false);
   }
