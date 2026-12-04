@@ -29,7 +29,29 @@ async function protectDashboard() {
     window.location.replace("./index.html");
     return;
   }
-  show(`Authenticated session verified · ${expectedRole}`);
+  const permissionScopes = gate?.permission_scopes;
+  if (expectedRole === "ADMIN" && !Array.isArray(permissionScopes)) {
+    await client.auth.signOut();
+    window.location.replace("./index.html");
+    return;
+  }
+
+  if (expectedRole === "ADMIN") {
+    let visibleModules = 0;
+    document.querySelectorAll("[data-required-scope]").forEach((card) => {
+      const requiredScope = card.dataset.requiredScope;
+      const allowed = permissionScopes.includes(requiredScope);
+      card.hidden = !allowed;
+      if (allowed) visibleModules += 1;
+    });
+    show(visibleModules > 0
+      ? "ADMIN session verified · " + visibleModules + " OWNER-granted module scope(s) active"
+      : "ADMIN session verified · no module scopes have been granted by OWNER yet.");
+  } else {
+    show("Authenticated session verified · " + expectedRole);
+  }
+
+  // UI visibility is not an authorization boundary; every data/action API must enforce scopes server-side.
   if (signOutButton) {
     signOutButton.addEventListener("click", async () => {
       await client.auth.signOut();
