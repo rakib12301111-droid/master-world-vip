@@ -210,6 +210,12 @@ jobs:
             if to_regclass('public.profiles') is null then raise exception 'public.profiles missing'; end if;
             if to_regclass('public.owner_work_config') is null then raise exception 'public.owner_work_config missing'; end if;
             if to_regclass('public.work_entitlements') is null then raise exception 'public.work_entitlements missing'; end if;
+            if to_regclass('public.admin_permission_scopes') is null then raise exception 'public.admin_permission_scopes missing'; end if;
+            if to_regprocedure('public.owner_manage_admin_permission_scope(uuid,text,boolean)') is null then raise exception 'OWNER scope management RPC missing'; end if;
+            if to_regprocedure('public.owner_list_admin_permission_scopes()') is null then raise exception 'OWNER scope listing RPC missing'; end if;
+            if to_regprocedure('public.current_admin_permission_scopes()') is null then raise exception 'current ADMIN scope RPC missing'; end if;
+            if not (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.admin_permission_scopes'::regclass) then raise exception 'admin_permission_scopes RLS is not enabled and forced'; end if;
+            if has_table_privilege('authenticated','public.admin_permission_scopes','SELECT') then raise exception 'authenticated can read admin_permission_scopes directly'; end if;
             if not (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.user_roles'::regclass) then raise exception 'user_roles RLS is not enabled and forced'; end if;
             if not (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.profiles'::regclass) then raise exception 'profiles RLS is not enabled and forced'; end if;
             if has_table_privilege('authenticated','public.user_roles','SELECT') then raise exception 'authenticated can read user_roles'; end if;
@@ -221,14 +227,14 @@ jobs:
                  c.relforcerowsecurity as rls_forced
           from pg_class c join pg_namespace n on n.oid = c.relnamespace
           where n.nspname = 'public'
-            and c.relname in ('user_roles','profiles','owner_work_config','work_entitlements')
+            and c.relname in ('user_roles','profiles','owner_work_config','work_entitlements','admin_permission_scopes')
           order by c.relname;
           select 'GRANTS' as section,
                  has_table_privilege('authenticated','public.user_roles','SELECT') as authenticated_can_read_user_roles,
                  has_table_privilege('service_role','public.user_roles','SELECT') as service_role_can_read_user_roles,
                  has_table_privilege('authenticated','public.profiles','SELECT') as authenticated_can_read_profiles,
                  has_table_privilege('authenticated','public.profiles','UPDATE') as authenticated_can_update_profiles,
-                 has_table_privilege('authenticated','public.work_entitlements','SELECT') as authenticated_can_read_entitlements;
+                 has_table_privilege('authenticated','public.work_entitlements','SELECT') as authenticated_can_read_entitlements,\n                 has_table_privilege('authenticated','public.admin_permission_scopes','SELECT') as authenticated_can_read_admin_scopes;
           select 'ROW_COUNTS' as section,
                  (select count(*) from public.user_roles) as user_role_rows,
                  (select count(*) from public.profiles) as profile_rows,
@@ -236,7 +242,7 @@ jobs:
                  (select count(*) from public.work_entitlements) as entitlement_rows;
           select 'APPLIED_MIGRATIONS' as section, version
           from supabase_migrations.schema_migrations
-          where version in ('20261130120000','20261201090000')
+          where version in ('20261130120000','20261201090000','20261204073000')
           order by version;
           rollback;
           SQL
