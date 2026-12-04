@@ -54,8 +54,22 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "No authorized application role" }, { status: 403, headers: corsHeaders });
   }
 
+  let permissionScopes: string[] = [];
+  if (roleRow.role === "OWNER") {
+    permissionScopes = ["*"];
+  } else if (roleRow.role === "ADMIN") {
+    const { data: scopeRows, error: scopeError } = await adminClient
+      .from("admin_permission_scopes")
+      .select("scope_code")
+      .eq("admin_user_id", userData.user.id);
+    if (scopeError) {
+      return Response.json({ error: "ADMIN permission verification failed" }, { status: 503, headers: corsHeaders });
+    }
+    permissionScopes = (scopeRows ?? []).map((row) => row.scope_code);
+  }
+
   return Response.json(
-    { user_id: userData.user.id, role: roleRow.role },
+    { user_id: userData.user.id, role: roleRow.role, permission_scopes: permissionScopes },
     { headers: { ...corsHeaders, "Cache-Control": "no-store" } },
   );
 });
