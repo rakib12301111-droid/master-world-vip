@@ -114,7 +114,7 @@ jobs:
   apply-approved-migrations:
     name: Apply exact owner-approved migrations after all gates
     needs: [preview-only, disposable-sql-validation]
-    if: contains(github.event.head_commit.message, 'APPLY-MASTER-WORLD-VIP-MIGRATIONS')
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'APPLY-MASTER-WORLD-VIP-MIGRATIONS')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -156,7 +156,7 @@ jobs:
         with:
           version: "^3"
 
-      - name: Recheck exact pending migrations before apply
+      - name: Recheck pending set and isolate ADMIN scope migration
         shell: bash
         run: |
           set -euo pipefail
@@ -168,21 +168,30 @@ jobs:
           section = text.split("Would push these migrations:", 1)[-1].split("Finished supabase db push.", 1)[0]
           found = [line.split()[-1] for line in section.splitlines() if line.strip()]
           expected = [
-              "20261130120000_secure_role_auth_foundation.sql",
-              "20261201090000_work_entitlement_foundation.sql",
+              "20261201120000_customer_order_worker_wallet.sql",
+              "20261202100000_clean_rebuild_referral_rewards.sql",
+              "20261204073000_admin_permission_scopes.sql",
           ]
-          print("Pending migration filenames:", found)
           if found != expected:
-              raise SystemExit("Blocked: pending migration set differs from the two owner-approved files.")
-          print("PASS: exactly the two reviewed migrations are pending.")
+              raise SystemExit("Blocked: pending migration set changed; expected exactly the two unrelated pending files plus the ADMIN scope file.")
+          print("PASS: exact pending set confirmed; only ADMIN scope file will be executed.")
           PY
 
-      - name: Apply owner-approved migrations
+      - name: Apply ONLY the ADMIN permission scope SQL
         shell: bash
         run: |
           set -euo pipefail
-          supabase db push --remote="$DATABASE_URL" --yes
-          echo "PASS: Supabase CLI migration apply command completed."
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261204073000_admin_permission_scopes.sql
+          echo "PASS: only the ADMIN permission scope SQL file executed; wallet/referral migrations were not run."
+
+      - name: Record only the ADMIN scope migration in Supabase history
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration repair --status applied 20261204073000 --remote="$DATABASE_URL" --yes
+          echo "PASS: only migration 20261204073000 marked applied."
 
       - name: Verify live tables, RLS, grants and migration history (read-only)
         shell: bash
