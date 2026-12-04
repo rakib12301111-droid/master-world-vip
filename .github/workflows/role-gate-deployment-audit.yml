@@ -1,4 +1,5 @@
 # Read-only audit of the deployed Supabase Edge Function inventory.
+# Updated after the ADMIN permission-aware Role Gate deployment.
 # This workflow performs GET requests only; it never deploys or modifies project configuration.
 name: MASTER WORLD VIP Role Gate Deployment Audit
 
