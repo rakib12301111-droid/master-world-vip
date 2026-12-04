@@ -56,6 +56,11 @@ if (roleInput) {
     syncRoleAddress();
     passwordForm && (passwordForm.hidden = true);
     show("সঠিক রোল নির্বাচন করুন এবং সেই অ্যাকাউন্টের নিজস্ব নিরাপদ ইমেইল লিংক খুলুন।");
+    if (client && isAuthActionCallback) {
+      client.auth.getSession().then(({ data }) => {
+        if (data?.session) showPasswordSetupForAction(data.session);
+      });
+    }
   });
   syncRoleAddress();
 }
