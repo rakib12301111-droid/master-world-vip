@@ -26,6 +26,11 @@ jobs:
       SUPABASE_ACCESS_TOKEN_NEW_PROJECT: ${{ secrets.SUPABASE_ACCESS_TOKEN_NEW_PROJECT }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: Checkout clean rebuild source
+        uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+
       - name: Read browser-safe publishable key using the new scoped PAT only
         shell: bash
         run: |
