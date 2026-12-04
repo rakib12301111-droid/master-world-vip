@@ -119,6 +119,22 @@ jobs:
           [[ "$status" == "200" || "$status" == "201" ]] || { echo "::error::Edge Function origin secret update failed (HTTP $status); response suppressed."; exit 1; }
           echo "PASS: APP_AUTH_ALLOWED_ORIGIN configured for new app; value suppressed."
 
+      - name: Deploy updated Role Gate with ADMIN scope lookup
+        uses: supabase/setup-cli@v3
+        with:
+          version: "^3"
+
+      - name: Publish Role Gate to the new Supabase project
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_NEW_PROJECT }}
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN:-}" || { echo "::error::Supabase deploy token missing."; exit 1; }
+          supabase functions deploy --help | grep -q -- "--project-ref"
+          supabase functions deploy role-gate --project-ref "$PROJECT_REF"
+          echo "PASS: Role Gate deployment command completed for MASTER-WORLD-VIP-NEW."
+
       - name: Commit public Supabase client configuration to clean branch
         shell: bash
         run: |
