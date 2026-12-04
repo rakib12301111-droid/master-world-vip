@@ -7,8 +7,11 @@ const passwordForm = document.querySelector("[data-new-password-form]");
 const roleInput = emailForm?.elements.role;
 const emailInput = emailForm?.elements.email;
 const redirectTo = new URL("./password-recovery.html", window.location.href).toString();
+const authHash = window.location.hash;
+const isAuthActionCallback =
+  new URLSearchParams(window.location.search).has("code") ||
+  /(?:^|[&#])(access_token|token_hash|type)=[^&]*/i.test(authHash);
 
-// Fixed role-to-address mapping: users cannot submit an arbitrary recipient.
 const ROLE_EMAILS = Object.freeze({
   ADMIN: "rakib12301111@gmail.com",
   MEMBER: "r01609066610@gmail.com",
@@ -23,6 +26,25 @@ function syncRoleAddress() {
   if (emailInput) emailInput.value = ROLE_EMAILS[role] ?? "";
 }
 
+function sessionMatchesSelectedRole(session) {
+  const role = String(roleInput?.value ?? "").toUpperCase();
+  const expectedEmail = ROLE_EMAILS[role];
+  const sessionEmail = String(session?.user?.email ?? "").trim().toLowerCase();
+  return Boolean(expectedEmail && sessionEmail && sessionEmail === expectedEmail);
+}
+
+function showPasswordSetupForAction(session) {
+  if (!passwordForm) return false;
+  if (!sessionMatchesSelectedRole(session)) {
+    passwordForm.hidden = true;
+    show("এই নিরাপদ লিংকটি নির্বাচিত রোলের Gmail-এর সঙ্গে মেলেনি। সঠিক রোল নির্বাচন করুন; অন্য অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করা যাবে না।");
+    return false;
+  }
+  passwordForm.hidden = false;
+  show("নিরাপদ অ্যাকাউন্ট লিংক যাচাই হয়েছে। এখন এই নির্বাচিত অ্যাকাউন্টের নতুন পাসওয়ার্ড সেট করুন। Login Release এখনো OFF।");
+  return true;
+}
+
 const client = config.url && config.anonKey
   ? createClient(config.url, config.anonKey, { auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } })
   : null;
@@ -30,21 +52,31 @@ const client = config.url && config.anonKey
 if (!client) show("Account recovery is unavailable: new-project Supabase public configuration is missing.");
 
 if (roleInput) {
-  roleInput.addEventListener("change", syncRoleAddress);
+  roleInput.addEventListener("change", () => {
+    syncRoleAddress();
+    passwordForm && (passwordForm.hidden = true);
+    show("সঠিক রোল নির্বাচন করুন এবং সেই অ্যাকাউন্টের নিজস্ব নিরাপদ ইমেইল লিংক খুলুন।");
+  });
   syncRoleAddress();
 }
 
 if (client) {
   client.auth.onAuthStateChange((event, session) => {
-    if (session && (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN")) {
-      if (passwordForm) passwordForm.hidden = false;
-      show("Recovery link verified. Set a new password below. Login remains disabled pending security tests.");
+    if (event === "PASSWORD_RECOVERY" && session) {
+      showPasswordSetupForAction(session);
+      return;
+    }
+    if (event === "SIGNED_IN" && session && isAuthActionCallback) {
+      showPasswordSetupForAction(session);
     }
   });
+
   client.auth.getSession().then(({ data }) => {
-    if (data?.session && passwordForm) {
-      passwordForm.hidden = false;
-      show("A valid account session is available. Set a new password only if this session came from your recovery email.");
+    const session = data?.session;
+    if (session && isAuthActionCallback) {
+      showPasswordSetupForAction(session);
+    } else if (passwordForm) {
+      passwordForm.hidden = true;
     }
   });
 }
@@ -63,14 +95,14 @@ emailForm?.addEventListener("submit", async (event) => {
     if (action === "confirm") {
       const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectTo } });
       if (error) throw error;
-      show("Supabase accepted the confirmation request for the selected role if that account is eligible for signup confirmation. Check the matching Gmail Inbox and Spam. If the account was created by invitation, Supabase may require an administrator-side invite resend instead.");
+      show("Supabase accepted the signup-confirmation request if this account has a pending signup confirmation. If this MEMBER account was created by invitation, this resend method may not apply; use the existing invitation resend flow instead. Check the matching Gmail Inbox and Spam.");
     } else {
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw error;
       show("Supabase accepted the password-reset request if the selected account is eligible. Check the matching Gmail Inbox and Spam. This does not set a password or enable login.");
     }
   } catch {
-    show("Supabase did not confirm that an email was sent. Check Auth email provider, rate limits, redirect allow-list, and whether this account was created by signup or invitation. No password or role was changed.");
+    show("Supabase did not confirm that an email was sent. Check Auth email provider, SMTP, rate limits, redirect allow-list, and whether this account was created by signup or invitation. No password or role was changed.");
   } finally {
     buttons.forEach((button) => button.disabled = false);
   }
@@ -85,13 +117,17 @@ passwordForm?.addEventListener("submit", async (event) => {
   if (button) button.disabled = true;
   try {
     const { data } = await client.auth.getSession();
-    if (!data?.session) throw new Error("Recovery session missing");
+    if (!data?.session || !isAuthActionCallback || !sessionMatchesSelectedRole(data.session)) {
+      throw new Error("Matching account action session missing");
+    }
     const { error } = await client.auth.updateUser({ password });
     if (error) throw error;
-    show("Password updated. Login remains disabled until all role security tests pass.");
+    show("এই অ্যাকাউন্টের পাসওয়ার্ড আপডেট হয়েছে। নিরাপত্তার জন্য সেশন বন্ধ করা হচ্ছে; Login Release এখনো OFF।");
     passwordForm.reset();
+    passwordForm.hidden = true;
+    await client.auth.signOut();
   } catch {
-    show("Password update failed or the recovery link expired. Request a new reset email.");
+    show("Password update failed, the secure action link expired, or the selected role does not match the signed-in account. Request a new email link.");
   } finally {
     if (button) button.disabled = false;
   }
