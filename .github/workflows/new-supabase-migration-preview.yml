@@ -111,6 +111,51 @@ jobs:
         shell: bash
         run: bash tests/disposable-role-auth-sql-test.sh
 
+  verify-live-admin-scope:
+    name: Read-only live ADMIN scope verification
+    needs: [preview-only, disposable-sql-validation]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+    steps:
+      - name: Checkout clean rebuild branch
+        uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+
+      - name: Verify only ADMIN scope objects are live (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          export PGOPTIONS='-c default_transaction_read_only=on'
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          begin transaction read only;
+          do $verify$
+          begin
+            if to_regclass('public.admin_permission_scopes') is null then raise exception 'ADMIN scope table not deployed'; end if;
+            if to_regprocedure('public.owner_manage_admin_permission_scope(uuid,text,boolean)') is null then raise exception 'OWNER scope management RPC missing'; end if;
+            if to_regprocedure('public.owner_list_admin_permission_scopes()') is null then raise exception 'OWNER scope listing RPC missing'; end if;
+            if to_regprocedure('public.current_admin_permission_scopes()') is null then raise exception 'current scope RPC missing'; end if;
+            if not (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.admin_permission_scopes'::regclass) then raise exception 'ADMIN scope RLS not enabled and forced'; end if;
+            if has_table_privilege('authenticated','public.admin_permission_scopes','SELECT') then raise exception 'authenticated can read ADMIN scope ledger'; end if;
+            if not exists (select 1 from supabase_migrations.schema_migrations where version = '20261204073000') then raise exception 'ADMIN scope migration history missing'; end if;
+            if exists (select 1 from supabase_migrations.schema_migrations where version in ('20261201120000','20261202100000')) then raise exception 'Unrelated Wallet/Referral migration unexpectedly recorded'; end if;
+          end
+          $verify$;
+          select version from supabase_migrations.schema_migrations
+          where version in ('20261204073000','20261201120000','20261202100000')
+          order by version;
+          select c.relname, c.relrowsecurity, c.relforcerowsecurity
+          from pg_class c join pg_namespace n on n.oid=c.relnamespace
+          where n.nspname='public' and c.relname='admin_permission_scopes';
+          rollback;
+          SQL
+          echo "PASS: live ADMIN scope objects and migration history verified read-only; Wallet/Referral migrations remain unapplied."
+
   apply-approved-migrations:
     name: Apply exact owner-approved migrations after all gates
     needs: [preview-only, disposable-sql-validation]
