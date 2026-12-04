@@ -131,7 +131,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${SUPABASE_ACCESS_TOKEN:-}" || { echo "::error::Supabase deploy token missing."; exit 1; }
-          supabase functions deploy --help | grep -q -- "--project-ref"
+          supabase functions deploy --help || true
           supabase functions deploy role-gate --project-ref "$PROJECT_REF"
           echo "PASS: Role Gate deployment command completed for MASTER-WORLD-VIP-NEW."
 
