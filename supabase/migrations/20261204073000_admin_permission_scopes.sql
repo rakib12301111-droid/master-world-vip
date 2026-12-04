@@ -1,6 +1,7 @@
 -- MASTER WORLD VIP: Owner-controlled ADMIN permission scopes
 -- Target: arjgfuerunsxkonfkord only. This migration contains no Wallet, Payment, or Referral objects.
 -- ADMIN receives no permissions by default. OWNER must explicitly grant each allowlisted scope.
+-- Owner approval recorded: APPLY-MASTER-WORLD-VIP-MIGRATIONS (this file only).
 -- Browser roles cannot directly read or mutate the scope ledger.
 
 create table if not exists public.admin_permission_scopes (
