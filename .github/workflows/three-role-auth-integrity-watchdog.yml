@@ -1,0 +1,139 @@
+name: MASTER WORLD VIP Three-Role Auth Integrity Watchdog
+
+# Read-only scheduled drift detection for the NEW Supabase project only.
+# This workflow never repairs or mutates accounts, passwords, roles, or database state.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - ".github/workflows/auth-*.yml"
+      - "app/shared/auth.js"
+      - "app/shared/config.js"
+      - "app/shared/dashboard.js"
+      - "supabase/functions/role-gate/**"
+      - "supabase/migrations/**"
+      - "tests/auth-*.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mwvip-three-role-auth-integrity
+  cancel-in-progress: false
+
+jobs:
+  verify-three-role-integrity:
+    name: Verify OWNER ADMIN MEMBER integrity (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+      OWNER_EMAIL: ${{ secrets.OWNER_GMAIL }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_GMAIL }}
+      MEMBER_EMAIL: ${{ secrets.MEMBER_GMAIL }}
+    steps:
+      - name: Validate secrets and lock audit to the NEW project
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in DATABASE_URL OWNER_EMAIL ADMIN_EMAIL MEMBER_EMAIL; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::A required audit secret is missing: $name"
+              exit 1
+            fi
+          done
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse, unquote
+          u = urlparse(os.environ["DATABASE_URL"])
+          assert u.scheme in ("postgres", "postgresql"), "invalid PostgreSQL URI"
+          assert (u.hostname or "").endswith(".pooler.supabase.com"), "not a Supabase Session Pooler"
+          assert unquote(u.username or "") == "postgres.arjgfuerunsxkonfkord", "refusing to audit a project other than MASTER-WORLD-VIP-NEW"
+          assert u.port == 5432 and u.path == "/postgres", "unexpected database endpoint"
+          emails = [os.environ[k].strip().lower() for k in ("OWNER_EMAIL", "ADMIN_EMAIL", "MEMBER_EMAIL")]
+          assert all("@" in e for e in emails), "invalid role identity secret"
+          assert len(set(emails)) == 3, "OWNER, ADMIN, and MEMBER identities must be distinct"
+          print("PASS: required secrets, exact NEW project target, and distinct role identities verified; values suppressed.")
+          PY
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Read-only audit of account, confirmation, credential, role, and sign-in records
+        shell: bash
+        run: |
+          set -euo pipefail
+          result="$(psql "$DATABASE_URL" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 \
+            -v owner_email="$OWNER_EMAIL" \
+            -v admin_email="$ADMIN_EMAIL" \
+            -v member_email="$MEMBER_EMAIL" <<'SQL'
+          begin transaction read only;
+          with expected(role_name, email, sort_order) as (
+            values
+              ('OWNER', lower(:'owner_email'), 1),
+              ('ADMIN', lower(:'admin_email'), 2),
+              ('MEMBER', lower(:'member_email'), 3)
+          ),
+          audit as (
+            select
+              e.role_name,
+              count(distinct u.id) as auth_accounts,
+              count(distinct u.id) filter (where u.email_confirmed_at is not null) as confirmed_emails,
+              count(distinct u.id) filter (where u.encrypted_password is not null and u.encrypted_password <> '') as password_credentials,
+              count(distinct r.user_id) filter (where upper(r.role) = e.role_name) as expected_role_rows,
+              count(distinct r.user_id) as all_role_rows,
+              count(distinct u.id) filter (where u.last_sign_in_at is not null) as successful_signins
+            from expected e
+            left join auth.users u on lower(u.email) = e.email
+            left join public.user_roles r on r.user_id = u.id
+            group by e.role_name, e.email
+          )
+          select
+            e.role_name,
+            coalesce(a.auth_accounts, 0),
+            coalesce(a.confirmed_emails, 0),
+            coalesce(a.password_credentials, 0),
+            coalesce(a.expected_role_rows, 0),
+            coalesce(a.all_role_rows, 0),
+            coalesce(a.successful_signins, 0),
+            case
+              when coalesce(a.auth_accounts, 0) <> 1 then 'FAIL_AUTH_ACCOUNT'
+              when coalesce(a.confirmed_emails, 0) <> 1 then 'FAIL_EMAIL_CONFIRMATION'
+              when coalesce(a.password_credentials, 0) <> 1 then 'FAIL_PASSWORD_CREDENTIAL'
+              when coalesce(a.expected_role_rows, 0) <> 1 then 'FAIL_EXPECTED_ROLE'
+              when coalesce(a.all_role_rows, 0) <> 1 then 'FAIL_EXTRA_OR_CONFLICTING_ROLE'
+              when coalesce(a.successful_signins, 0) < 1 then 'FAIL_NO_SUCCESSFUL_SIGNIN_RECORD'
+              else 'PASS_THREE_ROLE_AUTH_INTEGRITY'
+            end
+          from expected e
+          left join audit a using (role_name)
+          order by e.sort_order;
+          rollback;
+          SQL
+          )"
+          printf '%s\n' "$result"
+          AUDIT_RESULT="$result" python3 - <<'PY'
+          import os
+          expected = {"OWNER", "ADMIN", "MEMBER"}
+          rows = [
+              [part.strip() for part in line.split("|")]
+              for line in os.environ.get("AUDIT_RESULT", "").splitlines()
+              if "|" in line
+          ]
+          if len(rows) != 3 or any(len(row) != 8 for row in rows):
+              raise SystemExit("FAIL: expected exactly three complete role audit rows.")
+          if {row[0] for row in rows} != expected:
+              raise SystemExit("FAIL: role identities do not match OWNER, ADMIN, MEMBER.")
+          failures = [row for row in rows if row[7] != "PASS_THREE_ROLE_AUTH_INTEGRITY"]
+          if failures:
+              for row in failures:
+                  print(f"INTEGRITY ALERT: {row[0]} => {row[7]}")
+              raise SystemExit("FAIL: one or more role identities have drifted; no automatic repair was attempted.")
+          print("PASS: all three identities retain one confirmed account, password credential, exactly one matching role, and a successful sign-in record.")
+          PY
+          echo "READ-ONLY: no account, email confirmation, password, role, session, login-release setting, or database object was changed."
