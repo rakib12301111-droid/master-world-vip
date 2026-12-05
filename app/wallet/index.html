@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d19">
+  <title>MASTER WORLD VIP — Personal Wallet</title>
+  <link rel="stylesheet" href="../shared.css">
+  <script src="../shared/config.js"></script>
+  <script type="module" src="./wallet.js"></script>
+</head>
+<body>
+  <main class="dashboard">
+    <p class="eyebrow">MASTER WORLD VIP · PERSONAL PAYOUT</p>
+    <h1>আমার Personal Wallet</h1>
+    <p>OWNER, ADMIN ও MEMBER—প্রত্যেকে শুধু নিজের Wallet destination, নিজের settled balance এবং নিজের withdrawal history ব্যবহার করবেন।</p>
+    <p class="note" data-wallet-status role="status" aria-live="polite">নিরাপদ সেশন যাচাই হচ্ছে…</p>
+
+    <section class="dashboard-grid" aria-label="Supported payout providers">
+      <article class="dashboard-card">
+        <h2>bKash</h2>
+        <p>নিজের bKash নম্বর যুক্ত করার সুবিধা অনুমোদিত B2C disbursement API ও মালিকানা যাচাই চালু হলে পাওয়া যাবে।</p>
+        <span class="module-state">Provider approval / API pending</span>
+      </article>
+      <article class="dashboard-card">
+        <h2>Nagad</h2>
+        <p>নিজের Nagad নম্বর যুক্ত করার সুবিধা অনুমোদিত payout API ও মালিকানা যাচাই চালু হলে পাওয়া যাবে।</p>
+        <span class="module-state">Provider approval / API pending</span>
+      </article>
+      <article class="dashboard-card">
+        <h2>Touch Wallet</h2>
+        <p>সঠিক provider identity, official API এবং Bangladesh-এ payout availability যাচাই না হওয়া পর্যন্ত সংযোগ বন্ধ থাকবে।</p>
+        <span class="module-state">Provider verification pending</span>
+      </article>
+    </section>
+
+    <section class="dashboard-card">
+      <h2>ব্যক্তিগত Withdrawal নিয়ম</h2>
+      <ul>
+        <li>তিনটি Role-ই একই Personal Wallet সুবিধা পাবে।</li>
+        <li>প্রত্যেকের balance, wallet destination ও transaction history আলাদা থাকবে।</li>
+        <li>শুধু নিজের verified এবং settled available balance থেকে withdrawal করা যাবে।</li>
+        <li>কোনো Role অন্য কারও balance বা wallet ব্যবহার/withdraw করতে পারবে না।</li>
+        <li>Wallet PIN, OTP বা ব্যক্তিগত password MASTER WORLD VIP-এ সংরক্ষণ করা হবে না।</li>
+      </ul>
+      <p class="note">এখনো payout backend, provider approval, ownership verification ও database/RLS integration সক্রিয় নয়। তাই নম্বর জমা, balance দেখানো বা withdrawal request আপাতত চালু করা হয়নি। কোনো অর্থ পাঠানো হচ্ছে না।</p>
+    </section>
+    <p><a href="../index.html">Main site</a></p>
+  </main>
+</body>
+</html>
