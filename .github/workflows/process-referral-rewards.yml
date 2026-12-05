@@ -1,9 +1,17 @@
 name: MASTER WORLD VIP - Process Eligible Referral Rewards
 
 on:
-  schedule:
-    - cron: "*/15 * * * *"
+  # Manual only until the NEW project's RPC and Edge Function are verified.
   workflow_dispatch:
+    inputs:
+      confirm_rpc_ready:
+        description: "Confirm process_eligible_referrals is deployed and security-reviewed"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
 
 permissions:
   contents: read
@@ -14,6 +22,7 @@ concurrency:
 
 jobs:
   process:
+    if: ${{ inputs.confirm_rpc_ready == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -25,7 +34,7 @@ jobs:
           set -euo pipefail
           test -n "${SUPABASE_URL:-}" || { echo "::error::Missing SUPABASE_URL Actions secret."; exit 1; }
           test -n "${REFERRAL_CRON_SECRET:-}" || { echo "::error::Missing REFERRAL_CRON_SECRET Actions secret."; exit 1; }
-          case "$SUPABASE_URL" in https://*.supabase.co) ;; *) echo "::error::SUPABASE_URL must be the HTTPS Supabase project URL."; exit 1;; esac
+          case "$SUPABASE_URL" in https://arjgfuerunsxkonfkord.supabase.co) ;; *) echo "::error::SUPABASE_URL does not match the approved NEW project."; exit 1;; esac
 
       - name: Process verified eligible referrals
         env:
@@ -38,4 +47,5 @@ jobs:
             --header "x-cron-secret: $REFERRAL_CRON_SECRET" \
             --header "content-type: application/json" \
             "$SUPABASE_URL/functions/v1/process-referral-rewards")"
+          echo "$response" | jq -e 'select(.ok == true) | {ok, result}' >/dev/null || { echo "::error::Referral Function did not confirm ok=true."; exit 1; }
           echo "$response" | jq '{ok, result}'
