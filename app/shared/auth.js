@@ -12,9 +12,16 @@ function show(message) {
 if (form) {
   const role = form.dataset.expectedRole;
   if (config.authReleaseEnabled === true && config.url && config.anonKey) {
-    if (submit) submit.disabled = false;
+    if (submit) {
+      submit.disabled = false;
+      submit.setAttribute("aria-disabled", "false");
+      if (role === "MEMBER") submit.textContent = "Test MEMBER Login (Preview)";
+    }
   } else {
-    if (submit) submit.disabled = true;
+    if (submit) {
+      submit.disabled = true;
+      submit.setAttribute("aria-disabled", "true");
+    }
     show("Login remains disabled until Supabase setup and all role security tests pass.");
   }
 
