@@ -44,7 +44,7 @@ if (form) {
     const { data, error } = await client.auth.signInWithPassword({ email, password });
 
     if (error || !data.session) {
-      show("Login failed. Check your credentials or account status.");
+      show("Password authentication failed. Check your credentials or account status.");
       if (submit) submit.disabled = false;
       return;
     }
@@ -53,9 +53,16 @@ if (form) {
       headers: { Authorization: `Bearer ${data.session.access_token}` },
     });
 
-    if (gateError || gate?.role !== role || gate?.user_id !== data.user.id) {
+    if (gateError) {
       await client.auth.signOut();
-      show("Access denied. This account does not have the required role.");
+      show("Password authentication succeeded, but the role-gate check failed. The Preview origin may not be allowed. No dashboard access was granted.");
+      if (submit) submit.disabled = false;
+      return;
+    }
+
+    if (gate?.role !== role || gate?.user_id !== data.user.id) {
+      await client.auth.signOut();
+      show("Password authentication succeeded, but the account role did not match this login page. Access denied.");
       if (submit) submit.disabled = false;
       return;
     }
