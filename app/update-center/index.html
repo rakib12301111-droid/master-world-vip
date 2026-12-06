@@ -37,6 +37,16 @@ h1{font-size:clamp(32px,6vw,48px);margin:34px 0 8px}.lead,.muted{color:var(--mut
 </ul>
 <div class="warning"><b>এখনো বাকি:</b> Android Chrome-এ বাস্তব Offline Acceptance (অনলাইনে সব পেজ খুলে cache হওয়া, তারপর Airplane mode-এ পুনরায় খোলা, draft save/load/delete পরীক্ষা)। এই device test ব্যবহারকারী নিশ্চিত না করা পর্যন্ত PASS বলা হবে না। Vercel-এর সর্বশেষ deployment READY এবং domain verified; project-level live flag false থাকায় public rendering-কে এখানে স্বাধীনভাবে PASS ঘোষণা করা হচ্ছে না।</div>
 </section>
+<section class="panel"><h2>MEMBER Launch Gate</h2>
+<div class="warning"><b>Login Release: OFF</b><br>শেষ Read-only Auth Identity Audit — <a href="https://github.com/rakib12301111-droid/master-world-vip/actions/runs/47407517491" target="_blank" rel="noopener noreferrer">Run 47407517491</a> — OWNER, ADMIN ও MEMBER-এর confirmed email, password credential, unique role mapping এবং প্রত্যেকের একটি successful sign-in record PASS করেছে। এটি ৫ ডিসেম্বরের audit; cross-role denial test বা বর্তমান Role Gate deployment প্রমাণ নয়।</div>
+<ul>
+<li>বর্তমান Role Gate setup — <a href="https://github.com/rakib12301111-droid/master-world-vip/actions/runs/47690207962" target="_blank" rel="noopener noreferrer">Run 47690207962</a> — FAILED: Supabase scoped token-এ <code>auth_config_read</code> permission অনুপস্থিত।</li>
+<li>এই কারণে Auth URL configuration, Role Gate origin secret এবং Function deployment ধাপগুলো skip হয়েছে। কোনো Auth setting বা database migration এই run-এ পরিবর্তিত হয়নি।</li>
+<li>Browser config-এ <code>authReleaseEnabled: false</code>; OWNER/ADMIN/MEMBER login button disabled আছে।</li>
+<li>Member dashboard-এর real task, subscription, wallet ও earning integrations pending; static information pages খোলা যায়, কিন্তু verified work/task assignment এখনো চালু নয়।</li>
+</ul>
+<div class="warning">সাধারণ Member-কে বাস্তব কাজ শুরু করানোর আগে Auth Config Read/Write permission ঠিক করতে হবে, Role Gate deploy ও read-back verify করতে হবে, তারপর OWNER/ADMIN/MEMBER positive login এবং cross-role negative tests PASS করতে হবে।</div>
+</section>
 <section class="panel"><h2>পরবর্তী যাচাই</h2><ol><li>প্রথমে অনলাইনে Home, Emergency, Country, Crisis, News ও Offline পেজ একবার করে খুলুন।</li><li>Offline Workspace-এ একটি সাধারণ test note লিখে Save, Load ও Delete পরীক্ষা করুন।</li><li>Airplane mode চালু করে Home, Emergency, Country, Crisis এবং Offline page আবার খুলুন।</li><li>প্রতিটি ফলাফল ও error screenshot পাঠান; শুধু বাস্তব ফল অনুযায়ী acceptance status আপডেট হবে।</li></ol></section>
 <footer class="foot">Static information and navigation only · No login release, database migration, wallet, payment, referral payout or worker activation.</footer>
 </main></body></html>
