@@ -9,6 +9,7 @@ const CORE=[
  './app/emergency/index.html',
  './app/global-directory/index.html',
  './app/crisis-info/index.html',
+ './app/flood-watch/index.html',
  './app/global-news/index.html',
  './app/offline/index.html',
  './app/explore-services/index.html',
