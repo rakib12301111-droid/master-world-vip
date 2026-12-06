@@ -1,0 +1,51 @@
+name: Verify Update Center and Static Modules
+on:
+  push:
+    branches: [integration/update-center-static-20261207]
+    paths:
+      - "index.html"
+      - "app/update-center/index.html"
+      - "app/emergency/index.html"
+      - "app/global-directory/index.html"
+      - "app/crisis-info/index.html"
+      - "app/global-news/index.html"
+      - "app/offline/index.html"
+      - "app/explore-services/index.html"
+      - "sw.js"
+      - "scripts/verify-update-center-static.py"
+      - ".github/workflows/verify-update-center-static.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "app/update-center/index.html"
+      - "app/emergency/index.html"
+      - "app/global-directory/index.html"
+      - "app/crisis-info/index.html"
+      - "app/global-news/index.html"
+      - "app/offline/index.html"
+      - "app/explore-services/index.html"
+      - "sw.js"
+      - "scripts/verify-update-center-static.py"
+      - ".github/workflows/verify-update-center-static.yml"
+permissions:
+  contents: read
+jobs:
+  static-modules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Update Center and static module links
+        run: python3 scripts/verify-update-center-static.py
+      - name: Check inline JavaScript syntax in static pages
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          for page in ["app/global-news/index.html","app/offline/index.html","app/explore-services/index.html"]:
+              html=Path(page).read_text(encoding="utf-8")
+              for script in re.findall(r"<script>(.*?)</script>",html,re.S):
+                  with tempfile.NamedTemporaryFile("w",suffix=".js",encoding="utf-8") as f:
+                      f.write(script); f.flush(); subprocess.run(["node","--check",f.name],check=True)
+          subprocess.run(["node","--check","sw.js"],check=True)
+          print("PASS — JavaScript syntax")
+          PY
