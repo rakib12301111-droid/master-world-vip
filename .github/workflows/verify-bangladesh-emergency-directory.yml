@@ -1,0 +1,24 @@
+name: Verify Bangladesh Emergency Directory
+on:
+  push:
+    branches: [integration/verified-bangladesh-helplines-20261207]
+    paths:
+      - "app/emergency/index.html"
+      - "index.html"
+      - "scripts/verify-bangladesh-emergency-directory.py"
+      - ".github/workflows/verify-bangladesh-emergency-directory.yml"
+  pull_request:
+    paths:
+      - "app/emergency/index.html"
+      - "index.html"
+      - "scripts/verify-bangladesh-emergency-directory.py"
+      - ".github/workflows/verify-bangladesh-emergency-directory.yml"
+permissions:
+  contents: read
+jobs:
+  static-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate public emergency directory
+        run: python3 scripts/verify-bangladesh-emergency-directory.py
