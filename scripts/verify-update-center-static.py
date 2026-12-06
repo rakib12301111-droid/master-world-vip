@@ -13,7 +13,7 @@ for path in required:
         assert f'href="../{path.removeprefix("app/")}' in PAGE, f"Update Center link missing: {path}"
 assert 'href="./app/update-center/index.html"' in HOME
 assert "./app/update-center/index.html" in SW
-assert "./service.html" in SW
+assert "./app/explore-services/service.html" in SW
 assert "Airplane mode" in PAGE and "PASS বলা হবে না" in PAGE
 assert "live flag false" in PAGE and "47688803302" in PAGE
 assert "service_role" not in PAGE and "SUPABASE_SERVICE_ROLE_KEY" not in PAGE
