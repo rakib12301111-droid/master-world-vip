@@ -1,0 +1,41 @@
+name: Verify Global Country and Crisis Modules
+on:
+  push:
+    branches: [integration/global-country-crisis-20261207]
+    paths:
+      - "app/global-directory/index.html"
+      - "app/crisis-info/index.html"
+      - "index.html"
+      - "scripts/verify-global-country-crisis.py"
+      - ".github/workflows/verify-global-country-crisis.yml"
+  pull_request:
+    paths:
+      - "app/global-directory/index.html"
+      - "app/crisis-info/index.html"
+      - "index.html"
+      - "scripts/verify-global-country-crisis.py"
+      - ".github/workflows/verify-global-country-crisis.yml"
+permissions:
+  contents: read
+jobs:
+  static-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate country and crisis modules
+        run: python3 scripts/verify-global-country-crisis.py
+      - name: Check JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          for file in ["app/global-directory/index.html", "app/crisis-info/index.html"]:
+              html = Path(file).read_text(encoding="utf-8")
+              scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+              assert scripts, f"No script found in {file}"
+              for script in scripts:
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as f:
+                      f.write(script); f.flush()
+                      subprocess.run(["node", "--check", f.name], check=True)
+          print("PASS — JavaScript syntax")
+          PY
