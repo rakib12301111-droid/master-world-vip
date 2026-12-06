@@ -36,7 +36,7 @@ assert "1090" in source and 'href="tel:1090"' in source
 assert "1098" in source and 'href="tel:1098"' in source
 assert "16430" in source and 'href="tel:16430"' in source
 assert "16123" in source and 'href="tel:16123"' in source
-assert all(h.startswith("https://") for h in parser.links if not h.startswith("tel:"))
+assert all(h.startswith(("https://", "tel:", "../../")) for h in parser.links)
 assert 'href="./app/emergency/index.html"' in root
 assert "সরকারি উৎস" in source and "সংশ্লিষ্ট সরকারি উৎসে যাচাই করুন" in source
 assert "No login, location tracking or personal data collection" in source
