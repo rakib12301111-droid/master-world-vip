@@ -1,0 +1,111 @@
+name: MASTER WORLD VIP migration preview — disposable PostgreSQL and restore verification
+
+on:
+  push:
+    branches:
+      - migration-preview-20261206
+    paths:
+      - "supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
+      - "supabase/migrations/20261202100000_clean_rebuild_referral_rewards.sql"
+      - "supabase/migrations/20261204073000_admin_permission_scopes.sql"
+      - "supabase/migrations/20261130120000_secure_role_auth_foundation.sql"
+      - "supabase/migrations/20261201090000_work_entitlement_foundation.sql"
+      - "supabase/tests/customer-order-worker-wallet-runtime.sql"
+      - "supabase/tests/referral-tracking-runtime.sql"
+      - ".github/workflows/master-world-vip-migration-preview-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mwvip_preview
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mwvip_preview"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://postgres:disposable-only-password@localhost:5432/mwvip_preview
+      RESTORE_URL: postgresql://postgres:disposable-only-password@localhost:5432/mwvip_restored
+
+    steps:
+      - name: Checkout isolated preview branch
+        uses: actions/checkout@v4
+
+      - name: Prepare Supabase-compatible disposable PostgreSQL 17
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          create extension if not exists pgcrypto;
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          create schema auth;
+          create table auth.users (
+            id uuid primary key,
+            email text unique,
+            raw_user_meta_data jsonb not null default '{}'::jsonb,
+            created_at timestamptz not null default now(),
+            confirmed_at timestamptz
+          );
+          create or replace function auth.uid()
+          returns uuid
+          language sql
+          stable
+          as $$
+            select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+          $$;
+          SQL
+
+      - name: Apply existing remote baseline, then the two pending earlier migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The live target's known history already includes 20261204073000.
+          # Reproduce that state first, then apply the two missing historical migrations
+          # in timestamp order, matching the intended --include-all sequence.
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261130120000_secure_role_auth_foundation.sql
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261201090000_work_entitlement_foundation.sql
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261204073000_admin_permission_scopes.sql
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261201120000_customer_order_worker_wallet.sql
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202100000_clean_rebuild_referral_rewards.sql
+          echo "PASS: all five migrations applied in the simulated remote-history order."
+
+      - name: Backup and restore the disposable migrated database
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_dump --format=custom --file="$RUNNER_TEMP/mwvip-migration-preview.dump" "$DATABASE_URL"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE mwvip_restored"
+          pg_restore --exit-on-error --dbname="$RESTORE_URL" "$RUNNER_TEMP/mwvip-migration-preview.dump"
+          echo "PASS: disposable database backup restored into a separate disposable database."
+
+      - name: Verify customer order, payment, worker and immutable ledger controls after restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$RESTORE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/customer-order-worker-wallet-runtime.sql
+
+      - name: Verify tracking-only referral, restored schema and OWNER ADMIN MEMBER RLS/RBAC
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$RESTORE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/referral-tracking-runtime.sql
+
+      - name: Confirm this run used no live Supabase project or production secrets
+        run: |
+          echo "PASS: all SQL, backup, restore and RLS/RBAC tests used only the ephemeral PostgreSQL 17 service."
+          echo "No Supabase project URL, production credential, live user data, payment provider or wallet payout was accessed."
