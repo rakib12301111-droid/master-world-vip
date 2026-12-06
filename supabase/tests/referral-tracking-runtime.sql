@@ -81,9 +81,9 @@ insert into public.profiles(user_id,display_name) values
 set role authenticated;
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
 select public.get_my_referral_code() as member_referral_code \gset
-select case
-  when public.get_my_referral_code() = :'member_referral_code' then 'PASS: referral code is stable'
-  else 1/0::text
+select 1 / case
+  when public.get_my_referral_code() = :'member_referral_code' then 1
+  else 0
 end;
 reset role;
 
