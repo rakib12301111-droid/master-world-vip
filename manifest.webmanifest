@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "MASTER WORLD VIP",
+  "short_name": "MW VIP",
+  "description": "MASTER WORLD VIP secure global platform preview with selected offline information pages.",
+  "lang": "bn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080d19",
+  "theme_color": "#080d19",
+  "icons": [
+    {"src":"./assets/mwvip-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
+  ]
+}

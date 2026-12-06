@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d19"><title>Offline Workspace — MASTER WORLD VIP</title>
+<style>
+:root{color-scheme:dark;--gold:#e4c36f;--muted:#aeb9cb;--line:#344158}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#263957 0,#0a1220 48%,#060a12 100%);color:#f5f2e8;font:15px/1.6 system-ui,-apple-system,"Noto Sans Bengali",sans-serif;min-height:100vh}.wrap{width:min(940px,93vw);margin:auto;padding:25px 0 55px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{color:var(--gold);font-weight:850}.back,.btn{display:inline-block;color:#111827;background:var(--gold);padding:10px 14px;border-radius:9px;text-decoration:none;font-weight:800;border:0;cursor:pointer}h1{font-size:clamp(30px,6vw,44px);margin:34px 0 8px}.lead,.muted{color:var(--muted)}.panel{border:1px solid var(--line);background:#111b2c;border-radius:15px;padding:17px;margin:16px 0}.field{width:100%;padding:12px;border-radius:9px;border:1px solid #52617b;background:#0d1625;color:#fff;font:inherit;min-height:150px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.secondary{background:#1b2a40;color:#f5e6c1;border:1px solid #65738a}.status{color:#e8d9b2;font-size:13px;margin-top:10px}.note{border:1px solid #7b6333;background:#1b1b19;color:#e8d9b2;border-radius:12px;padding:14px;font-size:13px;margin-top:15px}.links{display:flex;gap:14px;flex-wrap:wrap}.links a{color:#f1d68e}.foot{color:#8491a6;font-size:12px;margin-top:22px}
+</style></head><body><main class="wrap">
+<header class="top"><div class="brand">📴 MASTER WORLD VIP</div><a class="back" href="../../index.html">মূল পেজে ফিরুন</a></header>
+<h1>Offline <span style="color:var(--gold)">Workspace</span></h1>
+<p class="lead">আগে থেকে cache হওয়া অ্যাপ পেজ ও এই ডিভাইসে সংরক্ষিত সাধারণ খসড়া ইন্টারনেট ছাড়াও ব্যবহার করুন।</p>
+<section class="panel"><h2>সংযোগ অবস্থা</h2><div id="network" class="status" role="status">নেটওয়ার্ক অবস্থা যাচাই হচ্ছে…</div><p class="muted">এই ডিভাইসে লেখা খসড়া শুধু এই browser-এর local storage-এ থাকবে। এটি অন্য সদস্যকে পাঠানো বা cloud-এ sync করা হয় না।</p></section>
+<section class="panel"><h2>স্থানীয় খসড়া</h2><label for="draft">সাধারণ নোট / বার্তার খসড়া</label><textarea id="draft" class="field" maxlength="10000" placeholder="এখানে খসড়া লিখুন…"></textarea><div class="actions"><button class="btn" id="save" type="button">এই ডিভাইসে সংরক্ষণ</button><button class="btn secondary" id="load" type="button">খসড়া খুলুন</button><button class="btn secondary" id="clear" type="button">খসড়া মুছুন</button></div><div id="status" class="status" role="status">খসড়া এখনো লোড করা হয়নি।</div>
+<div class="note">নিরাপত্তা: পাসওয়ার্ড, OTP, ব্যাংক/ওয়ালেট তথ্য, পরিচয়পত্র নম্বর বা সংবেদনশীল ব্যক্তিগত তথ্য এখানে লিখবেন না। Browser storage এনক্রিপ্টেড ভল্ট নয়। Device/browser data মুছে গেলে খসড়া হারিয়ে যেতে পারে।</div></section>
+<section class="panel"><h2>অফলাইনে পাওয়া যেতে পারে</h2><ul><li>এই অ্যাপের cache করা মূল পেজ ও স্থির তথ্য পেজ।</li><li>আগে লোড হওয়া দেশ-তালিকার local cache, যদি browser storage অক্ষত থাকে।</li><li>বাংলাদেশের জরুরি হেল্পলাইন ও সাধারণ জরুরি প্রস্তুতি নির্দেশনা—যদি সংশ্লিষ্ট পেজ আগে cache হয়ে থাকে।</li></ul><p class="muted">লাইভ সংবাদ, নতুন দেশ-তথ্য, login, private message, payment, push alert বা server update-এর জন্য ইন্টারনেট ও সংশ্লিষ্ট backend প্রয়োজন। Offline পেজ জরুরি সেবা বা সরকারি সতর্কতার বিকল্প নয়।</p><div class="links"><a href="../emergency/index.html">জরুরি হেল্পলাইন</a><a href="../global-directory/index.html">দেশের তালিকা</a><a href="../crisis-info/index.html">Crisis Information</a><a href="../global-news/index.html">Global News</a></div></section>
+<footer class="foot">Local-only draft feature · No account sync or server transmission.</footer>
+</main>
+<script>
+(()=>{'use strict';const $=id=>document.getElementById(id),KEY='mwvip_local_draft_v1';
+function network(){ $('network').textContent=navigator.onLine?'Online — ইন্টারনেট সংযুক্ত।':'Offline — সংরক্ষিত পেজ ও স্থানীয় খসড়া ব্যবহার করতে পারবেন।';}
+window.addEventListener('online',network);window.addEventListener('offline',network);network();
+$('save').addEventListener('click',()=>{try{localStorage.setItem(KEY,$('draft').value);$('status').textContent='খসড়া এই ডিভাইসে সংরক্ষিত হয়েছে; কোথাও পাঠানো হয়নি।';}catch(e){$('status').textContent='সংরক্ষণ ব্যর্থ: '+e.message;}});
+$('load').addEventListener('click',()=>{try{$('draft').value=localStorage.getItem(KEY)||'';$('status').textContent='সংরক্ষিত খসড়া খোলা হয়েছে।';}catch(e){$('status').textContent='খসড়া খোলা যায়নি: '+e.message;}});
+$('clear').addEventListener('click',()=>{try{localStorage.removeItem(KEY);$('draft').value='';$('status').textContent='এই ডিভাইসের খসড়া মুছে ফেলা হয়েছে।';}catch(e){$('status').textContent='খসড়া মুছতে ব্যর্থ: '+e.message;}});
+})();
+</script></body></html>

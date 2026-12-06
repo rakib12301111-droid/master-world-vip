@@ -1,0 +1,50 @@
+name: Verify Global News and Offline Features
+on:
+  push:
+    branches: [integration/global-news-offline-20261207]
+    paths:
+      - "index.html"
+      - "app/global-news/index.html"
+      - "app/offline/index.html"
+      - "offline.html"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "assets/mwvip-icon.svg"
+      - "scripts/verify-global-news-offline.py"
+      - ".github/workflows/verify-global-news-offline.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "app/global-news/index.html"
+      - "app/offline/index.html"
+      - "offline.html"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "assets/mwvip-icon.svg"
+      - "scripts/verify-global-news-offline.py"
+      - ".github/workflows/verify-global-news-offline.yml"
+permissions:
+  contents: read
+jobs:
+  static-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Global News and Offline Features
+        run: python3 scripts/verify-global-news-offline.py
+      - name: Validate JavaScript syntax and manifest
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile, json
+          for file in ["app/global-news/index.html", "app/offline/index.html"]:
+              html=Path(file).read_text(encoding="utf-8")
+              scripts=re.findall(r"<script>(.*?)</script>",html,re.S)
+              assert scripts, f"No inline script found: {file}"
+              for script in scripts:
+                  with tempfile.NamedTemporaryFile("w",suffix=".js",encoding="utf-8") as f:
+                      f.write(script);f.flush();subprocess.run(["node","--check",f.name],check=True)
+          subprocess.run(["node","--check","sw.js"],check=True)
+          json.loads(Path("manifest.webmanifest").read_text(encoding="utf-8"))
+          print("PASS — page scripts, service worker syntax and manifest JSON")
+          PY
