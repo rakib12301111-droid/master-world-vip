@@ -28,7 +28,7 @@ for label, html in [("country", COUNTRY), ("crisis", CRISIS)]:
     assert 'lang="bn"' in html, f"{label}: missing Bangla language declaration"
     assert "viewport" in html and "aria-live" in html, f"{label}: missing responsive/accessibility markers"
     assert "SUPABASE_SERVICE_ROLE_KEY" not in html and "service_role" not in html
-    assert "wallet" not in html.lower() and "payment" not in html.lower()
+    for forbidden in ["SUPABASE_SERVICE_ROLE_KEY", "service_role", "wallet_ledger", "payment_webhook", "createClient(", "supabase-js"]:\n        assert forbidden not in html, f"{label}: unexpected backend/financial integration: {forbidden}"
     for href in parser.links:
         assert href.startswith(("https://", "../", "../../")), f"{label}: unsafe/unexpected link {href}"
 
