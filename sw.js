@@ -11,6 +11,9 @@ const CORE=[
  './app/crisis-info/index.html',
  './app/global-news/index.html',
  './app/offline/index.html',
+ './app/explore-services/index.html',
+ './app/explore-services/service.html',
+ './app/update-center/index.html',
  './assets/mwvip-icon.svg'
 ];
 const ALLOWED=new Set(CORE.map(path=>new URL(path,self.location.href).pathname));
