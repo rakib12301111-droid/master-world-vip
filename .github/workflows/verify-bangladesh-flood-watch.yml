@@ -1,0 +1,28 @@
+name: Verify Bangladesh Flood Watch Static Directory
+on:
+  push:
+    branches: [integration/bangladesh-flood-watch-20261207]
+    paths:
+      - "index.html"
+      - "sw.js"
+      - "app/flood-watch/index.html"
+      - "app/update-center/index.html"
+      - "scripts/verify-bangladesh-flood-watch.py"
+      - ".github/workflows/verify-bangladesh-flood-watch.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "sw.js"
+      - "app/flood-watch/index.html"
+      - "app/update-center/index.html"
+      - "scripts/verify-bangladesh-flood-watch.py"
+      - ".github/workflows/verify-bangladesh-flood-watch.yml"
+permissions:
+  contents: read
+jobs:
+  flood-watch-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate official sources and safety boundaries
+        run: python3 scripts/verify-bangladesh-flood-watch.py
