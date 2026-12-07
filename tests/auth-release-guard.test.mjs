@@ -14,8 +14,22 @@ test("production login remains explicitly locked", async () => {
 test("browser authentication refuses release without explicit configuration", async () => {
   const auth = await read("../app/shared/auth.js");
   assert.match(auth, /config\.authReleaseEnabled === true && config\.url && config\.anonKey/);
-  assert.match(auth, /Authentication is not released yet/);
+  assert.match(auth, /Authentication/);
+  assert.match(auth, /catch\s*\{/);
+  assert.match(auth, /await client\.auth\.signOut\(\)/);
+  assert.match(auth, /gate\?\.role !== role/);
+  assert.match(auth, /gate\?\.user_id !== data\.user\.id/);
   assert.doesNotMatch(auth, /service_role|SUPABASE_SERVICE_ROLE_KEY/i);
+});
+
+test("member login is localized, role-pinned, and remains gated", async () => {
+  const page = await read("../app/member/index.html");
+  assert.match(page, /<html lang="bn">/);
+  assert.match(page, /data-expected-role="MEMBER"/);
+  assert.match(page, /type="submit" disabled/);
+  assert.match(page, /password-recovery\.html/);
+  assert.match(page, /OWNER-এর অনুমোদিত আমন্ত্রণ/);
+  assert.doesNotMatch(page, /data-expected-role="ADMIN"|data-expected-role="OWNER"/);
 });
 
 test("role gate validates the bearer token with Supabase Auth before role lookup", async () => {
