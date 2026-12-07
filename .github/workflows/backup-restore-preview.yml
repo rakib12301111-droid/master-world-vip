@@ -251,7 +251,8 @@ jobs:
         run: |
           set -euo pipefail
           cd clean-rebuild
-          npx --yes supabase@latest db push --dry-run --remote "$SUPABASE_DB_URL"
+          # --include-all is preview-only here: it resolves older pending versions without applying anything.
+          npx --yes supabase@latest db push --dry-run --include-all --remote "$SUPABASE_DB_URL"
 
       - name: Copy encrypted backup to private Cloudflare R2 bucket when configured
         if: ${{ always() && env.R2_ACCOUNT_ID != '' && env.R2_ACCESS_KEY_ID != '' && env.R2_SECRET_ACCESS_KEY != '' && env.R2_BUCKET != '' && steps.backup.outcome == 'success' }}
