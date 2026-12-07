@@ -8,6 +8,18 @@ on:
       - "app/shared/config.js"
       - "app/shared/auth.js"
       - "app/shared/dashboard.js"
+      - "app/member/index.html"
+      - "supabase/functions/role-gate/index.ts"
+      - "tests/auth-release-guard.test.mjs"
+      - ".github/workflows/auth-release-guard-tests.yml"
+  pull_request:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "app/shared/config.js"
+      - "app/shared/auth.js"
+      - "app/shared/dashboard.js"
+      - "app/member/index.html"
       - "supabase/functions/role-gate/index.ts"
       - "tests/auth-release-guard.test.mjs"
       - ".github/workflows/auth-release-guard-tests.yml"
