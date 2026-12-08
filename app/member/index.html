@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080d19">
+  <meta name="description" content="MASTER WORLD VIP নিরাপদ MEMBER Login">
   <title>MASTER WORLD VIP — MEMBER Login</title>
   <link rel="stylesheet" href="../shared.css">
   <script src="../shared/config.js"></script>
@@ -11,21 +12,22 @@
 </head>
 <body>
   <main>
-    <p class="eyebrow">MASTER WORLD VIP · SECURE ACCESS</p>
+    <p class="eyebrow">MASTER WORLD VIP · নিরাপদ সদস্য প্রবেশ</p>
     <h1>MEMBER Login</h1>
-    <p>Sign in with the registered MEMBER account.</p>
+    <p>আপনার নিবন্ধিত MEMBER Gmail ও নিজের পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
     <form data-mwvip-login-form data-expected-role="MEMBER">
-      <label for="member-email">MEMBER Gmail
-        <input id="member-email" name="email" type="email" autocomplete="username" required>
+      <label for="member-email">সদস্যের Gmail
+        <input id="member-email" name="email" type="email" autocomplete="username" inputmode="email" required>
       </label>
-      <label for="member-password">Password
-        <input id="member-password" name="password" type="password" autocomplete="current-password" placeholder="Enter MEMBER password" required>
+      <label for="member-password">পাসওয়ার্ড
+        <input id="member-password" name="password" type="password" autocomplete="current-password" placeholder="আপনার পাসওয়ার্ড লিখুন" required>
       </label>
-      <button type="submit" disabled aria-disabled="true">Login disabled pending security tests</button>
+      <button type="submit" disabled aria-disabled="true">নিরাপত্তা পরীক্ষা শেষ না হওয়া পর্যন্ত Login বন্ধ</button>
     </form>
-    <p data-auth-status class="note" role="status" aria-live="polite">Supabase Auth is not released. Login remains disabled until setup and all role tests pass.</p>
-    <p><a href="../auth/password-recovery.html">Forgot password?</a></p>
-    <p class="note">MEMBER access is checked by the trusted role-gate backend after authentication. Never enter a password until the release gate is passed.</p>
+    <p data-auth-status class="note" role="status" aria-live="polite">সদস্য Login এখনো প্রকাশ করা হয়নি। নিরাপত্তা পরীক্ষা শেষ হলে চালু হবে।</p>
+    <p><a href="../auth/password-recovery.html">পাসওয়ার্ড ভুলে গেছেন?</a></p>
+    <p class="note">নতুন সদস্যদের OWNER-এর অনুমোদিত আমন্ত্রণ প্রয়োজন। নিজের Role বা অনুমতি নিজে পরিবর্তন করা যাবে না। Login চালু হলে Backend প্রতিবার MEMBER Role যাচাই করবে।</p>
+    <p><a href="../index.html">মূল পৃষ্ঠায় ফিরে যান</a></p>
   </main>
 </body>
 </html>
