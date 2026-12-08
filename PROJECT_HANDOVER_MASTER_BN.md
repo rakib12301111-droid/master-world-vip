@@ -2255,3 +2255,26 @@ Owner নিশ্চিত করেছেন যে নতুন MASTER WORLD 
 - Run: https://github.com/rakib12301111-droid/master-world-vip/actions/runs/46727489571
 - Artifact: master-world-vip-debug-apk; ID 15533115233; SHA-256: 3d59530731b7094cc9105145d4ec5d4d85dd479a3df0a6bb6d470457793d9d1e; expires ১৫ ডিসেম্বর ২০২৬।
 - Source/CI build is verified. Physical-device acceptance is still pending; debug APK is not a signed production release or Play Store publication.
+
+
+
+---
+
+## ২ ডিসেম্বর ২০২৬ — MW VIP Dual Connection Modes (Android app)
+
+- Owner request: দুটি সংযোগ পদ্ধতি একই MASTER WORLD VIP app-এর ভেতরে থাকবে; আলাদা app নয়; mode-switch warning দৃশ্যমান থাকবে।
+- Feature branch: `feature/mw-vip-dual-connection-modes-20261202` (based on `new-master-world-vip-app`)।
+- Native screen `WifiControlActivity`-তে দুটি mode যোগ করা হয়েছে:
+  1. Phone Wi-Fi Mode — আগে থেকে অনুমোদিত/সংযুক্ত Wi-Fi অথবা Android open-network suggestion।
+  2. MASTER WORLD VIP Smart Connection — Android Cellular network request করে app process-কে Mobile Data network-এ bind করার চেষ্টা; Mobile Data charge হতে পারে।
+- Mode switch-এ app process-এর আগের binding release করে নতুন transport request করা হয়; Disconnect ও app background/exit-এ binding release করা হয়; foreground-এ saved mode অনুযায়ী পুনরায় চেষ্টা হয়।
+- Permanent warning: Android normal app ফোনের Wi-Fi radio জোর করে বন্ধ করতে পারে না; VIP Mobile Data mode ফোনের Wi-Fi বন্ধ করে না; অন্য apps-এর system-default network control করে না।
+- Wi-Fi password collect/display/store/recover/bypass করা হয় না।
+- Speed test নির্বাচিত Wi-Fi বা cellular app-bound network-এ চলতে পারে; প্রায় 1 MB data ব্যবহার করে।
+- Manifest-এ `CHANGE_NETWORK_STATE` permission যোগ করা হয়েছে।
+- Design/spec: `docs/MW_DUAL_CONNECTION_MODES_BN.md`।
+- Source update এখনো feature branch-এ; PR, CI build, physical Android test ও development branch merge pending।
+- **Not complete/verified yet:** Mobile Data request বাস্তবে সফল হওয়া, Realme Android 13 permission/network behavior, mode switch, app foreground/background recovery, other apps-এর network unaffected, no-SIM/no-data/network-loss handling, and speed-test result.
+- এটি কোনো free internet generator নয়; Mobile Data operator charge হতে পারে। Wi-Fi বা mobile data source ছাড়া app নিজে Internet তৈরি করতে পারে না।
+- No Production deployment, database migration, secret change, signed release, or Play Store publication.
+- Next step: run Android CI build, fix build/test failures, then open PR into `new-master-world-vip-app`; physical device acceptance remains a separate required gate.

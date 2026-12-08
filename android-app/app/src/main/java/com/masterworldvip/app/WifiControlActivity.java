@@ -33,6 +33,9 @@ public class WifiControlActivity extends Activity {
     private static final int TEST_BYTES = 1_000_000;
     private static final String PREFS = "mwvip_smart_wifi";
     private static final String PREF_AUTO = "auto_connect_enabled";
+    private static final String PREF_MODE = "connection_mode";
+    private static final String MODE_WIFI = "phone_wifi";
+    private static final String MODE_VIP = "vip_mobile_data";
 
     private WifiManager wifiManager;
     private ConnectivityManager connectivityManager;
@@ -42,6 +45,8 @@ public class WifiControlActivity extends Activity {
     private TextView speedView;
     private Network boundWifiNetwork;
     private ConnectivityManager.NetworkCallback networkCallback;
+    private ConnectivityManager.NetworkCallback cellularCallback;
+    private Network boundCellularNetwork;
     private BroadcastReceiver scanReceiver;
     private boolean receiverRegistered;
     private boolean autoConnectRequested;
@@ -85,7 +90,22 @@ public class WifiControlActivity extends Activity {
         speedView.setPadding(0, dp(6), 0, dp(10));
         root.addView(speedView);
 
-        Button connect = button("Connect");
+        root.addView(text("সংযোগ পদ্ধতি নির্বাচন করুন", 17, 0xFFF1C86B, true));
+        TextView modeWarning = text(
+            "⚠️ গুরুত্বপূর্ণ: Phone Wi-Fi Mode ফোনের অনুমোদিত Wi-Fi ব্যবহার করে। MASTER WORLD VIP Smart Connection Mode অ্যাপের নিজস্ব সংযোগের জন্য Mobile Data চাইবে এবং আপনার মোবাইল ডেটা খরচ হতে পারে। Android-এর নিয়মে অ্যাপ ফোনের Wi-Fi রেডিও জোর করে বন্ধ করতে পারে না; অন্য অ্যাপের নেটওয়ার্কও পরিবর্তন করা হবে না।",
+            13, 0xFFFFD98A, false);
+        modeWarning.setPadding(0, dp(8), 0, dp(12));
+        root.addView(modeWarning);
+
+        Button phoneWifiMode = button("১. Phone Wi-Fi Mode চালু করুন");
+        phoneWifiMode.setOnClickListener(v -> connectPhoneWifiMode());
+        root.addView(phoneWifiMode);
+
+        Button vipSmartMode = button("২. MASTER WORLD VIP Smart Connection চালু করুন");
+        vipSmartMode.setOnClickListener(v -> connectVipMobileDataMode());
+        root.addView(vipSmartMode);
+
+        Button connect = button("Phone Wi-Fi Connect");
         connect.setOnClickListener(v -> {
             setAutoConnectEnabled(true);
             autoConnectRequested = true;
@@ -137,9 +157,14 @@ public class WifiControlActivity extends Activity {
     }
 
     private void updateConnectState() {
-        connectionView.setText(isAutoConnectEnabled()
-            ? "Smart Wi-Fi: Auto Connect চালু · অ্যাপে প্রবেশ করলে পুনরায় চেষ্টা করবে"
-            : "Smart Wi-Fi: Disconnect");
+        String mode = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_MODE, MODE_WIFI);
+        if (MODE_VIP.equals(mode)) {
+            connectionView.setText("MASTER WORLD VIP Smart Connection: Mobile Data mode নির্বাচিত");
+        } else {
+            connectionView.setText(isAutoConnectEnabled()
+                ? "Phone Wi-Fi Mode: Auto Connect চালু · অ্যাপে প্রবেশ করলে পুনরায় চেষ্টা করবে"
+                : "Phone Wi-Fi Mode: Disconnect");
+        }
     }
 
     private void requestWifiPermissionsAndScan() {
@@ -253,6 +278,87 @@ public class WifiControlActivity extends Activity {
         return "Open";
     }
 
+    private void connectPhoneWifiMode() {
+        releaseCellularMode();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(PREF_MODE, MODE_WIFI).apply();
+        setAutoConnectEnabled(true);
+        autoConnectRequested = true;
+        statusView.setText("Phone Wi-Fi Mode নির্বাচিত। Android-এর Wi-Fi Settings ও অনুমোদন অনুযায়ী সংযোগ হবে।");
+        requestWifiPermissionsAndScan();
+    }
+
+    private void connectVipMobileDataMode() {
+        if (connectivityManager == null || Build.VERSION.SDK_INT < 21) {
+            statusView.setText("এই Android সংস্করণে Mobile Data network request সমর্থিত নয়।");
+            return;
+        }
+        setAutoConnectEnabled(false);
+        autoConnectRequested = false;
+        releaseCellularMode();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(PREF_MODE).apply();
+        if (connectivityManager != null) connectivityManager.bindProcessToNetwork(null);
+        if (networkCallback != null) {
+            try { connectivityManager.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) { }
+            networkCallback = null;
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(PREF_MODE, MODE_VIP).apply();
+        connectionView.setText("MASTER WORLD VIP Smart Connection: Mobile Data খোঁজা হচ্ছে…");
+        statusView.setText("Mobile Data সংযোগের অনুমতি চাওয়া হচ্ছে। ডেটা চার্জ হতে পারে; ফোনের Wi-Fi বন্ধ করা হবে না।");
+        cellularCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) {
+                NetworkCapabilities caps = connectivityManager.getNetworkCapabilities(network);
+                if (caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                    boundCellularNetwork = network;
+                    connectivityManager.bindProcessToNetwork(network);
+                    runOnUiThread(() -> {
+                        connectionView.setText("MASTER WORLD VIP Smart Connection: Mobile Data সংযুক্ত");
+                        statusView.setText("এই অ্যাপের network request Mobile Data-তে bind হয়েছে। মোবাইল ডেটা খরচ হবে; Android Wi-Fi ও অন্য অ্যাপ অপরিবর্তিত।");
+                    });
+                }
+            }
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                if (network.equals(boundCellularNetwork) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                    runOnUiThread(() -> statusView.setText("Mobile Data Internet validation সফল। MASTER WORLD VIP-এর নিজস্ব request এই network ব্যবহার করবে।"));
+                }
+            }
+            @Override public void onLost(Network network) {
+                if (network.equals(boundCellularNetwork)) {
+                    boundCellularNetwork = null;
+                    connectivityManager.bindProcessToNetwork(null);
+                    runOnUiThread(() -> {
+                        connectionView.setText("VIP Smart Connection বিচ্ছিন্ন · System default restored");
+                        statusView.setText("Mobile Data সংযোগ হারিয়েছে। ফোনের Wi-Fi/অন্য অ্যাপের সংযোগ অপরিবর্তিত।");
+                    });
+                }
+            }
+            @Override public void onUnavailable() {
+                runOnUiThread(() -> statusView.setText("Mobile Data network পাওয়া যায়নি। Mobile Data চালু আছে কি না ও অপারেটরের সংযোগ পরীক্ষা করুন।"));
+            }
+        };
+        try {
+            NetworkRequest request = new NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build();
+            connectivityManager.requestNetwork(request, cellularCallback, 20000);
+        } catch (Exception error) {
+            releaseCellularMode();
+            statusView.setText("Android Mobile Data network request গ্রহণ করেনি। ফোনের Network Settings পরীক্ষা করুন।");
+        }
+        updateConnectState();
+    }
+
+    private void releaseCellularMode() {
+        if (connectivityManager != null) {
+            connectivityManager.bindProcessToNetwork(null);
+            if (cellularCallback != null) {
+                try { connectivityManager.unregisterNetworkCallback(cellularCallback); } catch (Exception ignored) { }
+            }
+        }
+        cellularCallback = null;
+        boundCellularNetwork = null;
+    }
+
     private void connectUsingAvailableNetworks(List<ScanResult> results) {
         if (bindCurrentValidatedWifi()) {
             statusView.setText("আগে থেকে সংযুক্ত ও Internet-validated Wi-Fi-তে MASTER WORLD VIP bind হয়েছে।");
@@ -353,6 +459,8 @@ public class WifiControlActivity extends Activity {
 
     private void disconnectSmartWifi() {
         setAutoConnectEnabled(false);
+        releaseCellularMode();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(PREF_MODE).apply();
         autoConnectRequested = false;
         if (Build.VERSION.SDK_INT >= 29 && wifiManager != null) {
             try { wifiManager.removeNetworkSuggestions(Collections.emptyList()); }
@@ -366,9 +474,9 @@ public class WifiControlActivity extends Activity {
     }
 
     private void runSpeedTest() {
-        final Network network = boundWifiNetwork;
+        final Network network = boundCellularNetwork != null ? boundCellularNetwork : boundWifiNetwork;
         if (network == null) {
-            speedView.setText("Speed Test: Smart Wi-Fi-তে validated Wi-Fi সংযোগ পাওয়া যায়নি।");
+            speedView.setText("Speed Test: Phone Wi-Fi বা VIP Mobile Data সংযোগ পাওয়া যায়নি।");
             return;
         }
         speedView.setText("1 MB download speed test চলছে… প্রায় 1 MB ডেটা লাগবে।");
@@ -393,7 +501,7 @@ public class WifiControlActivity extends Activity {
                     mbps, total / 1024, seconds);
                 runOnUiThread(() -> speedView.setText(result));
             } catch (Exception error) {
-                runOnUiThread(() -> speedView.setText("Speed Test ব্যর্থ: Wi-Fi-তে Internet নেই বা test server-এ পৌঁছানো যায়নি।"));
+                runOnUiThread(() -> speedView.setText("Speed Test ব্যর্থ: নির্বাচিত সংযোগে Internet নেই বা test server-এ পৌঁছানো যায়নি।"));
             } finally {
                 if (connection != null) connection.disconnect();
             }
@@ -403,7 +511,12 @@ public class WifiControlActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (isAutoConnectEnabled()) bindCurrentValidatedWifi();
+        String mode = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_MODE, MODE_WIFI);
+        if (MODE_VIP.equals(mode)) connectVipMobileDataMode();
+        else {
+            if (networkCallback == null) monitorWifiNetworks();
+            if (isAutoConnectEnabled()) bindCurrentValidatedWifi();
+        }
     }
 
     @Override
