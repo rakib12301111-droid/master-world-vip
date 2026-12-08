@@ -18,6 +18,7 @@ on:
       - "app/**"
       - "supabase/**"
       - "tests/auth-security-source-check.mjs"
+      - "tests/app-connect-security-source-check.mjs"
       - "tests/disposable-role-auth-sql-test.sh"
       - ".github/workflows/auth-security-source-check.yml"
   workflow_dispatch:
@@ -58,11 +59,7 @@ jobs:
           --health-retries 20
     steps:
       - uses: actions/checkout@v4
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-      - name: Run Auth/RLS and Auto Work entitlement tests on disposable PostgreSQL
+      - name: Run Auth/RLS and App Connect SQL tests with PostgreSQL 17 client
         env:
           PGHOST: 127.0.0.1
           PGPORT: 5432
@@ -70,5 +67,12 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: postgres
         run: |
-          bash tests/disposable-role-auth-sql-test.sh
-          bash tests/disposable-app-connect-sql-test.sh
+          docker run --rm --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE \
+            postgres:17 bash -lc '
+              psql --version
+              bash tests/disposable-role-auth-sql-test.sh
+              bash tests/disposable-app-connect-sql-test.sh
+            '
