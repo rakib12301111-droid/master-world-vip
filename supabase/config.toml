@@ -36,3 +36,6 @@ verify_jwt = true
 # Cron-secret authenticated endpoint; the function validates x-cron-secret itself.
 [functions.process-referral-rewards]
 verify_jwt = false
+
+[functions.connection-admin]
+verify_jwt = true
