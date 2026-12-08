@@ -88,20 +88,11 @@ Deno.serve(async (req: Request) => {
 
   if (body.action === "revoke") {
     if (typeof body.connection_id !== "string") return json({ error: "connection_id is required" }, 400, headers);
-    const { data: existing, error: lookupError } = await service.from("app_connections")
-      .select("id,provider_code,status").eq("id", body.connection_id).maybeSingle();
-    if (lookupError || !existing) return json({ error: "Connection not found" }, 404, headers);
-    if (existing.status === "revoked") return json({ success: true, status: "revoked" }, 200, headers);
-    const { error: updateError } = await service.from("app_connections")
-      .update({ status: "revoked", revoked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq("id", body.connection_id);
-    if (updateError) return json({ error: "Connection revoke failed" }, 503, headers);
-    const { error: auditError } = await service.from("app_connection_audit").insert({
-      connection_id: existing.id, actor_user_id: authData.user.id,
-      action: "revoked", provider_code: existing.provider_code,
+    const { data, error } = await service.rpc("owner_revoke_app_connection", {
+      p_actor_user_id: authData.user.id, p_connection_id: body.connection_id,
     });
-    if (auditError) return json({ error: "Revoked, but audit write failed; investigate immediately" }, 503, headers);
-    return json({ success: true, connection_id: existing.id, status: "revoked" }, 200, headers);
+    if (error) return json({ error: "Connection revoke rejected by OWNER policy" }, 403, headers);
+    return json({ success: true, connection: data }, 200, headers);
   }
 
   if (body.action !== "connect" || typeof body.provider_code !== "string" ||
@@ -120,27 +111,13 @@ Deno.serve(async (req: Request) => {
   try { encrypted = await encryptCredential(body.credential); }
   catch { return json({ error: "Server-side credential encryption is not configured correctly" }, 503, headers); }
 
-  const { data: connection, error: createError } = await service.from("app_connections").insert({
-    provider_code: body.provider_code, display_name: body.display_name.trim(),
-    created_by: authData.user.id, status: "connected",
-  }).select("id,provider_code,display_name,status,created_at").single();
-  if (createError || !connection) return json({ error: "Connection record could not be created" }, 503, headers);
-
-  const { error: credentialError } = await service.schema("mwvip_private").from("app_connection_credentials").insert({
-    connection_id: connection.id, ciphertext: encrypted.ciphertext, iv: encrypted.iv, key_version: 1,
+  const { data: connection, error: createError } = await service.rpc("owner_create_app_connection", {
+    p_actor_user_id: authData.user.id,
+    p_provider_code: body.provider_code,
+    p_display_name: body.display_name.trim(),
+    p_ciphertext: encrypted.ciphertext,
+    p_iv: encrypted.iv,
   });
-  if (credentialError) {
-    await service.from("app_connections").delete().eq("id", connection.id);
-    return json({ error: "Encrypted credential storage failed; no connection was retained" }, 503, headers);
-  }
-  const { error: auditError } = await service.from("app_connection_audit").insert({
-    connection_id: connection.id, actor_user_id: authData.user.id,
-    action: "connected", provider_code: connection.provider_code,
-  });
-  if (auditError) {
-    await service.from("app_connection_credentials").delete().eq("connection_id", connection.id);
-    await service.from("app_connections").delete().eq("id", connection.id);
-    return json({ error: "Audit write failed; connection was rolled back" }, 503, headers);
-  }
+  if (createError || !connection) return json({ error: "Connection creation rejected; no partial record was retained" }, 503, headers);
   return json({ success: true, connection }, 201, headers);
 });
