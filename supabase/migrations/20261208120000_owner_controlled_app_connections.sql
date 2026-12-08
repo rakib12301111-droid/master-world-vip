@@ -81,3 +81,87 @@ comment on table mwvip_private.app_connection_credentials is
   'Encrypted provider credentials only. Ciphertext is produced server-side using APP_CONNECTION_ENCRYPTION_KEY; never store plaintext.';
 comment on table public.app_connection_audit is
   'Append-only audit trail for OWNER connection creation and revocation.';
+
+
+-- Atomic service-role RPCs keep connection metadata, encrypted credentials, and audit events consistent.
+create or replace function public.owner_create_app_connection(
+  p_actor_user_id uuid,
+  p_provider_code text,
+  p_display_name text,
+  p_ciphertext text,
+  p_iv text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  new_connection public.app_connections%rowtype;
+begin
+  if not exists (select 1 from public.user_roles where user_id = p_actor_user_id and role = 'OWNER') then
+    raise exception 'Only OWNER can create app connections';
+  end if;
+  if p_provider_code not in ('openai_api','slack','google_drive','github','replit','vercel','supabase','neon','cloudflare','custom_https')
+     or p_display_name is null or char_length(trim(p_display_name)) not between 2 and 100
+     or p_ciphertext is null or p_iv is null then
+    raise exception 'Invalid connection payload';
+  end if;
+
+  insert into public.app_connections(provider_code, display_name, created_by, status)
+  values (p_provider_code, trim(p_display_name), p_actor_user_id, 'connected')
+  returning * into new_connection;
+
+  insert into mwvip_private.app_connection_credentials(connection_id, ciphertext, iv, key_version)
+  values (new_connection.id, p_ciphertext, p_iv, 1);
+
+  insert into public.app_connection_audit(connection_id, actor_user_id, action, provider_code)
+  values (new_connection.id, p_actor_user_id, 'connected', p_provider_code);
+
+  return jsonb_build_object(
+    'id', new_connection.id,
+    'provider_code', new_connection.provider_code,
+    'display_name', new_connection.display_name,
+    'status', new_connection.status,
+    'created_at', new_connection.created_at
+  );
+end;
+$$;
+
+create or replace function public.owner_revoke_app_connection(
+  p_actor_user_id uuid,
+  p_connection_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  existing public.app_connections%rowtype;
+begin
+  if not exists (select 1 from public.user_roles where user_id = p_actor_user_id and role = 'OWNER') then
+    raise exception 'Only OWNER can revoke app connections';
+  end if;
+
+  select * into existing from public.app_connections where id = p_connection_id for update;
+  if not found then raise exception 'Connection not found'; end if;
+  if existing.status = 'revoked' then
+    return jsonb_build_object('id', existing.id, 'status', 'revoked');
+  end if;
+
+  update public.app_connections
+  set status = 'revoked', revoked_at = now(), updated_at = now()
+  where id = p_connection_id;
+
+  insert into public.app_connection_audit(connection_id, actor_user_id, action, provider_code)
+  values (existing.id, p_actor_user_id, 'revoked', existing.provider_code);
+
+  return jsonb_build_object('id', existing.id, 'status', 'revoked');
+end;
+$$;
+
+revoke all on function public.owner_create_app_connection(uuid,text,text,text,text) from public, anon, authenticated;
+revoke all on function public.owner_revoke_app_connection(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.owner_create_app_connection(uuid,text,text,text,text) to service_role;
+grant execute on function public.owner_revoke_app_connection(uuid,uuid) to service_role;
