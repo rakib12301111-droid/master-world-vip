@@ -8,6 +8,7 @@ on:
       - "supabase/**"
       - "tests/auth-security-source-check.mjs"
       - "tests/app-connect-security-source-check.mjs"
+      - "tests/disposable-app-connect-sql-test.sh"
       - "tests/explore-services-source-check.mjs"
       - "tests/disposable-role-auth-sql-test.sh"
       - ".github/workflows/auth-security-source-check.yml"
@@ -68,4 +69,6 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: postgres
-        run: bash tests/disposable-role-auth-sql-test.sh
+        run: |
+          bash tests/disposable-role-auth-sql-test.sh
+          bash tests/disposable-app-connect-sql-test.sh
