@@ -1,0 +1,26 @@
+name: Canonical user_roles table guard
+
+on:
+  pull_request:
+    branches:
+      - clean-rebuild-master-world-vip
+  push:
+    branches:
+      - clean-rebuild-master-world-vip
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canonical-role-table:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify canonical role-table usage
+        run: python scripts/check_canonical_role_table.py
