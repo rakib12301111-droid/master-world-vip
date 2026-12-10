@@ -187,3 +187,64 @@ The connected Supabase tools available in this session expose project metadata, 
 - OWNER/ADMIN/MEMBER positive and negative runtime tests: PENDING supported authenticated test harness/session.
 - Edge Function source review: READ-ONLY REVIEWED for role-gate, work-access-gate, owner-admin-permissions, and customer-order-intake; no deployed code changed.
 - Login Release: OFF.
+
+
+## 10. Runtime dependency and release-readiness audit (2026-12-11)
+
+A fresh read-only audit compared the live database catalog with all eight deployed Edge Function sources and the current clean-rebuild migration directory.
+
+### Critical schema dependency gap
+
+The live database currently contains only these five public tables:
+- `user_roles`
+- `profiles`
+- `owner_work_config`
+- `work_entitlements`
+- `admin_permission_scopes`
+
+The deployed `customer-order-intake` and `admin-order-review` functions reference `public.customer_orders` and `public.business_audit_events`, but both relations are absent from the live database (verified with `to_regclass`). The deployed worker functions call the private RPCs `mwvip_private.claim_next_worker_job`, `mwvip_private.recover_expired_worker_jobs`, and `mwvip_private.worker_job_action`; their supporting worker/order tables and private RPC schema are also not present in the five-table live inventory. Therefore these order/worker flows are NOT runtime-ready even though their Edge Function deployments are ACTIVE.
+
+The clean-rebuild branch contains source migration `20261201120000_customer_order_worker_wallet.sql`. It defines customer orders, payment evidence, worker jobs/assignments, wallet and Admin-profit ledgers, refund reserve, business audit events, payment-method catalogue, and service-role-only worker/payment RPCs. This source file is not among the four migrations recorded as applied in the live database. The migration header explicitly requires disposable PostgreSQL validation first. It also creates financial/payment structures, so it must not be applied blindly to production or used to activate payments.
+
+### Migration inventory discrepancy
+
+- Live Supabase migration history: 4 applied migrations, latest `20261210212310_security_definer_acl_hardening`.
+- Clean-rebuild GitHub branch migration directory: 5 SQL files, including the customer-order/worker/wallet migration and a referral-rewards migration.
+- The customer-order/worker/wallet migration is not recorded as applied remotely. No migration was applied during this audit.
+- Referral Bonus remains OFF; do not apply its migration as part of this readiness check.
+
+### Function / role / policy findings
+
+- All 8 deployed Edge Functions are ACTIVE and require JWT verification.
+- `role-gate` checks a verified Supabase user, then resolves role from server-owned `user_roles`; OWNER receives `*`, ADMIN receives only explicit scope rows, MEMBER receives no ADMIN scopes.
+- `work-access-gate` checks role, ADMIN `work.read` scope, and active eligible entitlement. Its current contract denies MEMBER without verified PAID entitlement and limits ADMIN_FREE to one OWNER-designated ADMIN.
+- `owner-admin-permissions` checks the JWT subject's database role is OWNER before reading or changing ADMIN scopes.
+- `customer-order-intake` and `admin-order-review` depend on the currently absent order/audit tables.
+- Worker functions depend on the currently absent order/worker tables and private worker RPCs.
+- Four SECURITY DEFINER RPC warnings remain. Read-only definitions show empty search_path and explicit OWNER checks for the owner-management RPCs; runtime JWT tests are still required. Do not revoke these intended authenticated RPC grants blindly.
+- `profiles` SELECT/UPDATE policies restrict rows to `auth.uid()`; no runtime cross-user test has been performed.
+- Server-only tables remain closed to browser roles.
+- Four unindexed FK findings were confirmed: `admin_permission_scopes.granted_by`, `owner_work_config.designated_free_admin_id`, `owner_work_config.updated_by`, and `work_entitlements.granted_by`. One unused index remains on `work_entitlements`; no index DDL was run.
+
+### Vercel deployment evidence
+
+The Vercel project `master-world-vip-new` has a latest Production deployment in READY state, with aliases including `master-world-vip-new.vercel.app`. This confirms deployment readiness only; it does not prove backend function dependencies, Auth runtime, or user-facing workflows are working.
+
+### Actions deliberately not taken
+
+No production migration, table creation, index change, RLS/grant change, Auth setting change, role change, secret change, payment activation, wallet activation, referral activation, old-project deletion, or paid upgrade was performed. These require isolated validation and the applicable explicit approval. The source migration must first be tested on a disposable local PostgreSQL/Supabase environment; no zero-cost hosted test branch is available under the current constraint.
+
+### Updated release decision
+
+- Supabase project health: VERIFIED.
+- Edge Function deployment/JWT configuration: VERIFIED (8/8).
+- Core role-gate source review: REVIEWED; runtime authorization: PENDING.
+- Customer-order and worker feature readiness: BLOCKED by missing live schema/RPC dependencies.
+- Wallet/payment feature readiness: BLOCKED; schema source exists but is not applied and payment methods are intentionally disabled.
+- Referral Bonus: OFF / NOT APPLIED.
+- FK index improvements: PLANNED / NOT APPLIED.
+- Vercel Production deployment: READY.
+- OWNER/ADMIN/MEMBER real JWT tests: PENDING.
+- Login Release: OFF.
+- Wallet/Payment: OFF.
+- Old Production deletion: HOLD until verified backup and restore.
