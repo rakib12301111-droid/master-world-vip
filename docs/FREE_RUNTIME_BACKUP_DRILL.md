@@ -168,3 +168,22 @@ These checks explain why authenticated EXECUTE exists for the RPC interface, but
 - Performance findings: DOCUMENTED / NO CHANGES.
 - Old Production access, backup, parity comparison, and deletion gate remain as in section 7.
 - Login Release remains OFF; Wallet/Payment and Referral Bonus remain OFF.
+
+## 9. New-project completion constraints (2026-12-11)
+
+### Leaked-password protection
+
+The current Supabase Auth security advisor reports leaked-password protection disabled. The current official Supabase password-security documentation states that this feature is available on the Pro plan and above. This project is on the Free plan and the owner requires a zero-cost path, so this setting cannot be enabled on the current plan without an explicit paid-plan decision. No upgrade or billing change was made. Keep Login Release OFF until an acceptable password policy is chosen and the remaining authentication tests pass.
+
+Official documentation: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+
+### Runtime JWT test capability
+
+The connected Supabase tools available in this session expose project metadata, SQL inspection, migrations, and Edge Function source/configuration, but no supported Auth sign-in/session issuance or authenticated Edge Function invocation action. No OWNER, ADMIN, or MEMBER credentials/tokens were requested or handled. The four reviewed function sources validate Supabase users and server-side roles/scopes, but source review is not a runtime authorization test.
+
+### Release gate
+
+- Free-plan leaked-password protection: UNAVAILABLE on current plan; no paid upgrade.
+- OWNER/ADMIN/MEMBER positive and negative runtime tests: PENDING supported authenticated test harness/session.
+- Edge Function source review: READ-ONLY REVIEWED for role-gate, work-access-gate, owner-admin-permissions, and customer-order-intake; no deployed code changed.
+- Login Release: OFF.
