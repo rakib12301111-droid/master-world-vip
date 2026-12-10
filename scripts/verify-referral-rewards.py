@@ -48,7 +48,7 @@ checks = {
  'mark-paid requires actual payment reference': 'Actual bKash/Nagad transfer reference is required' in sql and "status='paid'" in sql,
  'scheduled processor is service-role-only': 'grant execute on function public.process_eligible_referrals() to service_role' in sql and 'revoke all on function public.process_eligible_referrals() from public, anon, authenticated' in sql,
  'Edge Function validates protected cron secret': 'REFERRAL_CRON_SECRET' in edge and 'x-cron-secret' in edge and 'SUPABASE_SERVICE_ROLE_KEY' in edge,
- 'cron runs every 15 minutes using secrets': '*/15 * * * *' in cron and 'REFERRAL_CRON_SECRET' in cron and 'SUPABASE_URL' in cron,
+ 'referral processor remains manual-only until Owner confirmation and requires protected secrets': 'workflow_dispatch:' in cron and 'confirm_rpc_ready' in cron and 'REFERRAL_CRON_SECRET' in cron and 'SUPABASE_URL' in cron and 'schedule:' not in cron,
  'Supabase function does not require public JWT': '[functions.process-referral-rewards]' in config and 'verify_jwt = false' in config,
  'member wallet and admin budget UI exist': 'memberReferralWallet' in ui and 'refWalletAvailable' in ui and 'refFundAmount' in ui and 'adminReferralWithdrawals' in ui,
  'member wallet displays pending reward and Owner network totals': 'refWalletPendingReward' in ui and 'get_my_referral_pending_rewards' in ui and 'refAdminNetworkPending' in ui and 'get_admin_referral_network_reward_summary' in ui,
