@@ -1,3 +1,4 @@
+-- CI trigger: rerun isolated PostgreSQL validation after release-readiness audit (2026-12-11).
 -- Retest approved-quote guard: unquoted orders cannot create profit or enter the worker queue.
 \set ON_ERROR_STOP on
 
