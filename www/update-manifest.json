@@ -1,9 +1,17 @@
 {
   "schema_version": 1,
   "app": "MASTER WORLD VIP",
-  "updated_at": "2026-11-25",
-  "note": "MASTER WORLD VIP release manifest: JSON structure corrected during repository audit. Service worker source cache is mwvip-pwa-v37; release remains pending successful live Pages verification and real feature acceptance tests.",
+  "updated_at": "2026-12-10",
+  "note": "MASTER WORLD VIP release manifest: JSON structure corrected during repository audit. Service worker source cache is mwvip-pwa-v38; release remains pending successful live Pages verification and real feature acceptance tests.",
   "stages": [
+    {
+      "id": "ai-coadmin-readiness-console",
+      "title": "AI Co-Administrator — Readiness Console",
+      "status": "testing",
+      "summary": "AI Center now distinguishes ChatGPT connector permissions from the app's own AI runtime and reports the current verified blockers. No privileged action execution is enabled.",
+      "requires": "Complete server-side AI operator identity, action allowlist, exact Owner approval, append-only audit, provider adapters, emergency revoke and OWNER/ADMIN/MEMBER/AI negative tests before enabling any action.",
+      "page": "ai"
+    },
     {
       "id": "anti-theft-phone-recovery",
       "title": "Stage 0.96 — Owner-only Anti-Theft Recovery (Android + iPhone)",
