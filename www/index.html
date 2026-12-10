@@ -470,7 +470,22 @@
 <div class="feature"><strong>বাংলা / English Voice</strong><div class="status">Speech input/output এখনো সংযুক্ত নয়।</div></div>
 <div class="feature"><strong>AI Image Search</strong><div class="status">Licensed image provider integration বাকি।</div></div>
 <div class="feature"><strong>Copyright & License Details</strong><div class="status">Image search চালুর আগে source/license metadata বাধ্যতামূলক।</div></div>
-</div><div class="notice">AI Text Assistant secure Edge Function ব্যবহার করে। Provider key কখনো HTML বা browser-এ রাখা হয় না। AI উত্তর ভুল হতে পারে; আর্থিক, আইনি বা account-security সিদ্ধান্ত যাচাই ছাড়া নেবেন না।</div></article></section>
+</div><div class="notice">AI Text Assistant secure Edge Function ব্যবহার করে। Provider key কখনো HTML বা browser-এ রাখা হয় না। AI উত্তর ভুল হতে পারে; আর্থিক, আইনি বা account-security সিদ্ধান্ত যাচাই ছাড়া নেবেন না।</div></article>
+<article class="card section" id="aiCoadminReadiness">
+<h2>🛡 AI Co-Administrator — Readiness Console</h2>
+<p class="muted">এই অংশ ChatGPT connector-এর বর্তমান অবস্থা এবং ওয়েব অ্যাপের নিজস্ব AI runtime-কে আলাদা করে দেখায়। এটি কোনো privileged action চালায় না।</p>
+<div class="notice">AI action execution: NOT ENABLED · Current app mode: text assistant only</div>
+<div class="feature-list">
+<div class="feature"><strong>GitHub — ChatGPT connector</strong><div class="status">PARTIAL · Repository Admin access verified in ChatGPT tools; not an app runtime credential.</div></div>
+<div class="feature"><strong>Vercel — ChatGPT connector</strong><div class="status">PARTIAL · Two project records visible in ChatGPT tools; app-side deployment control is not connected.</div></div>
+<div class="feature"><strong>Supabase — target project</strong><div class="status">BLOCKED · arjgfuerunsxkonfkord is not visible in the connected project list. No target database write performed.</div></div>
+<div class="feature"><strong>Railway</strong><div class="status">BLOCKED · Account connected, 0 projects visible; no server provisioned.</div></div>
+<div class="feature"><strong>AI provider runtime</strong><div class="status">UNVERIFIED · Existing authenticated text proxy is present; provider secret, deployment and live response are not verified.</div></div>
+<div class="feature"><strong>Owner approvals and audit</strong><div class="status">GOVERNANCE DEFINED · Runtime action approval ledger and AI operator identity are not implemented.</div></div>
+</div>
+<div class="notice">ChatGPT connector access is available only inside the authorized ChatGPT environment. It does not automatically grant the MASTER WORLD VIP app access to GitHub, Vercel, Supabase or Railway. OWNER keeps final authority. Paid API usage, production writes, login release, wallet and payment actions remain disabled until their separate gates pass.</div>
+<p class="muted small">Status snapshot: 10 December 2026. See docs/AI_COADMIN_IMPLEMENTATION_BN.md for implementation phases and completion criteria.</p>
+</article></section>
 
 <section class="page" id="facebook"><article class="card"><h2>◎ Facebook Center</h2><p class="muted">Public Account Discovery এবং consent-based Active User Finder.</p>
 <div class="field"><label for="fbCountry">দেশ নির্বাচন</label><select id="fbCountry"><option value="">দেশ নির্বাচন করুন</option><option>Bangladesh</option><option>India</option><option>United States</option><option>United Kingdom</option><option>Saudi Arabia</option><option>Other</option></select></div>
