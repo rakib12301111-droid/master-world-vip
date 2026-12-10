@@ -1,0 +1,40 @@
+name: Owner AI Co-Administrator Governance Check
+
+on:
+  pull_request:
+    paths:
+      - "docs/OWNER_AI_COADMIN_GOVERNANCE_BN.md"
+      - ".github/workflows/owner-ai-coadmin-governance.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/OWNER_AI_COADMIN_GOVERNANCE_BN.md"
+      - ".github/workflows/owner-ai-coadmin-governance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  governance-document:
+    name: Validate governance safeguards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate required governance sections and safeguards
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="docs/OWNER_AI_COADMIN_GOVERNANCE_BN.md"
+          test -s "$file"
+          for heading in             "## 1. Goal: maximum practical co-administration"             "## 2. Authority model"             "## 3. Capability matrix"             "## 4. Approval tiers"             "## 5. Credential and access design"             "## 6. Audit, separation of duties, and recovery"             "## 7. Zero-upfront and production safeguards"             "## 8. Current implementation status and next gates"             "## 9. Non-negotiable principle"; do
+            grep -Fq "$heading" "$file"
+          done
+          grep -Fq "ADMIN cannot grant itself scopes" "$file"
+          grep -Fq "MEMBER cannot invoke privileged Admin/Owner operations" "$file"
+          grep -Fq "An AI agent cannot become the human account owner" "$file"
+          grep -Fq "Do not create paid projects" "$file"
+          grep -Fq "Tier 3 — sensitive production changes" "$file"
+          grep -Fq "Tier 4 — financial/legal/irreversible actions" "$file"
+          echo "Governance document structure and core safeguards: PASS"
