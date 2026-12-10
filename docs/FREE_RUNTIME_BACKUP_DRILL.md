@@ -132,3 +132,39 @@ Official references:
 - https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
 
 **Evidence-based result:** old-project access = BLOCKED; old-project backup = NOT RUN; old/new parity comparison = BLOCKED; deletion = NOT PERFORMED; Login Release = OFF.
+
+## 8. Fresh read-only security review (2026-12-11)
+
+The new project's Supabase security/performance/health checks were re-run. The following findings were inspected with read-only SQL; no schema, grants, roles, or data were changed.
+
+### Table grants and RLS
+
+- `user_roles`, `owner_work_config`, `work_entitlements`, and `admin_permission_scopes` have RLS enabled and no policies. The current grant check confirms `anon` and `authenticated` have no direct SELECT/INSERT/UPDATE/DELETE grants on these four tables. This is consistent with their documented server-only access model; keep them closed to browser roles.
+- `profiles` has RLS enabled and authenticated SELECT/UPDATE grants. Its policies and owner/member row-boundary behavior still require explicit policy inspection and runtime tests; do not infer safety from grants alone.
+
+### SECURITY DEFINER RPC review
+
+The linter reported four `SECURITY DEFINER` functions executable by `authenticated`. Read-only inspection confirmed:
+- `anon` cannot execute any of the four functions; `PUBLIC` has no execute grant.
+- All four functions set an empty `search_path`.
+- `current_admin_permission_scopes()` returns `*` only to a JWT subject whose database role is OWNER; ADMIN receives only its allowlisted rows; other roles receive an empty array.
+- `owner_list_admin_permission_scopes()` and `owner_manage_admin_permission_scope(...)` explicitly reject callers whose `auth.uid()` is not an OWNER. Scope assignment is allowlisted and targets an existing ADMIN.
+- `set_designated_free_admin(...)` checks that `p_actor_user_id` equals `auth.uid()` and rejects non-OWNER callers before entitlement changes.
+
+These checks explain why authenticated EXECUTE exists for the RPC interface, but they do not replace live OWNER/ADMIN/MEMBER JWT tests. The linter warnings remain recorded; do not revoke EXECUTE blindly because that may break the intended RPC contract. Verify the RPC behavior with real sessions before Login Release.
+
+### Other current findings
+
+- Leaked-password protection is disabled (security warning); this requires an OWNER decision in Auth settings and should be enabled before public login release.
+- Four unindexed foreign keys and one unused index are performance findings; no index changes were made.
+- The project remains `ACTIVE_HEALTHY`; eight Edge Functions remain ACTIVE with `verify_jwt: true`; four migrations are present; no development branch exists.
+
+### Updated evidence status
+
+- Direct table grants for four server-only tables: VERIFIED DENIED to `anon` and `authenticated`.
+- Four SECURITY DEFINER RPC source/grant checks: REVIEWED; OWNER guards and empty search_path verified in database definitions; runtime tests PENDING.
+- Profiles policy boundary: PENDING.
+- Leaked-password protection: WARNING / NOT ENABLED.
+- Performance findings: DOCUMENTED / NO CHANGES.
+- Old Production access, backup, parity comparison, and deletion gate remain as in section 7.
+- Login Release remains OFF; Wallet/Payment and Referral Bonus remain OFF.
