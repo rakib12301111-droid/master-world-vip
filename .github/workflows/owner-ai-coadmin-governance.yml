@@ -32,7 +32,7 @@ jobs:
             grep -Fq "$heading" "$file"
           done
           grep -Fq "ADMIN cannot grant itself scopes" "$file"
-          grep -Fq "MEMBER cannot invoke privileged Admin/Owner operations" "$file"
+          grep -Fq "A Member cannot invoke privileged Admin/Owner operations" "$file"
           grep -Fq "An AI agent cannot become the human account owner" "$file"
           grep -Fq "Do not create paid projects" "$file"
           grep -Fq "Tier 3 — sensitive production changes" "$file"
