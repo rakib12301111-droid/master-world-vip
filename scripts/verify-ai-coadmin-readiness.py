@@ -17,7 +17,7 @@ checks = {
     "Railway zero-project status is disclosed": "Railway" in ui and "0 projects" in ui,
     "No provider credential or service-role key is embedded in the page": not any(x in ui for x in ("OPENAI_API_KEY", "AI_PROVIDER_API_KEY", "SUPABASE_SERVICE_ROLE_KEY", "GITHUB_ACTIONS_TOKEN")),
     "Existing AI proxy still authenticates the Supabase session": 'sb.auth.getUser()' in proxy and 'if (error || !user)' in proxy,
-    "Implementation plan preserves human Owner authority": "OWNER retains" in doc and "human OWNER confirmation" in doc,
+    "Implementation plan preserves human Owner authority": "OWNER-এর মালিকানা" in doc and "human OWNER confirmation" in doc,
     "Implementation plan requires server-side authorization": "server-side" in doc and "client-supplied role" in doc,
     "Implementation plan requires exact-action approval and audit": "action hash" in doc and "append-only" in doc,
     "Implementation plan prohibits treating ChatGPT connector as app credentials": "অ্যাপের নিজস্ব runtime credential নয়" in doc,
