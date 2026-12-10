@@ -104,3 +104,31 @@ Local development guide: https://supabase.com/docs/guides/local-development/cli/
 - Login Release: OFF.
 
 No runtime, export, or restore PASS is claimed without execution evidence.
+
+
+## 7. Old Production project access and pre-delete backup gate (2026-12-11)
+
+A fresh connector check was performed before any deletion or backup attempt:
+
+- `list_organizations` returned only `MASTER-WORLD-VIP-NEW` (`lmwlfidntslkjfbzixqe`).
+- `list_projects` returned only the new project `arjgfuerunsxkonfkord` (`ACTIVE_HEALTHY`).
+- A direct read-only `get_project` request for the historical Production ref `lztbbrzeuyjkuiyzrsxp` returned a permission error: `You do not have permission to perform this action`.
+- Therefore the old Production project is NOT currently accessible through this connected Supabase account/session. Its live schema, data, Auth users, Storage objects, Edge Functions, secrets/configuration, and available backup inventory could not be inspected or exported.
+- No backup/export was performed, no old project was paused/deleted, and no new project was changed.
+
+### Required owner-side access recovery
+
+The Supabase connection must be authorized for the account that is actually a member of the old Production project's organization, with at least read access to the old project. If the old project belongs to a different Supabase organization/account, connect that correct account or invite the intended account with least-privilege read access. Do not share passwords, personal access tokens, database passwords, service-role keys, or JWTs in chat.
+
+After access is restored, re-run read-only inventory first, then export a logical database backup using the official Supabase CLI procedure and separately inventory/download Storage objects and function source/configuration. Verify checksums and a restore target before considering deletion.
+
+### Current deletion gate
+
+**HOLD — do not delete `lztbbrzeuyjkuiyzrsxp`.** Supabase's current documentation states project deletion is permanent and removes the database, Edge Functions, Storage objects, backups, Auth data, API keys and related configuration. The Free plan backup guidance recommends regular manual exports with Supabase CLI; Storage objects are not included in database dumps. No deletion is safe until a verified backup and required non-database exports are available and a restore has been tested.
+
+Official references:
+- https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/docs/guides/platform/delete-project
+- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+
+**Evidence-based result:** old-project access = BLOCKED; old-project backup = NOT RUN; old/new parity comparison = BLOCKED; deletion = NOT PERFORMED; Login Release = OFF.
