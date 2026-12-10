@@ -1,0 +1,32 @@
+name: AI Co-Administrator Readiness Safety
+
+on:
+  pull_request:
+    paths:
+      - "www/index.html"
+      - "docs/AI_COADMIN_IMPLEMENTATION_BN.md"
+      - "scripts/verify-ai-coadmin-readiness.py"
+      - "supabase/functions/ai-assistant/index.ts"
+      - ".github/workflows/ai-coadmin-readiness.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "www/index.html"
+      - "docs/AI_COADMIN_IMPLEMENTATION_BN.md"
+      - "scripts/verify-ai-coadmin-readiness.py"
+      - "supabase/functions/ai-assistant/index.ts"
+      - ".github/workflows/ai-coadmin-readiness.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  readiness-safety:
+    name: Verify AI Co-Administrator boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Run static safety checks
+        run: python3 scripts/verify-ai-coadmin-readiness.py
