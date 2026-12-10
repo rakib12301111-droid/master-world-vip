@@ -98,3 +98,15 @@ This document records the approved product direction. It does **not** provision 
 - Whether members may connect their own VPS (BYO infrastructure) in addition to platform-managed capacity.
 - Supported operating systems, container image policy and acceptable-use rules.
 - Backup retention and recovery objectives.
+
+## Environment discovery snapshot — 10 December 2026
+
+Read-only checks performed while preparing this plan:
+
+- Railway authentication is connected for the project operator account, but the connected personal workspace currently has **zero Railway projects**. No compute project, VM, container, volume or deployment was created during this check.
+- The target Supabase project remains the intended backend, but connector access is still blocked. Supabase Support ticket **SU-590072** has only been acknowledged automatically; a human confirmation of organization/project access has not been received. The account verification email must be completed by the mailbox owner.
+- A recent Staging migration workflow did not reach migration preview/apply because its Staging-secret preflight failed. The separate encrypted Staging backup and isolated restore-proof job succeeded.
+- A separate migration-safety workflow failed its referral-reward security validation. That blocker must be resolved before treating the migration checks as green.
+- This PR's architecture-only commit has no associated pull-request workflow run yet. It is not a production implementation or deployment.
+
+These observations are status evidence, not authorization to create billable resources or change any Supabase project. Do not point staging workflows at the legacy production project. Do not apply migrations or enable Login/Wallet/Payment release flags as part of server-platform work.
