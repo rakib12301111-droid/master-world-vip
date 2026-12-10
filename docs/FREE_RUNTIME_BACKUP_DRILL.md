@@ -140,7 +140,7 @@ The new project's Supabase security/performance/health checks were re-run. The f
 ### Table grants and RLS
 
 - `user_roles`, `owner_work_config`, `work_entitlements`, and `admin_permission_scopes` have RLS enabled and no policies. The current grant check confirms `anon` and `authenticated` have no direct SELECT/INSERT/UPDATE/DELETE grants on these four tables. This is consistent with their documented server-only access model; keep them closed to browser roles.
-- `profiles` has RLS enabled and authenticated SELECT/UPDATE grants. Its policies and owner/member row-boundary behavior still require explicit policy inspection and runtime tests; do not infer safety from grants alone.
+- `profiles` has RLS enabled and authenticated SELECT/UPDATE grants. Its two policies were inspected: SELECT is restricted to `user_id = auth.uid()`; UPDATE has the same row predicate and WITH CHECK, preventing a caller from moving the row to another user. This is policy-definition evidence; real cross-user JWT tests remain pending.
 
 ### SECURITY DEFINER RPC review
 
@@ -163,7 +163,7 @@ These checks explain why authenticated EXECUTE exists for the RPC interface, but
 
 - Direct table grants for four server-only tables: VERIFIED DENIED to `anon` and `authenticated`.
 - Four SECURITY DEFINER RPC source/grant checks: REVIEWED; OWNER guards and empty search_path verified in database definitions; runtime tests PENDING.
-- Profiles policy boundary: PENDING.
+- Profiles policy definition: VERIFIED owner-row predicate for SELECT and UPDATE; cross-user JWT runtime test PENDING.
 - Leaked-password protection: WARNING / NOT ENABLED.
 - Performance findings: DOCUMENTED / NO CHANGES.
 - Old Production access, backup, parity comparison, and deletion gate remain as in section 7.
