@@ -248,3 +248,40 @@ No production migration, table creation, index change, RLS/grant change, Auth se
 - Login Release: OFF.
 - Wallet/Payment: OFF.
 - Old Production deletion: HOLD until verified backup and restore.
+
+
+## 11. Authorized customer-order/worker/wallet schema deployment (2026-12-11)
+
+The OWNER explicitly authorized applying the customer-order/worker/wallet migration. Before touching production, the existing GitHub Actions workflow `Customer Order Worker Wallet — Disposable PostgreSQL Security Tests` ran against an isolated PostgreSQL 17 service.
+
+- Workflow run: `48661982595` (run #43) — SUCCESS.
+- The CLI-generated migration scaffold, disposable migration application, and SQL security/runtime test suite all passed.
+- Tests covered RLS/FORCE RLS, browser-role grants, private service-role RPC grants, funded-order-only worker claim, lease/heartbeat, submit, retry/exhaustion, expired-lease recovery, verified payment and exact duplicate idempotency, amount/currency quote matching, disabled provider catalogue, unquoted-order rejection, immutable wallet ledger, and settlement-only commission constraints.
+- No production URL, project secret, customer data, or payment provider was used by this validation.
+
+After disposable validation passed, the authorized migration was applied to the new Supabase project `arjgfuerunsxkonfkord` using migration `20261210222503_customer_order_worker_wallet`. Read-back confirms it is recorded in migration history and all nine expected public tables plus private schema `mwvip_private` exist. All nine new public tables have RLS enabled and forced; `anon` and `authenticated` have no SELECT grants; `service_role` has the intended access. All five payment methods (SSLCOMMERZ, bKash, Nagad, Trust Wallet, Bank Transfer) remain disabled.
+
+### Foreign-key index remediation
+
+A second migration `20261210222537_foreign_key_indexes` added indexes for every FK lacking a suitable leading-column index. Read-back query now returns zero unindexed public foreign keys. Supabase Performance Advisor no longer reports the prior FK-index and unused-index issues.
+
+### Post-deployment verification
+
+- Live migration history now contains six migrations, including the two above.
+- New order, payment, worker, assignment, wallet, Admin profit, refund reserve, audit, and payment catalogue tables all exist.
+- All nine new operational tables are RLS-enabled and FORCE RLS.
+- Private worker/payment RPCs are in `mwvip_private`; EXECUTE is denied to anon/authenticated and granted to service_role.
+- Three role mappings (OWNER/ADMIN/MEMBER) exist; each account is email-confirmed and has a recorded prior sign-in. This metadata is not a fresh JWT authorization test.
+- Eight Edge Functions remain ACTIVE with `verify_jwt=true`.
+- GitHub checks triggered by validation commit `94b7b2529ed79f8a29312ef38c456fef358d0e29`: disposable PostgreSQL security tests SUCCESS; canonical `user_roles` guard SUCCESS; Auth security source checks SUCCESS.
+
+### Remaining release gates
+
+- Actual live JWT tests for OWNER, ADMIN, MEMBER and cross-role denial remain pending; connector has no supported Auth sign-in/session issuance or authenticated Edge Function invocation.
+- Payment provider callback signature validation/sandbox test is not configured; payment methods remain disabled.
+- Wallet ledger exists but has no activated deposit/withdrawal rails or live balance operations.
+- Leaked Password Protection remains disabled because it is unavailable on the current Free plan; no paid upgrade was made.
+- Four intentional authenticated SECURITY DEFINER RPCs still appear in Security Advisor. Their source has empty search_path and explicit OWNER checks where required; keep their intended grants pending runtime role tests rather than blindly revoking.
+- Login Release remains OFF. Wallet/Payment and Referral Bonus remain OFF.
+- Legacy project deletion remains on HOLD pending a verified backup and restore.
+
