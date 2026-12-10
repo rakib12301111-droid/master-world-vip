@@ -2,77 +2,105 @@
 
 Project: `arjgfuerunsxkonfkord`  
 Repository branch: `free-runtime-backup-test-harness`  
-Policy: no paid Supabase resources, no production restore, no secrets in Git.
+Last connector verification: 2026-12-11  
+Policy: zero paid resources, no production restore, no secrets in Git.
 
-## What is verified remotely (2026-12-11)
-- Supabase project is ACTIVE_HEALTHY.
-- Eight Edge Functions are ACTIVE and all eight have `verify_jwt: true`.
-- No Supabase development branches exist.
-- A Supabase branch cost quote returned USD 0.01344/hour. Do not create one under the free-only constraint.
-- GitHub repository branch creation is used as the no-cost code/documentation workspace. It is not a Supabase database branch and does not provide an isolated database.
+## 1. Verified platform state (read-only)
 
-## A. Real JWT runtime test matrix
+- Supabase project status: `ACTIVE_HEALTHY` (Postgres 17).
+- Supabase organization plan: Free (previously verified).
+- Supabase development branches: none.
+- A branch cost quote returned USD 0.01344/hour. Do not create a branch under the zero-cost requirement.
+- GitHub branch `free-runtime-backup-test-harness` is a code/documentation workspace only; it is NOT an isolated Supabase database.
+- Current Edge Function inventory (all ACTIVE; all `verify_jwt: true`):
 
-Run only from an OWNER-controlled trusted machine using short-lived sessions issued by the app's normal sign-in flow. Never paste access tokens, refresh tokens, passwords, service-role keys, or Authorization headers into ChatGPT, GitHub, screenshots, or issue comments.
+| Function | Version |
+|---|---:|
+| `owner-admin-permissions` | 3 |
+| `worker-claim` | 3 |
+| `customer-order-intake` | 3 |
+| `work-access-gate` | 3 |
+| `worker-recover-expired` | 3 |
+| `admin-order-review` | 3 |
+| `worker-job-action` | 3 |
+| `role-gate` | 14 |
 
-For each deployed protected function, prepare function-specific valid request bodies from its documented contract before execution. Do not guess payloads.
+This is configuration evidence only. It does NOT prove role authorization works at runtime.
+
+## 2. Real OWNER / ADMIN / MEMBER JWT runtime tests
+
+The connected Supabase actions available in this session can inspect project metadata and function configuration, but do not issue real user sessions or invoke the deployed Edge Functions as authenticated users. Therefore no real runtime test has been run.
+
+Run tests only from an OWNER-controlled trusted computer using the app's normal sign-in flow and short-lived sessions. Do not paste access tokens, refresh tokens, passwords, service-role keys, database connection strings, or Authorization headers into ChatGPT, GitHub, screenshots, or issue comments.
+
+Before testing a function, inspect its deployed source and documented request contract. Do not guess request bodies or send production writes merely to test permissions. Prefer read-only test operations. Use a separate disposable test database for any write-path tests.
 
 | Identity | Positive case | Negative cases |
 |---|---|---|
-| OWNER | Owner-authorized operation succeeds | Missing/invalid/expired token; attempt to impersonate another role; forbidden malformed input |
-| ADMIN | Only explicitly granted admin scopes succeed | Owner-only governance action; ungranted scope; member/other-tenant boundary |
-| MEMBER | Member's own permitted dashboard/read action succeeds | Owner/admin operation; privileged write; another member's data |
+| OWNER | OWNER-authorized operation succeeds | Missing/invalid/expired token; role impersonation; forbidden malformed input |
+| ADMIN | Only explicitly owner-granted scopes succeed | OWNER-only governance; ungranted scope; other-member/tenant boundary |
+| MEMBER | Own permitted dashboard/read operation succeeds | OWNER/ADMIN operation; privileged write; another member's data |
 
-Cross-role matrix:
-- OWNER token against ADMIN-only and MEMBER-only operations: deny unless explicitly authorized by the function contract.
-- ADMIN token against OWNER-only operations: deny.
-- MEMBER token against ADMIN/OWNER operations: deny.
+Cross-role checks:
+- ADMIN token must be denied OWNER-only operations.
+- MEMBER token must be denied OWNER/ADMIN operations.
 - All roles: missing, malformed, expired/revoked, wrong-project/audience, and tampered tokens must be rejected.
+- OWNER access is governed by the actual OWNER contract; do not assume an OWNER token should pass every ADMIN-only or MEMBER-only endpoint.
 
-Record only: role label (not email), function slug/version, request method/path, expected status, actual status, request ID, UTC timestamp, and pass/fail. Redact all credentials and personal data.
+Record only role label (not email), function slug/version, method/path, expected status, actual status, request ID, UTC timestamp, and PASS/FAIL. Redact all credentials and personal data.
 
-A test is PASS only when the real request response matches the expected authorization outcome. A function's `verify_jwt: true` setting alone is not a runtime test.
+A case is PASS only after a real HTTP response matches the expected authorization result. `verify_jwt: true` alone is not a runtime test.
 
-## B. Free-tier database export
+## 3. Free-tier database export
 
-Use an OWNER-controlled machine with Supabase CLI installed and authenticated. Check the installed CLI syntax first:
+Supabase Free does not include managed daily backups. Supabase recommends manual logical exports using the Supabase CLI and off-site backup storage.
 
-```sh
-supabase --version
-supabase db dump --help
-```
+On an OWNER-controlled computer with Supabase CLI and PostgreSQL tooling installed:
 
-Use the documented CLI command/options for the installed version to export the target project's schema and any required data. Keep the database connection string in a local environment variable or secure prompt; never place it in shell history, source files, or Git.
+1. Check installed versions and exact supported syntax:
+   ```sh
+   supabase --version
+   supabase db dump --help
+   ```
+2. Use the official CLI backup procedure for the installed CLI version to export required schema, roles, and data. Keep the database URL/password in a secure local prompt or environment variable; never put credentials in shell history, scripts, or Git.
+3. Confirm each dump is non-empty; record SHA-256, byte size, UTC timestamp, and CLI version.
+4. Encrypt the dump before off-device/off-site storage. Store the encryption key separately.
+5. Keep all dumps and secrets out of the repository.
 
-After export:
-- Confirm the dump file exists and is non-empty.
-- Calculate and record SHA-256, file size, UTC timestamp, and CLI version.
-- Encrypt the dump before copying it off-device/off-site.
-- Store encryption keys separately from the backup.
-- Add dump/archive files to local Git ignore rules; never commit them.
+Official guide: https://supabase.com/docs/guides/platform/backups  
+CLI backup/restore guide: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
 
-## C. Restore drill without paid Supabase resources
+## 4. Zero-cost restore drill
 
-A genuine Supabase-hosted restore drill needs a separate writable database target. The quoted Supabase development branch costs USD 0.01344/hour, so it is excluded under the zero-cost requirement. Do not restore over the live project.
+- Never restore over the live project.
+- A real hosted Supabase restore drill requires a separate writable target. The quoted development branch cost is USD 0.01344/hour, so it is excluded.
+- No separate zero-cost hosted target is currently provisioned. The hosted restore drill is therefore BLOCKED, not PASS.
+- If a free local PostgreSQL/Supabase stack is available on a trusted computer, restore the dump locally and verify schema, migration history, extensions, roles, grants, RLS, critical row counts, and application smoke tests.
+- A local PostgreSQL restore validates dump readability and much of the database restore process; it is NOT proof of Supabase platform backup recovery, Auth/Storage recovery, or Edge Function recovery.
+- The Supabase local stack uses the CLI and a compatible container runtime (typically Docker Desktop on Windows/Linux). It runs locally and does not touch the hosted project unless an explicit remote target is selected.
 
-No zero-cost Supabase-hosted restore target is currently provisioned. Until an independently available free PostgreSQL-compatible test target is confirmed, the restore drill remains BLOCKED (not PASS).
+Local development guide: https://supabase.com/docs/guides/local-development/cli/getting-started
 
-If a suitable free local PostgreSQL installation is already available, a local restore can validate dump readability and much of the schema/data restoration process, but it is not proof of Supabase platform backup recovery. Verify extensions, roles, grants, RLS, auth/storage dependencies, migration history, critical row counts, and application smoke tests separately.
+## 5. Release and safety gates
 
-## D. Release gates
-
-- Login Release remains OFF until OWNER/ADMIN/MEMBER positive and negative runtime tests all pass.
+- Login Release remains OFF until OWNER, ADMIN, and MEMBER positive and negative runtime tests are evidenced and reviewed.
 - Wallet and Payment remain OFF.
 - Do not modify the old Production project.
 - Do not create paid Supabase branches/projects or upgrade the organization.
 - Do not run in-place restore on the live project.
-- Do not change Auth users, passwords, role assignments, RLS, grants, migrations, or production data as part of this drill.
+- Do not change Auth users/passwords, role assignments, RLS, grants, migrations, wallets, payments, referral bonus, or production data as part of this drill.
 
-## Current result
+## 6. Current evidence-based result (2026-12-11)
 
-- JWT configuration/static check: VERIFIED.
+- Supabase project health: VERIFIED (`ACTIVE_HEALTHY`).
+- Edge Function inventory: VERIFIED (8/8 ACTIVE; 8/8 `verify_jwt: true`).
+- Supabase development branch: NOT CREATED (zero-cost constraint).
 - OWNER runtime JWT test: PENDING.
 - ADMIN runtime JWT test: PENDING.
 - MEMBER runtime JWT test: PENDING.
 - Database export: PENDING OWNER-controlled CLI execution.
-- Restore drill: BLOCKED pending a safe separate free target.
+- Local restore drill: NOT RUN; requires a trusted computer with local PostgreSQL/container runtime.
+- Supabase-hosted restore drill: BLOCKED pending a separate zero-cost hosted target.
+- Login Release: OFF.
+
+No runtime, export, or restore PASS is claimed without execution evidence.
