@@ -83,10 +83,30 @@ jobs:
       - name: Verify expected migration files
         run: |
           set -euo pipefail
-          for migration in supabase/migrations/*.sql; do
+          for migration in supabase/new-project-migrations/*.sql; do
             test -f "$migration" || { echo "::error::Migration file missing: $migration"; exit 1; }
           done
 
+      - name: Prepare isolated NEW project migration workdir
+        env:
+          NEW_SUPABASE_DB_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          workdir="$RUNNER_TEMP/mwvip-new-project-migrations"
+          mkdir -p "$workdir/supabase/migrations"
+          cat > "$workdir/supabase/config.toml" <<'TOML'
+          project_id = "arjgfuerunsxkonfkord"
+          [api]
+          enabled = true
+          schemas = ["public", "graphql_public", "mwvip_private"]
+          extra_search_path = ["public", "extensions"]
+          max_rows = 1000
+          [db]
+          major_version = 17
+          TOML
+          cp supabase/new-project-migrations/*.sql "$workdir/supabase/migrations/"
+          test "$(find "$workdir/supabase/migrations" -maxdepth 1 -name '*.sql' | wc -l)" -eq "$(find supabase/new-project-migrations -maxdepth 1 -name '*.sql' | wc -l)"
+          echo "Prepared only the NEW project's migration history; legacy root migrations are excluded."
       - name: Preview pending production migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -94,6 +114,7 @@ jobs:
           SUPABASE_PROJECT_REF: arjgfuerunsxkonfkord
         run: |
           set -euo pipefail
+          cd "$RUNNER_TEMP/mwvip-new-project-migrations"
           supabase db push --dry-run --db-url "$NEW_SUPABASE_DB_URL"
 
       - name: Require backup and exact authorization before production changes
@@ -137,6 +158,7 @@ jobs:
         run: |
           set -euo pipefail
           # --yes is deliberately limited to this step, which only runs after all three explicit backup gates pass.
+          cd "$RUNNER_TEMP/mwvip-new-project-migrations"
           supabase db push --db-url "$NEW_SUPABASE_DB_URL" --yes
           echo "Supabase CLI completed the explicitly approved pending migration push."
 
