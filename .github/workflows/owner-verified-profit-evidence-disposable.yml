@@ -2,13 +2,13 @@ name: OWNER Verified Profit Evidence — Disposable PostgreSQL
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261211130000_owner_verified_profit_evidence.sql'
+      - 'supabase/new-project-migrations/20261211130000_owner_verified_profit_evidence.sql'
       - 'supabase/tests/owner-verified-profit-evidence-runtime.sql'
       - '.github/workflows/owner-verified-profit-evidence-disposable.yml'
   push:
     branches: [main]
     paths:
-      - 'supabase/migrations/20261211130000_owner_verified_profit_evidence.sql'
+      - 'supabase/new-project-migrations/20261211130000_owner_verified_profit_evidence.sql'
       - 'supabase/tests/owner-verified-profit-evidence-runtime.sql'
       - '.github/workflows/owner-verified-profit-evidence-disposable.yml'
 permissions:
