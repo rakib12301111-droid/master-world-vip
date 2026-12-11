@@ -86,7 +86,13 @@ export function startMemberWorkerRuntime({ client, config, userId, show }) {
           job_id: claim.job.job_id, action: "fail", error_code,
         }),
       };
-      await handler(claim.job, actions);
+      try {
+        await handler(claim.job, actions);
+      } catch {
+        // Best-effort release through the authenticated action endpoint; lease recovery remains the fallback.
+        await actions.fail("HANDLER_ERROR").catch(() => undefined);
+        show("Worker handler failed · job failure was reported when the lease was still valid.");
+      }
     } catch {
       show("Worker paused · session or server verification unavailable.");
     } finally {
