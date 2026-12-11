@@ -72,9 +72,12 @@ jobs:
           psql --host=127.0.0.1 --port=5432 --username=supabase_admin --dbname=mwvip_restore_empty -X -v ON_ERROR_STOP=1 -f supabase/tests/auth-release-control-runtime.sql
           echo "RESTORED_BACKUP_DRAFT_REPLAY=PASS"
           echo "PRODUCTION_DATABASE_CHANGED=false"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Check Edge Function TypeScript and browser JavaScript syntax
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes deno check supabase/functions/role-gate/index.ts supabase/functions/auth-release-status/index.ts
-          node --check app/shared/auth.js
+          deno check supabase/functions/role-gate/index.ts supabase/functions/auth-release-status/index.ts
+          node --input-type=module --check < app/shared/auth.js
