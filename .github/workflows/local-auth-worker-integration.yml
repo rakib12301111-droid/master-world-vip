@@ -6,6 +6,7 @@ on:
     paths:
       - "supabase/**"
       - "scripts/ci/test-local-auth-worker.sh"
+      - "scripts/ci/test-security-definer-advisors.sh"
       - ".github/workflows/local-auth-worker-integration.yml"
   push:
     branches: [clean-rebuild-master-world-vip]
@@ -82,6 +83,8 @@ jobs:
           exit 1
       - name: Test GoTrue JWT role gates and worker lifecycle
         run: bash scripts/ci/test-local-auth-worker.sh
+      - name: Test SECURITY DEFINER and RLS Advisor findings in Disposable
+        run: bash scripts/ci/test-security-definer-advisors.sh
       - name: Stop disposable Supabase stack
         if: always()
         run: supabase stop --no-backup
