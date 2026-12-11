@@ -11,7 +11,7 @@
 2. Expired/invalid MEMBER token → HTTP 401; no lease created.
 3. Valid OWNER token → HTTP 403 from MEMBER-only claim/action; no lease created.
 4. Valid ADMIN token → HTTP 403 from MEMBER-only claim/action; no lease created.
-5. Valid MEMBER token without active, verified PAID entitlement → `work-access-gate` denies access; claim is never called.
+5. Valid MEMBER token without active, verified PAID entitlement → `work-access-gate` denies access; browser does not call claim. Directly calling `worker-claim` with the same token must independently return HTTP 403; no lease is created.
 6. MEMBER token for a different assigned member's job → action rejected; no state change.
 7. Logout/session user change during polling → runtime stops and no subsequent claim occurs.
 
