@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { startMemberWorkerRuntime } from "./member-worker-runtime.js";
 
 const config = window.MWVIP_SUPABASE_CONFIG ?? {};
 const expectedRole = document.body.dataset.expectedRole;
@@ -49,6 +50,11 @@ async function protectDashboard() {
       : "ADMIN session verified · no module scopes have been granted by OWNER yet.");
   } else {
     show("Authenticated session verified · " + expectedRole);
+  }
+
+  // MEMBER worker polling is separately feature-gated and re-checks server-side role + paid entitlement.
+  if (expectedRole === "MEMBER") {
+    startMemberWorkerRuntime({ client, config, userId: session.user.id, show });
   }
 
   // UI visibility is not an authorization boundary; every data/action API must enforce scopes server-side.
