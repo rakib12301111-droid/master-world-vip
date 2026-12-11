@@ -40,6 +40,8 @@ Deno.serve(async (req: Request) => {
   if (description.length < 10 || description.length > 12000) return Response.json({ error: "description must be 10-12000 characters" }, { status: 400, headers });
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: releaseEnabled, error: releaseError } = await admin.rpc("get_auth_release_enabled");
+  if (releaseError || releaseEnabled !== true) return Response.json({ error: releaseError ? "Release control unavailable" : "Authentication is not released", code: releaseError ? "AUTH_RELEASE_CONTROL_UNAVAILABLE" : "AUTH_RELEASE_DISABLED" }, { status: releaseError ? 503 : 423, headers: { ...headers, "Cache-Control": "no-store" } });
   const orderCode = `MWVIP-${crypto.randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`;
   const { data: created, error: createError } = await admin.from("customer_orders").insert({
     order_code: orderCode,
