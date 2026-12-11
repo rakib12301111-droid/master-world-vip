@@ -32,6 +32,8 @@ Deno.serve(async (req: Request) => {
   if (authError || !authData.user) return json({ error: "Invalid or expired session" }, 401, headers);
 
   const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: releaseEnabled, error: releaseError } = await service.rpc("get_auth_release_enabled");
+  if (releaseError || releaseEnabled !== true) return json({ error: releaseError ? "Release control unavailable" : "Authentication is not released", code: releaseError ? "AUTH_RELEASE_CONTROL_UNAVAILABLE" : "AUTH_RELEASE_DISABLED" }, releaseError ? 503 : 423, headers);
   const { data: role, error: roleError } = await service.from("user_roles")
     .select("role").eq("user_id", authData.user.id).maybeSingle();
   if (roleError) return json({ error: "OWNER authorization could not be verified" }, 503, headers);
