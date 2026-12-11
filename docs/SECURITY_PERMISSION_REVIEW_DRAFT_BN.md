@@ -30,7 +30,7 @@ No real Auth users or production data are used.
 ## Backup/restore gate
 Latest successful encrypted backup and disposable restore evidence: GitHub Actions run [48786274786](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/48786274786), artifact ID `16523923356`, SHA-256 `c16f0cbcbcee5e4d5b73a287d10d019f8cae3f79f661b72de13166924348a76f`.
 Reported restore checks: 14 public tables restored; table-count and public row-count comparisons PASS; encrypted artifact retained 90 days (expiry 2027-03-11 12:51 UTC). This proves the prior backup can be restored in a disposable PostgreSQL environment; it does not prove this new permission proposal has been applied or validated against that restored dump.
-The workflow's restore evidence predates this draft. The new disposable suite must pass separately against the current migration lineage before any production decision.
+The workflow's restore evidence predates this draft. The new disposable suite subsequently passed separately on PostgreSQL 17 in GitHub Actions run [48857292419](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/48857292419), after correcting one test assertion for a void-returning function. This is a synthetic fresh-database migration test; it is not a restore of the encrypted backup. The backup's plaintext metadata reports the same 14-table schema/row-count snapshot, including profiles=0, user_roles=3, admin_permission_scopes=0, owner_work_config=1, and work_entitlements=0. Full encrypted-dump restore plus proposal replay remains a separate gate because the encrypted dump was not decrypted in this review.
 
 ## Explicitly not done
 - No Supabase SQL executed to change privileges; no migration applied.
