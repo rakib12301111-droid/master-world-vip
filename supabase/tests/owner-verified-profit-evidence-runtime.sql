@@ -35,7 +35,7 @@ insert into public.user_roles values
  ('00000000-0000-4000-8000-000000000001','OWNER'),
  ('00000000-0000-4000-8000-000000000002','ADMIN'),
  ('00000000-0000-4000-8000-000000000003','MEMBER');
-\i supabase/migrations/20261211130000_owner_verified_profit_evidence.sql
+\i supabase/new-project-migrations/20261211130000_owner_verified_profit_evidence.sql
 insert into public.customer_orders values
  ('10000000-0000-4000-8000-000000000001','settled','settled','BDT',10000);
 insert into public.payment_events values
