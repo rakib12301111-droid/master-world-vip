@@ -91,13 +91,15 @@ begin
   if jsonb_typeof(coalesce(p_evidence_manifest,'{}'::jsonb)) <> 'object' then
     raise exception 'Evidence manifest must be a JSON object';
   end if;
-  if jsonb_typeof(coalesce(p_evidence_manifest->'deduction_evidence','[]'::jsonb)) <> 'array'
-     or exists(
-       select 1 from jsonb_array_elements(coalesce(p_evidence_manifest->'deduction_evidence','[]'::jsonb)) as evidence(item)
-       where jsonb_typeof(item)<>'object'
-         or coalesce(item->>'sha256','') !~ '^[0-9a-f]{64}$'
-         or length(btrim(coalesce(item->>'ref',''))) < 3
-     ) then
+  if jsonb_typeof(coalesce(p_evidence_manifest->'deduction_evidence','[]'::jsonb)) <> 'array' then
+    raise exception 'Deduction evidence must be a JSON array';
+  end if;
+  if exists(
+    select 1 from jsonb_array_elements(coalesce(p_evidence_manifest->'deduction_evidence','[]'::jsonb)) as evidence(item)
+    where jsonb_typeof(item)<>'object'
+      or coalesce(item->>'sha256','') !~ '^[0-9a-f]{64}$'
+      or length(btrim(coalesce(item->>'ref',''))) < 3
+  ) then
     raise exception 'Each deduction evidence reference must include a SHA-256 hash and non-secret reference';
   end if;
   if (coalesce(p_refunds,0)+coalesce(p_chargebacks,0)+coalesce(p_payment_fees,0)
