@@ -1,6 +1,17 @@
 name: Customer Order Worker Wallet — Disposable PostgreSQL Security Tests
 
 on:
+  pull_request:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
+      - "supabase/tests/customer-order-worker-wallet-runtime.sql"
+      - "supabase/functions/worker-claim/**"
+      - "supabase/functions/worker-job-action/**"
+      - "supabase/functions/worker-recover-expired/**"
+      - "supabase/config.toml"
+      - ".github/workflows/customer-order-worker-wallet-disposable.yml"
   push:
     branches:
       - clean-rebuild-master-world-vip
@@ -8,6 +19,8 @@ on:
       - "supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
       - "supabase/tests/customer-order-worker-wallet-runtime.sql"
       - "supabase/functions/worker-claim/**"
+      - "supabase/functions/worker-job-action/**"
+      - "supabase/functions/worker-recover-expired/**"
       - "supabase/config.toml"
       - ".github/workflows/customer-order-worker-wallet-disposable.yml"
   workflow_dispatch:
