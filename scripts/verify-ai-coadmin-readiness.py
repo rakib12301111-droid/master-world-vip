@@ -13,7 +13,7 @@ checks = {
     "UI does not claim the AI assistant is a privileged executor": "text assistant only" in ui,
     "GitHub connector status is labelled as ChatGPT-side only": "GitHub — ChatGPT connector" in ui,
     "Vercel connector status is labelled as ChatGPT-side only": "Vercel — ChatGPT connector" in ui,
-    "Supabase target project visibility blocker is disclosed": "arjgfuerunsxkonfkord" in ui and "BLOCKED" in ui,
+    "Supabase target project visibility is accurately disclosed": "arjgfuerunsxkonfkord" in ui and "VERIFIED" in ui and "PostgreSQL 17.12" in ui,
     "Railway zero-project status is disclosed": "Railway" in ui and "0 projects" in ui,
     "No provider credential or service-role key is embedded in the page": not any(x in ui for x in ("OPENAI_API_KEY", "AI_PROVIDER_API_KEY", "SUPABASE_SERVICE_ROLE_KEY", "GITHUB_ACTIONS_TOKEN")),
     "Existing AI proxy still authenticates the Supabase session": 'sb.auth.getUser()' in proxy and 'if (error || !user)' in proxy,
