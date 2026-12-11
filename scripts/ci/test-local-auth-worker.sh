@@ -45,6 +45,22 @@ MEMBER_TOKEN="$(sign_in member-ci@example.test)"
 MEMBER2_TOKEN="$(sign_in member2-ci@example.test)"
 UNMAPPED_TOKEN="$(sign_in unmapped-ci@example.test)"
 
+expect_release_status() {
+  local want="$1" got_code
+  got_code="$(curl -sS -o "$tmp/release-status.json" -w '%{http_code}' "$API_URL/functions/v1/auth-release-status" -H "apikey: $ANON_KEY")"
+  if [[ "$got_code" != "200" ]] || [[ "$(jq -r '.authReleaseEnabled' "$tmp/release-status.json")" != "$want" ]]; then
+    echo "FAIL release status expected=$want HTTP=$got_code"; cat "$tmp/release-status.json"; exit 1
+  fi
+  echo "PASS shared Login Release status=$want"
+}
+
+expect_release_status false
+expect_status 423 "$OWNER_TOKEN" role-gate '{}' "OWNER blocked while Login Release OFF"
+expect_status 423 "$ADMIN_TOKEN" role-gate '{}' "ADMIN blocked while Login Release OFF"
+expect_status 423 "$MEMBER_TOKEN" role-gate '{}' "MEMBER blocked while Login Release OFF"
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "update mwvip_private.auth_release_control set auth_release_enabled=true, updated_at=now() where singleton=true;"
+expect_release_status true
+
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -v owner_id="$OWNER_ID" -v admin_id="$ADMIN_ID" \
   -v member_id="$MEMBER_ID" -v member2_id="$MEMBER2_ID" <<'SQL'
 insert into public.user_roles(user_id,role) values
@@ -81,5 +97,8 @@ psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "update public.worker_jobs set available
 expect_json "$MEMBER_TOKEN" worker-claim '{"lease_seconds":300}' '.claimed==true and .job.job_id=="31000000-0000-4000-8000-000000000002" and .job.attempt_count==2' "MEMBER reclaims retry"
 expect_json "$MEMBER_TOKEN" worker-job-action '{"job_id":"31000000-0000-4000-8000-000000000002","action":"fail","error_code":"CI_RETRY_EXHAUSTED"}' '.success==true and .job_status=="failed"' "retry exhaustion marks job failed"
 
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "update mwvip_private.auth_release_control set auth_release_enabled=false, updated_at=now() where singleton=true;"
+expect_release_status false
+expect_status 423 "$OWNER_TOKEN" role-gate '{}' "OWNER blocked again after Login Release OFF"
 echo "PASS: GoTrue-issued local Auth JWTs and local Edge Function lifecycle integration."
 echo "PASS: test users, entitlements, orders and jobs are disposable local fixtures only."
