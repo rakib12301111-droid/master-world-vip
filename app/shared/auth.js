@@ -39,6 +39,19 @@ async function refreshAuthRelease() {
 
 if (form) {
   const role = form.dataset.expectedRole;
+  const emailInput = form.elements.email;
+  const enableEmail = form.querySelector("[data-enable-email]");
+  // Keep the identity field read-only until the user explicitly unlocks it.
+  // This prevents browser/password-manager autofill from silently choosing
+  // another role account on OWNER and ADMIN login pages.
+  if (emailInput && enableEmail) {
+    emailInput.readOnly = true;
+    enableEmail.addEventListener("click", () => {
+      emailInput.readOnly = false;
+      enableEmail.hidden = true;
+      emailInput.focus();
+    });
+  }
   // The initial HTML button is disabled. It can be enabled only by the
   // authoritative server status endpoint; a missing/error response stays OFF.
   void refreshAuthRelease();
