@@ -72,29 +72,11 @@ jobs:
           );
           SQL
 
-      - name: Install Supabase CLI and create a CLI-generated migration scaffold
-        uses: supabase/setup-cli@v1
-        with:
-          version: latest
-
-      - name: Generate migration filename using Supabase CLI
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/mwvip-migration-scaffold/supabase/migrations"
-          cd "$RUNNER_TEMP/mwvip-migration-scaffold"
-          supabase migration new customer_order_worker_wallet
-          generated="$(find supabase/migrations -maxdepth 1 -type f -name '*_customer_order_worker_wallet.sql' -print -quit)"
-          test -n "$generated"
-          cp "$GITHUB_WORKSPACE/supabase/migrations/20261201120000_customer_order_worker_wallet.sql" "$generated"
-          echo "CLI-generated migration scaffold created; applying its reviewed SQL only to disposable PostgreSQL."
-
       - name: Apply migration to disposable PostgreSQL only
         shell: bash
         run: |
           set -euo pipefail
-          generated="$(find "$RUNNER_TEMP/mwvip-migration-scaffold/supabase/migrations" -maxdepth 1 -type f -name '*_customer_order_worker_wallet.sql' -print -quit)"
-          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$generated"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
 
       - name: Run RLS, grants, worker lease, payment and immutable ledger tests
         shell: bash
