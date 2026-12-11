@@ -287,13 +287,61 @@ jobs:
           sudo apt-get install --yes awscli
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           KEY="master-world-vip/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}/"
+          # Record the encrypted object's SHA-256 before upload; never upload plaintext.
+          sha256sum backup/master-world-vip.dump.enc > backup/master-world-vip.dump.enc.sha256
           aws s3 cp backup/master-world-vip.dump.enc "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc" --endpoint-url "$ENDPOINT"
+          aws s3 cp backup/master-world-vip.dump.enc.sha256 "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc.sha256" --endpoint-url "$ENDPOINT"
           for report in source_public_table_count.txt restored_public_table_count.txt source_public_row_counts.txt restored_public_row_counts.txt restore_verification.txt restore_exclusions.txt; do
             if [ -s "backup/$report" ]; then
               aws s3 cp "backup/$report" "s3://${R2_BUCKET}/${KEY}$report" --endpoint-url "$ENDPOINT"
             fi
           done
-          echo "R2_BACKUP_UPLOAD=success; encrypted backup uploaded; available reports copied without credentials."
+          echo "R2_BACKUP_UPLOAD=success; encrypted backup and SHA-256 uploaded; reports copied without credentials."
+
+      - name: Download R2 copy, verify checksum, and restore into a second disposable database
+        id: r2_restore
+        if: ${{ steps.r2_upload.outcome == 'success' }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ env.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ env.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          KEY="master-world-vip/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}/"
+          mkdir -p backup/r2-restore
+          aws s3 cp "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc" backup/r2-restore/master-world-vip.dump.enc --endpoint-url "$ENDPOINT"
+          aws s3 cp "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc.sha256" backup/r2-restore/master-world-vip.dump.enc.sha256 --endpoint-url "$ENDPOINT"
+          (cd backup/r2-restore && sha256sum --check master-world-vip.dump.enc.sha256)
+          echo "R2_DOWNLOAD_SHA256=PASS"
+          openssl enc -d -aes-256-cbc -pbkdf2 \
+            -in backup/r2-restore/master-world-vip.dump.enc \
+            -out backup/r2-restore/restore-test.dump \
+            -pass env:BACKUP_ENCRYPTION_PASSPHRASE
+          test -s backup/r2-restore/restore-test.dump
+          PGPASSWORD=restore_test_only PGSSLMODE=disable createdb \
+            --host=127.0.0.1 --port=5432 --username=supabase_admin \
+            --template=template0 mwvip_restore_r2
+          PGPASSWORD=restore_test_only PGSSLMODE=disable pg_restore \
+            --host=127.0.0.1 --port=5432 --username=supabase_admin \
+            --dbname=mwvip_restore_r2 --no-owner --no-acl \
+            --use-list=backup/restore-toc.filtered.list --exit-on-error \
+            backup/r2-restore/restore-test.dump
+          PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_r2 -v ON_ERROR_STOP=1 -Atc \
+            "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')" \
+            > backup/r2-restore/restored_public_table_count.txt
+          SOURCE_PUBLIC_TABLES="$(cat backup/source_public_table_count.txt)"
+          R2_RESTORED_TABLES="$(cat backup/r2-restore/restored_public_table_count.txt)"
+          test "$SOURCE_PUBLIC_TABLES" -eq "$R2_RESTORED_TABLES"
+          PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_r2 -X -v ON_ERROR_STOP=1 -Atc \
+            "SELECT format('SELECT %L || chr(9) || count(*)::text FROM %I.%I;', tablename, schemaname, tablename) FROM pg_tables WHERE schemaname='public' ORDER BY tablename" |
+            while IFS= read -r sql; do PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_r2 -X -v ON_ERROR_STOP=1 -Atc "$sql"; done \
+            > backup/r2-restore/restored_public_row_counts.txt
+          diff -u backup/source_public_row_counts.txt backup/r2-restore/restored_public_row_counts.txt
+          echo "R2_SECOND_COPY_RESTORE=PASS"
+          echo "R2_RESTORED_TABLE_COUNT_MATCH=PASS"
+          echo "R2_RESTORED_ROW_COUNTS_MATCH=PASS"
+          rm -f backup/r2-restore/restore-test.dump
 
       - name: Report long-term R2 storage configuration
         if: ${{ steps.backup.outcome == 'success' && (env.R2_ACCOUNT_ID == '' || env.R2_ACCESS_KEY_ID == '' || env.R2_SECRET_ACCESS_KEY == '' || env.R2_BUCKET == '') }}
