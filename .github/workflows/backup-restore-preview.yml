@@ -221,7 +221,7 @@ jobs:
           fi
           echo "Verified: pg_graphql and pg_cron TOC entries excluded from disposable restore."
           PGPASSWORD=restore_test_only PGSSLMODE=disable pg_restore --host=127.0.0.1 --port=5432 --username=supabase_admin --dbname=mwvip_restore_empty --no-owner --no-acl --use-list=backup/restore-toc.filtered.list --exit-on-error backup/restore-test.dump
-          printf '%s\\n' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_graphql' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_cron' > backup/restore_exclusions.txt
+          printf '%s\n' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_graphql' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_cron' > backup/restore_exclusions.txt
           PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty \
             -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')" \
             > backup/restored_public_table_count.txt
