@@ -124,3 +124,14 @@ At the 2026-11-25 audit snapshot, the Pages release, static safety suite and upd
 - Handover section 15 and Master Owner Requirements section 15 now preserve the Owner's instruction that global promotion and real customer acquisition are the highest business priority.
 - This is a requirements/documentation update only. It does not mean search indexing, social campaigns, advertising, customer acquisition or revenue are completed.
 - No successful test is being claimed here; latest known Pages run 45715995188 was pending before this documentation update. Verify the new run after the latest main HEAD is known.
+
+
+### 2.6 Admin Auto Work fail-closed pre-claim contract — COMPLETE (source/CI scope only)
+
+- Main merge commit: `d06e962036eb45ba464a049303cc239d9910fe0f` (PR #95).
+- Contract workflow run ID: `48748407603`; job `preclaim-contract` — SUCCESS.
+- Node assertions passed: disabled worker/module, missing candidate, inactive/unapproved provider, missing provider credentials, invalid budget, and missing handler all block claim; typed claim is called only after gates pass; mismatched work type is rejected.
+- The same workflow ran `scripts/verify-community-live-readiness.py`; production migration inventory and community readiness checks passed after keeping the typed SQL under `supabase/proposals/`.
+- Disposable all-migrations PostgreSQL run ID: `48748127677`; all jobs/steps SUCCESS, including migration application and role/worker/finance tests in disposable databases. The tested SQL was subsequently moved from `supabase/migrations/` to `supabase/proposals/` to prevent accidental inclusion in the legacy production migration pipeline.
+- This verifies source contracts and disposable PostgreSQL behavior only. It does not prove production migration, deployed Edge Function, registered real handler, provider connectivity, scheduler operation, real jobs, settlement or payout.
+- Do not repeat these checks while their source remains unchanged.

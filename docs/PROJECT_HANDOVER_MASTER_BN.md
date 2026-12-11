@@ -592,3 +592,27 @@ Owner-এর স্পষ্ট দীর্ঘমেয়াদি লক্ষ�
 - The failure occurred before PostgreSQL client installation, database connection, backup, decrypt/restore, migration dry-run or artifact upload. Production DB was not modified.
 - Next step: Owner should inspect/update only the GitHub Actions secret `SUPABASE_DB_URL` so the Session Pooler hostname immediately follows the single `@` delimiter and no literal `#` occurs before the hostname. If the actual database password contains `#`, encode that character as `%23` in the password portion before the `@`. Keep the rest of the known host/port/database details unchanged. Do not share the secret value and do not reset/rotate the password again.
 - Do not rerun the DB workflow until the Owner confirms this URI-structure correction. After confirmation, run one targeted backup/restore preview. All backup, disposable restore, migration dry-run and artifact gates remain NOT VERIFIED; production migration remains prohibited.
+
+
+## 10. Session update — Admin Auto Work pre-claim gate and typed claim proposal (2026-12-11, Bangladesh time)
+
+### Verified changes on authoritative `main`
+- PR #95 merged to `main` as merge commit `d06e962036eb45ba464a049303cc239d9910fe0f`.
+- Added a side-effect-free pre-claim gate covering global worker flag, queued candidate, enabled module, Owner-approved active provider contract, server-only provider URL/API key, positive budget, and a real registered handler.
+- Added a type-scoped claim SQL proposal at `supabase/proposals/admin_auto_work_typed_claim.sql`. It is intentionally outside `supabase/migrations/` and is not part of any production migration workflow. The proposal disables/revokes the legacy unscoped claim signature and grants the typed claim only to `service_role`.
+- PR contract workflow run `48748407603` passed both the Node pre-claim assertions and the Python production migration inventory validator. Tested PR merge snapshot: `bc6ddaf`.
+- Disposable all-migrations PostgreSQL run `48748127677` passed every step, including applying the typed claim SQL when it was temporarily present as a test migration and running the disposable role/worker/finance assertions. Tested PR merge snapshot: `2d74448`. This is disposable test evidence only.
+- Initial static migration validator run `48748127961` failed because the new SQL file was not listed in the legacy production migration workflow. To avoid adding an unapproved migration to the old-project deployment workflow, the SQL was moved to `supabase/proposals/`; the updated migration-inventory validator then passed in run `48748407603`.
+
+### Branch distinction
+- PR #93 and PR #94 are merged on `clean-rebuild-master-world-vip`. That branch is substantially diverged from `main`; do not assume its entire tree is part of `main`.
+- PR #95 is the corresponding fail-closed pre-claim work merged directly into authoritative `main`.
+
+### Current safety and blockers
+- No real Job Handler is registered; no provider credentials or real provider connection have been configured.
+- No Admin Auto Work Edge Function or scheduler was deployed/enabled. The SQL remains an unapplied proposal.
+- No Supabase project or Production database was changed. Login Release and Worker Runtime remain OFF. No paid service or live payment was started.
+- Admin Auto Work remains PARTIAL / FOUNDATION, not LIVE.
+
+### Next resume point
+Implement and test a server-side worker Edge Function that checks the provider gate and handler registry before calling the typed claim RPC. Keep its handler registry empty and claim disabled until a real reviewed handler exists. Scheduler wiring, migration application to the correct new project, provider setup, and Production acceptance remain separate gated tasks.
