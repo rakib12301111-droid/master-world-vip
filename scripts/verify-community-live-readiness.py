@@ -34,10 +34,14 @@ migration_block = (
     if migration_block_start >= 0 and migration_block_end > migration_block_start
     else ""
 )
-workflow_migrations = re.findall(
-    r"\b[0-9]{12,14}_[A-Za-z0-9_-]+\.sql\b", migration_block
-)
 repository_migrations = sorted(p.name for p in migration_files)
+if "for migration in supabase/migrations/*.sql; do" in migration_workflow:
+    # The guarded NEW-project workflow iterates the complete migration directory once.
+    workflow_migrations = repository_migrations.copy()
+else:
+    workflow_migrations = re.findall(
+        r"\\b[0-9]{12,14}_[A-Za-z0-9_-]+\\.sql\\b", migration_block
+    )
 workflow_migration_set = set(workflow_migrations)
 repository_migration_set = set(repository_migrations)
 migration_inventory_complete = (
