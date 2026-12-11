@@ -5,7 +5,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const migration = read("../supabase/migrations/20261130120000_secure_role_auth_foundation.sql");
 const gate = read("../supabase/functions/role-gate/index.ts");
 const releaseStatus = read("../supabase/functions/auth-release-status/index.ts");
-const releaseMigration = read("../supabase/new-project-migrations/20261211090000_auth_release_control.sql");
+const releaseMigration = read("../supabase/new-project-migrations/20261211202230_auth_release_control.sql");
 const config = read("../app/shared/config.js");
 const auth = read("../app/shared/auth.js");
 const dashboard = read("../app/shared/dashboard.js");
