@@ -95,11 +95,16 @@ begin
      or exists(
        select 1 from jsonb_array_elements(coalesce(p_evidence_manifest->'deduction_evidence','[]'::jsonb)) as evidence(item)
        where jsonb_typeof(item)<>'object'
-         or coalesce(item->>'sha256','') !~ '^[0-9a-f]{64}      +coalesce(p_direct_delivery_costs,0)+coalesce(p_operating_costs,0)
+         or coalesce(item->>'sha256','') !~ '^[0-9a-f]{64}$'
+         or length(btrim(coalesce(item->>'ref',''))) < 3
+     ) then
+    raise exception 'Each deduction evidence reference must include a SHA-256 hash and non-secret reference';
+  end if;
+  if (coalesce(p_refunds,0)+coalesce(p_chargebacks,0)+coalesce(p_payment_fees,0)
+      +coalesce(p_direct_delivery_costs,0)+coalesce(p_operating_costs,0)
       +coalesce(p_tax_legal_reserve,0)+coalesce(p_protected_member_liabilities,0)
       +coalesce(p_required_refund_reserve,0)) > 0
-     and (jsonb_typeof(p_evidence_manifest->'deduction_evidence') <> 'array'
-       or jsonb_array_length(p_evidence_manifest->'deduction_evidence') = 0) then
+     and jsonb_array_length(coalesce(p_evidence_manifest->'deduction_evidence','[]'::jsonb)) = 0 then
     raise exception 'Deduction evidence references are required when costs or reserves are recorded';
   end if;
   if least(coalesce(p_refunds,0),coalesce(p_chargebacks,0),coalesce(p_payment_fees,0),
