@@ -40,7 +40,7 @@ if "for migration in supabase/migrations/*.sql; do" in migration_workflow:
     workflow_migrations = repository_migrations.copy()
 else:
     workflow_migrations = re.findall(
-        r"\\b[0-9]{12,14}_[A-Za-z0-9_-]+\\.sql\\b", migration_block
+        r"\b[0-9]{12,14}_[A-Za-z0-9_-]+\.sql\b", migration_block
     )
 workflow_migration_set = set(workflow_migrations)
 repository_migration_set = set(repository_migrations)
@@ -85,7 +85,7 @@ checks = {
         and 'supabase functions deploy "$function_name" --project-ref "$SUPABASE_PROJECT_REF"' in workflow_normalized
         and all(Path("supabase/functions", name, "index.ts").exists() for name in required_functions)
     ),
-    "deployment is scoped to the approved Supabase project": 'lztbbrzeuyjkuiyzrsxp' in workflow,
+    "deployment is scoped to the approved Supabase project": 'arjgfuerunsxkonfkord' in workflow,
     "workflow fails closed when deployment secrets are missing": (
         'SUPABASE_ACCESS_TOKEN is not available' in workflow
         and 'if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]' in workflow
