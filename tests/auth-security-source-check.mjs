@@ -13,6 +13,20 @@ const recovery = read("../app/shared/password-recovery.js");
 const update = read("../app/shared/password-update.js");
 const workEntitlements = read("../supabase/migrations/20261201090000_work_entitlement_foundation.sql");
 const workAccessGate = read("../supabase/functions/work-access-gate/index.ts");
+const protectedReleaseFunctions = [
+  read("../supabase/functions/owner-admin-permissions/index.ts"),
+  read("../supabase/functions/admin-order-review/index.ts"),
+  workAccessGate,
+  read("../supabase/functions/worker-claim/index.ts"),
+  read("../supabase/functions/worker-job-action/index.ts"),
+  read("../supabase/functions/customer-order-intake/index.ts"),
+];
+for (const source of protectedReleaseFunctions) {
+  assert.match(source, /get_auth_release_enabled/);
+  assert.match(source, /releaseEnabled !== true/);
+  assert.match(source, /AUTH_RELEASE_DISABLED/);
+  assert.match(source, /AUTH_RELEASE_CONTROL_UNAVAILABLE/);
+}
 const roleProvisionWorkflow = read("../.github/workflows/provision-new-supabase-role-accounts.yml");
 assert.match(roleProvisionWorkflow, /NEW_APP_AUTH_REDIRECT_URL: \$\{\{ secrets\.NEW_APP_AUTH_REDIRECT_URL \}\}/);
 assert.match(roleProvisionWorkflow, /NEW_APP_AUTH_REDIRECT_URL.*is missing/);
