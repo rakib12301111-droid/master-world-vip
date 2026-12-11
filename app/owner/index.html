@@ -14,10 +14,12 @@
     <p class="eyebrow">MASTER WORLD VIP · SECURE ACCESS</p>
     <h1>OWNER Login</h1>
     <p>Sign in with the registered OWNER account.</p>
-    <form data-mwvip-login-form data-expected-role="OWNER">
+    <form data-mwvip-login-form data-expected-role="OWNER" autocomplete="off">
       <label for="owner-email">OWNER Gmail
-        <input id="owner-email" name="email" type="email" autocomplete="username" required>
+        <input id="owner-email" name="email" type="email" autocomplete="off" readonly required placeholder="Enter registered OWNER Gmail">
       </label>
+      <button type="button" data-enable-email>Enter OWNER email manually</button>
+      <p class="note">Registered OWNER email: r94043908@gmail.com</p>
       <label for="owner-password">Password
         <input id="owner-password" name="password" type="password" autocomplete="current-password" placeholder="Enter OWNER password" required>
       </label>
