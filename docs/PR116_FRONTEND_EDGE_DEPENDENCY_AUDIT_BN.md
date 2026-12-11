@@ -1,7 +1,7 @@
 # PR #116 — Frontend ও Edge Function Dependency Audit (বাংলা)
 
 **Target:** NEW Supabase project `arjgfuerunsxkonfkord`  
-**PR:** #116 — review-only; not merged or applied.
+**PR:** #116 — merged into GitHub main by the repository owner; its SQL remains a proposal file and was not applied to Supabase.
 
 ## Audit result
 - GitHub code search across the repository's default branch found the four exact function names only in their defining NEW-project SQL migrations; no indexed frontend or Edge Function call site was returned.
@@ -27,4 +27,4 @@ Next safe step is a dedicated acceptance check against the actual deployed app b
 - Current PR head check [48857451190](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/48857451190) **SUCCESS**.
 
 ## Safety
-No Production SQL, migrations, or ACL writes were executed. No Login Release, Worker Runtime, Wallet, or Payment setting was changed. PR remains unmerged and is review-only.
+PR #116 was merged into GitHub main, but the SQL file is under `supabase/proposals/`, not the active migration directory; no Production SQL, migration, or ACL write was executed. No Login Release, Worker Runtime, Wallet, or Payment setting was changed. Follow-up audit report is in Draft PR #117.
