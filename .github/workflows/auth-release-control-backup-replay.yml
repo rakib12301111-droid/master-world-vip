@@ -1,0 +1,83 @@
+name: Auth Release Control — Restored Backup Draft Replay
+on:
+  pull_request:
+    paths:
+      - 'supabase/new-project-migrations/20261212143000_auth_release_control.sql'
+      - 'supabase/tests/auth-release-control-runtime.sql'
+      - '.github/workflows/auth-release-control-backup-replay.yml'
+  push:
+    branches: [auth-release-control-fail-closed-v2]
+    paths:
+      - 'supabase/new-project-migrations/20261212143000_auth_release_control.sql'
+      - 'supabase/tests/auth-release-control-runtime.sql'
+      - '.github/workflows/auth-release-control-backup-replay.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restore-and-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      restore-db:
+        image: supabase/postgres:17.6.1.136
+        env:
+          POSTGRES_USER: supabase_admin
+          POSTGRES_PASSWORD: restore_test_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+      GH_TOKEN: ${{ github.token }}
+      PGPASSWORD: restore_test_only
+      PGSSLMODE: disable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate backup artifact and protected decryption input
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${BACKUP_ENCRYPTION_PASSPHRASE:-}" || { echo "::error::BACKUP_ENCRYPTION_PASSPHRASE is unavailable; restore replay cannot run."; exit 1; }
+          mkdir -p backup
+          gh run download 48786274786 --repo "${GITHUB_REPOSITORY}" --name master-world-vip-encrypted-backup-48786274786 --dir backup
+          test -s backup/master-world-vip.dump.enc
+          echo "Encrypted backup artifact downloaded; no secret values printed."
+      - name: Decrypt and restore the verified backup into isolated PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          openssl enc -d -aes-256-cbc -pbkdf2 -in backup/master-world-vip.dump.enc -out backup/restore-test.dump -pass env:BACKUP_ENCRYPTION_PASSPHRASE
+          test -s backup/restore-test.dump
+          createdb --host=127.0.0.1 --port=5432 --username=supabase_admin --template=template0 mwvip_restore_empty
+          pg_restore --list backup/restore-test.dump > backup/restore-toc.list
+          grep -Evi 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)|SCHEMA - cron([[:space:]]|$)|^[0-9]+;.*[[:space:]]cron[[:space:]]' backup/restore-toc.list > backup/restore-toc.filtered.list
+          if grep -Ei 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)|SCHEMA - cron([[:space:]]|$)|^[0-9]+;.*[[:space:]]cron[[:space:]]' backup/restore-toc.filtered.list; then
+            echo "::error::Managed extension/cron objects remain in disposable restore list."
+            exit 1
+          fi
+          pg_restore --host=127.0.0.1 --port=5432 --username=supabase_admin --dbname=mwvip_restore_empty --no-owner --no-acl --use-list=backup/restore-toc.filtered.list --exit-on-error backup/restore-test.dump
+          psql --host=127.0.0.1 --port=5432 --username=supabase_admin --dbname=mwvip_restore_empty -X -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')" > backup/restored_public_table_count.txt
+          test "$(cat backup/restored_public_table_count.txt)" = "14"
+          echo "BACKUP_RESTORE_PUBLIC_TABLE_COUNT=PASS"
+      - name: Replay proposed auth release migration and run privilege tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql --host=127.0.0.1 --port=5432 --username=supabase_admin --dbname=mwvip_restore_empty -X -v ON_ERROR_STOP=1 -f supabase/tests/auth-release-control-runtime.sql
+          echo "RESTORED_BACKUP_DRAFT_REPLAY=PASS"
+          echo "PRODUCTION_DATABASE_CHANGED=false"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Edge Function TypeScript and browser JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          deno check supabase/functions/role-gate/index.ts supabase/functions/auth-release-status/index.ts
+          node --input-type=module --check < app/shared/auth.js
