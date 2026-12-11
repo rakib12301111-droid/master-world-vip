@@ -285,3 +285,31 @@ A second migration `20261210222537_foreign_key_indexes` added indexes for every 
 - Login Release remains OFF. Wallet/Payment and Referral Bonus remain OFF.
 - Legacy project deletion remains on HOLD pending a verified backup and restore.
 
+
+
+## 12. OWNER delegation and Gmail/Supabase access update (2026-12-11)
+
+### OWNER delegation
+The OWNER has explicitly delegated broad implementation authority to ChatGPT for building MASTER WORLD VIP across code, database, security, integrations, tests, documentation and deployment, within the capabilities and scopes actually granted by connected providers. This is an implementation delegation, not a transfer of ownership or account identity. OWNER retains final ownership, recovery, money, legal, and irreversible-action authority. No secrets, passwords, OTPs, or verification links may be copied into code, logs, or chat. Paid spend, new paid resources, and destructive deletion remain gated by explicit operation-specific confirmation and backup/restore proof.
+
+### Gmail findings (last 7 days)
+- Supabase support ticket `SU-590072` was created for the OAuth/connector access discrepancy. The only responses found were automated acknowledgement and plan-priority guidance; no human resolution or confirmed ownership transfer was present.
+- The acknowledgement email contains an identity-verification link with a limited expiry. It was not opened by the agent; the OWNER should verify directly in the official Supabase Dashboard if they initiated the support request. Never paste the token into chat.
+- GitHub notifications show several failed PR CI runs on feature branches (details below); these are not proof that the production deployment or previously passing disposable migration run regressed.
+- Slack invitation to MASTER WORLD VIP from the MEMBER account remains available; it was not accepted automatically.
+- GitHub Codespaces retention notice says the MASTER WORLD VIP Codespace is scheduled for deletion on 13 Dec 2026. Preserve/reopen it only if the OWNER still needs its uncommitted workspace state; do not assume repo commits are deleted.
+
+### Supabase connector access restored
+A fresh connector check now lists organization `MASTER-WORLD-VIP-NEW` (org `lmwlfidntslkjfbzixqe`) and project `arjgfuerunsxkonfkord`. Project status is `ACTIVE_HEALTHY`, Postgres 17.12. This supersedes the previous connector visibility blocker. The target project currently has six recorded migrations, all eight Edge Functions ACTIVE with JWT verification, and all expected operational tables present. The nine order/worker/wallet operational tables remain RLS-enabled; payment catalogue rows remain disabled. The four authenticated SECURITY DEFINER advisor warnings and Free-plan leaked-password warning remain open. Fresh OWNER/ADMIN/MEMBER JWT cross-role tests remain pending.
+
+### Supabase OAuth feature news
+Supabase announced public-alpha scoped access for OAuth apps on 8 Dec 2026: an OAuth app can be limited to selected projects and/or each member's own role. The current default ChatGPT connector's support for this feature is not assumed; project access was verified directly through the connector today. Database Token Access for Trusted Partners is a separate private alpha/invite-only feature and is not granted merely by approving ChatGPT OAuth. Do not apply for or enable broad database-token access as a shortcut; it can bypass RLS depending on access level.
+
+### Recent failed feature-branch CI notifications (10 Dec 2026)
+- Run `48498718699`, migration safety: referral reward checks fail because the checker expects a 15-minute cron schedule, while the workflow intentionally remains manual-only; this is a policy/test mismatch to reconcile, not permission to activate referral processing.
+- Run `48498602529`, AI Co-Administrator readiness: one static check fails because the governance document wording does not exactly match the expected human OWNER authority phrase. The remaining boundary checks pass.
+- Run `48498602394`, migration safety: the helpline verifier asserts an old PWA cache version (`mwvip-pwa-v37`) while the branch has advanced to v38; the check is stale.
+- These are feature/PR branch checks, not the live Supabase migration validation run `48661982595`, which succeeded. Do not merge or deploy the feature branches until their checks are reconciled and pass.
+
+### Current release gates
+Login Release OFF; Wallet/Payment OFF; Referral Bonus OFF. No payment provider enabled, no paid plan upgrade, no old Production deletion. Continue safe implementation and provider-scope diagnostics; require real JWT role tests, fresh CI passes, payment sandbox proof and backup/restore evidence before release.
