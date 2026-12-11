@@ -13,7 +13,7 @@ workflow_normalized = " ".join(re.sub(r"\\\s*\n\s*", " ", workflow).split())
 config = Path("supabase/config.toml").read_text(encoding="utf-8")
 ui = Path("www/index.html").read_text(encoding="utf-8")
 push = Path("supabase/functions/send-push/index.ts").read_text(encoding="utf-8")
-migration_files = sorted(Path("supabase/migrations").glob("*.sql"))
+migration_files = sorted(Path("supabase/new-project-migrations").glob("*.sql"))
 migration_versions = [p.name.split("_", 1)[0] for p in migration_files]
 migration_version_unique = len(migration_versions) == len(set(migration_versions))
 migration_workflow = Path(".github/workflows/apply-supabase-migrations.yml").read_text(encoding="utf-8")
@@ -35,7 +35,7 @@ migration_block = (
     else ""
 )
 repository_migrations = sorted(p.name for p in migration_files)
-if "for migration in supabase/migrations/*.sql; do" in migration_workflow:
+if "for migration in supabase/new-project-migrations/*.sql; do" in migration_workflow:
     # The guarded NEW-project workflow iterates the complete migration directory once.
     workflow_migrations = repository_migrations.copy()
 else:
