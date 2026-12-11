@@ -79,6 +79,10 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const { data: releaseEnabled, error: releaseError } = await admin.rpc("get_auth_release_enabled");
+  if (releaseError || releaseEnabled !== true) {
+    return Response.json({ error: releaseError ? "Release control unavailable" : "Authentication is not released", code: releaseError ? "AUTH_RELEASE_CONTROL_UNAVAILABLE" : "AUTH_RELEASE_DISABLED" }, { status: releaseError ? 503 : 423, headers: { ...corsHeaders, "Cache-Control": "no-store" } });
+  }
   const { data: roleRow, error: roleError } = await admin
     .from("user_roles")
     .select("role")
