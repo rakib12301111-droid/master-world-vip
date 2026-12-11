@@ -206,10 +206,11 @@ jobs:
           PGPASSWORD=restore_test_only PGSSLMODE=disable createdb \
             --host=127.0.0.1 --port=5432 --username=supabase_admin \
             --template=template0 mwvip_restore_empty
-          PGPASSWORD=restore_test_only PGSSLMODE=disable pg_restore \
-            --host=127.0.0.1 --port=5432 --username=supabase_admin \
-            --dbname=mwvip_restore_empty --no-owner --no-acl \
-            --exit-on-error backup/restore-test.dump
+          # Skip only Supabase-managed pg_graphql extension creation in the isolated local restore.
+          pg_restore --list backup/restore-test.dump > backup/restore-toc.list
+          grep -vE ' EXTENSION - pg_graphql$| COMMENT - EXTENSION pg_graphql$' backup/restore-toc.list > backup/restore-toc.filtered.list
+          PGPASSWORD=restore_test_only PGSSLMODE=disable pg_restore --host=127.0.0.1 --port=5432 --username=supabase_admin --dbname=mwvip_restore_empty --no-owner --no-acl --use-list=backup/restore-toc.filtered.list --exit-on-error backup/restore-test.dump
+          echo 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_graphql' > backup/restore_exclusions.txt
           PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty \
             -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')" \
             > backup/restored_public_table_count.txt
@@ -267,7 +268,7 @@ jobs:
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           KEY="master-world-vip/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}/"
           aws s3 cp backup/master-world-vip.dump.enc "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc" --endpoint-url "$ENDPOINT"
-          for report in source_public_table_count.txt restored_public_table_count.txt source_public_row_counts.txt restored_public_row_counts.txt restore_verification.txt; do
+          for report in source_public_table_count.txt restored_public_table_count.txt source_public_row_counts.txt restored_public_row_counts.txt restore_verification.txt restore_exclusions.txt; do
             if [ -s "backup/$report" ]; then
               aws s3 cp "backup/$report" "s3://${R2_BUCKET}/${KEY}$report" --endpoint-url "$ENDPOINT"
             fi
@@ -291,6 +292,7 @@ jobs:
             backup/source_public_row_counts.txt
             backup/restored_public_row_counts.txt
             backup/restore_verification.txt
+            backup/restore_exclusions.txt
           retention-days: 90
           if-no-files-found: warn
 
