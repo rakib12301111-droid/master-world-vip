@@ -1,0 +1,29 @@
+name: Provider Readiness Contract
+
+on:
+  pull_request:
+    paths:
+      - "app/shared/worker-provider-readiness.js"
+      - "scripts/ci/test-provider-readiness.mjs"
+      - ".github/workflows/provider-readiness-contract.yml"
+  push:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "app/shared/worker-provider-readiness.js"
+      - "scripts/ci/test-provider-readiness.mjs"
+      - ".github/workflows/provider-readiness-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  provider-readiness-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run fail-closed provider readiness contract
+        run: node scripts/ci/test-provider-readiness.mjs
