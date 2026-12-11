@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-This change adds a tested orchestration contract and a source migration for a type-scoped claim RPC. It is not a deployed worker, a registered production handler, a scheduler, a provider connection, or Production acceptance.
+This change adds a tested orchestration contract and an unapplied SQL proposal for a type-scoped claim RPC. It is not a deployed worker, a registered production handler, a scheduler, a provider connection, or Production acceptance.
 
 ## Required order
 
@@ -20,7 +20,7 @@ This change adds a tested orchestration contract and a source migration for a ty
 ## Fail-closed behavior
 
 - Any missing flag, candidate, module, approved provider metadata, provider secret, budget, or handler blocks claim.
-- The legacy no-argument claim RPC is replaced by an exception and revoked from all roles in the migration source.
+- The legacy no-argument claim RPC is replaced by an exception and revoked from all roles in the SQL proposal.
 - The typed RPC is service-role-only.
 - The readiness/orchestration module is side-effect-free until the final typed claim callback.
 - No credential values are returned or logged.
@@ -31,7 +31,7 @@ This change adds a tested orchestration contract and a source migration for a ty
 - No production handler is registered.
 - No five-module provider credentials or live provider contracts have been configured by this change.
 - The scheduler and Edge Function caller are not deployed or enabled.
-- This migration has not been applied to any Supabase project.
+- This SQL proposal is stored outside the Supabase migrations directory and has not been applied to any project. It is intentionally excluded from production migration workflows until the target project, backup/restore gates, and Owner approval are separately verified.
 - Production Runtime and Login Release remain OFF.
 
 ## Verification boundary
