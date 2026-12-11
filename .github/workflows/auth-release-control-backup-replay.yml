@@ -6,7 +6,7 @@ on:
       - 'supabase/tests/auth-release-control-runtime.sql'
       - '.github/workflows/auth-release-control-backup-replay.yml'
   push:
-    branches: [auth-release-control-fail-closed]
+    branches: [auth-release-control-fail-closed-v2]
     paths:
       - 'supabase/new-project-migrations/20261212143000_auth_release_control.sql'
       - 'supabase/tests/auth-release-control-runtime.sql'
