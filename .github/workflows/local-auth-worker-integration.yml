@@ -30,7 +30,7 @@ jobs:
           version: 3.6.0
       - name: Start disposable local Supabase stack
         run: |
-          supabase start --exclude studio,storage,imgproxy,vector,logflare,supavisor
+          supabase start --exclude studio,storage-api,imgproxy,vector,logflare,supavisor
           supabase db reset
       - name: Start local Edge Functions with local-only credentials
         shell: bash
@@ -45,7 +45,14 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
           APP_AUTH_ALLOWED_ORIGIN=http://localhost:3000
           EOF
-          supabase functions serve --env-file /tmp/mwvip-functions.env > /tmp/mwvip-functions.log 2>&1 &
+          supabase functions serve --env-file /tmp/mwvip-functions.env --no-verify-jwt --debug > /tmp/mwvip-functions.log 2>&1 &
+          functions_pid=$!
+          sleep 3
+          if ! kill -0 "$functions_pid" 2>/dev/null; then
+            cat /tmp/mwvip-functions.log
+            echo "Local Edge Function process exited before readiness."
+            exit 1
+          fi
           for attempt in $(seq 1 90); do
             code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/role-gate" \
               -H "apikey: $ANON_KEY" -H "Authorization: Bearer invalid-startup-probe" \
