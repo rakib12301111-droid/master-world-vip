@@ -14,10 +14,12 @@
     <p class="eyebrow">MASTER WORLD VIP · SECURE ACCESS</p>
     <h1>ADMIN Login</h1>
     <p>Sign in with the registered ADMIN account.</p>
-    <form data-mwvip-login-form data-expected-role="ADMIN">
+    <form data-mwvip-login-form data-expected-role="ADMIN" autocomplete="off">
       <label for="admin-email">ADMIN Gmail
-        <input id="admin-email" name="email" type="email" autocomplete="username" required>
+        <input id="admin-email" name="email" type="email" autocomplete="off" readonly required placeholder="Enter registered ADMIN Gmail">
       </label>
+      <button type="button" data-enable-email>Enter ADMIN email manually</button>
+      <p class="note">Registered ADMIN email: rakib12301111@gmail.com</p>
       <label for="admin-password">Password
         <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Enter ADMIN password" required>
       </label>
