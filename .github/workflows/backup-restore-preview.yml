@@ -210,18 +210,18 @@ jobs:
           # Skip Supabase-managed extensions that cannot be recreated in a non-postgres disposable database.
           # pg_graphql and pg_cron are platform-managed; pg_cron additionally enforces cron.database_name=postgres.
           pg_restore --list backup/restore-test.dump > backup/restore-toc.list
-          # Exclude every TOC entry mentioning the managed extension, regardless of
-          # pg_restore's object-type label/version formatting. Verify exclusion
-          # before restore so a future format change fails with a clear message.
-          # Match managed extension/comment TOC entries even when pg_restore appends metadata after the extension name; retain cron schema and ordinary objects.
-          grep -Evi 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)' backup/restore-toc.list > backup/restore-toc.filtered.list
-          if grep -Ei 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)' backup/restore-toc.filtered.list; then
-            echo "::error::Managed pg_graphql/pg_cron extension TOC entry remains in filtered restore list."
+          # Supabase-managed extensions and the pg_cron-owned schema are environment-specific.
+          # The encrypted source backup remains complete; omit these managed objects only
+          # from the disposable PostgreSQL restore, where pg_cron cannot be installed.
+          # Omit every TOC entry with a cron schema reference, including multi-token descriptions such as TABLE DATA cron.job and FK CONSTRAINT cron.*.
+          grep -Evi 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)|SCHEMA - cron([[:space:]]|$)|^[0-9]+;.*[[:space:]]cron[[:space:]]' backup/restore-toc.list > backup/restore-toc.filtered.list
+          if grep -Ei 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)|SCHEMA - cron([[:space:]]|$)|^[0-9]+;.*[[:space:]]cron[[:space:]]' backup/restore-toc.filtered.list; then
+            echo "::error::Managed pg_graphql/pg_cron extension or cron-schema TOC entry remains in filtered restore list."
             exit 1
           fi
-          echo "Verified: managed extension/comment records excluded; cron schema objects retained."
+          echo "Verified: managed extension/comment records and all cron-schema objects excluded from disposable restore."
           PGPASSWORD=restore_test_only PGSSLMODE=disable pg_restore --host=127.0.0.1 --port=5432 --username=supabase_admin --dbname=mwvip_restore_empty --no-owner --no-acl --use-list=backup/restore-toc.filtered.list --exit-on-error backup/restore-test.dump
-          printf '%s\n' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_graphql' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_cron' > backup/restore_exclusions.txt
+          printf '%s\n' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_graphql' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_cron' 'RESTORE_SKIPPED_MANAGED_SCHEMA=cron' > backup/restore_exclusions.txt
           PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty \
             -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')" \
             > backup/restored_public_table_count.txt
