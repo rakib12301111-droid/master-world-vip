@@ -2,13 +2,13 @@ name: Auth Release Control — Restored Backup Draft Replay
 on:
   pull_request:
     paths:
-      - 'supabase/new-project-migrations/20261212143000_auth_release_control.sql'
+      - 'supabase/new-project-migrations/20261211090000_auth_release_control.sql'
       - 'supabase/tests/auth-release-control-runtime.sql'
       - '.github/workflows/auth-release-control-backup-replay.yml'
   push:
-    branches: [auth-release-control-fail-closed-v2]
+    branches: [auth-release-control-fail-closed-v3]
     paths:
-      - 'supabase/new-project-migrations/20261212143000_auth_release_control.sql'
+      - 'supabase/new-project-migrations/20261211090000_auth_release_control.sql'
       - 'supabase/tests/auth-release-control-runtime.sql'
       - '.github/workflows/auth-release-control-backup-replay.yml'
 permissions:

@@ -4,28 +4,54 @@ const config = window.MWVIP_SUPABASE_CONFIG ?? {};
 const form = document.querySelector("[data-mwvip-login-form]");
 const status = document.querySelector("[data-auth-status]");
 const submit = form?.querySelector('button[type="submit"]');
+let authReleaseEnabled = false;
 
 function show(message) {
   if (status) status.textContent = message;
 }
 
+async function refreshAuthRelease() {
+  authReleaseEnabled = false;
+  if (submit) submit.disabled = true;
+  if (!config.url || !config.anonKey) {
+    show("Login remains disabled: secure release status is unavailable.");
+    return false;
+  }
+
+  try {
+    const response = await fetch(`${config.url}/functions/v1/auth-release-status`, {
+      method: "GET",
+      headers: { apikey: config.anonKey },
+      cache: "no-store",
+    });
+    const result = await response.json();
+    authReleaseEnabled = response.ok && result?.authReleaseEnabled === true;
+  } catch {
+    authReleaseEnabled = false;
+  }
+
+  if (submit) submit.disabled = !authReleaseEnabled;
+  show(authReleaseEnabled
+    ? "Server release control is ON. Account role verification is still required."
+    : "Login remains disabled: server release control is OFF or unavailable.");
+  return authReleaseEnabled;
+}
+
 if (form) {
   const role = form.dataset.expectedRole;
-  if (config.authReleaseEnabled === true && config.url && config.anonKey) {
-    if (submit) submit.disabled = false;
-  } else {
-    if (submit) submit.disabled = true;
-    show("Login remains disabled until Supabase setup and all role security tests pass.");
-  }
+  // The initial HTML button is disabled. It can be enabled only by the
+  // authoritative server status endpoint; a missing/error response stays OFF.
+  void refreshAuthRelease();
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (config.authReleaseEnabled !== true || !config.url || !config.anonKey) {
-      show("Authentication is not released yet.");
+    if (!(await refreshAuthRelease())) {
+      show("Authentication is not released. Login remains disabled.");
       return;
     }
     if (![ "OWNER", "ADMIN", "MEMBER" ].includes(role)) {
       show("Invalid role configuration.");
+      if (submit) submit.disabled = true;
       return;
     }
 
@@ -38,7 +64,7 @@ if (form) {
 
     if (error || !data.session) {
       show("Login failed. Check your credentials or account status.");
-      if (submit) submit.disabled = false;
+      if (submit) submit.disabled = !authReleaseEnabled;
       return;
     }
 
@@ -48,8 +74,11 @@ if (form) {
 
     if (gateError || gate?.role !== role || gate?.user_id !== data.user.id) {
       await client.auth.signOut();
-      show("Access denied. This account does not have the required role.");
-      if (submit) submit.disabled = false;
+      const stillReleased = await refreshAuthRelease();
+      show(stillReleased
+        ? "Access denied. This account does not have the required role."
+        : "Login remains disabled by the server release control.");
+      if (submit) submit.disabled = !stillReleased;
       return;
     }
 
