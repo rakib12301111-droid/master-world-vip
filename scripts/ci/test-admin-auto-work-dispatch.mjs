@@ -50,7 +50,7 @@ const mismatched = await claimAdminAutoWorkOnlyWhenReady({
 assert.equal(mismatched.reason, "claim_type_mismatch");
 
 const migration = await readFile(
-  new URL("../../supabase/migrations/20261211110000_admin_auto_work_typed_claim.sql", import.meta.url),
+  new URL("../../supabase/proposals/admin_auto_work_typed_claim.sql", import.meta.url),
   "utf8",
 );
 assert.match(migration, /worker_claim_admin_auto_work_job\(p_work_type text\)/);
