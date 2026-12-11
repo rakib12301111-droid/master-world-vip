@@ -64,6 +64,17 @@ expect_status 423 "$MEMBER_TOKEN" work-access-gate '{}' "MEMBER work API blocked
 expect_status 423 "$MEMBER_TOKEN" worker-claim '{"lease_seconds":300}' "MEMBER worker claim blocked while Login Release OFF"
 expect_status 423 "$MEMBER_TOKEN" worker-job-action '{"job_id":"31000000-0000-4000-8000-000000000001","action":"heartbeat","lease_seconds":300}' "MEMBER worker action blocked while Login Release OFF"
 expect_status 423 "$MEMBER_TOKEN" customer-order-intake '{"request_id":"41000000-0000-4000-8000-000000000001","work_type":"document-processing","description":"Valid disposable request description for release gate."}' "Customer order intake blocked while Login Release OFF"
+# Simulate an unavailable release-control RPC in this disposable local database.
+# Every protected route must fail closed with HTTP 503, then restore the grant.
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "revoke execute on function public.get_auth_release_enabled() from service_role;"
+expect_status 503 "$OWNER_TOKEN" role-gate '{}' "OWNER denied when release-control RPC unavailable"
+expect_status 503 "$OWNER_TOKEN" owner-admin-permissions '{}' "OWNER permissions denied when release-control RPC unavailable"
+expect_status 503 "$ADMIN_TOKEN" admin-order-review '{}' "ADMIN orders denied when release-control RPC unavailable"
+expect_status 503 "$MEMBER_TOKEN" work-access-gate '{}' "MEMBER work denied when release-control RPC unavailable"
+expect_status 503 "$MEMBER_TOKEN" worker-claim '{"lease_seconds":300}' "MEMBER claim denied when release-control RPC unavailable"
+expect_status 503 "$MEMBER_TOKEN" worker-job-action '{"job_id":"31000000-0000-4000-8000-000000000001","action":"heartbeat","lease_seconds":300}' "MEMBER job action denied when release-control RPC unavailable"
+expect_status 503 "$MEMBER_TOKEN" customer-order-intake '{"request_id":"41000000-0000-4000-8000-000000000001","work_type":"document-processing","description":"Valid disposable request description for release gate."}' "Customer order intake denied when release-control RPC unavailable"
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "grant execute on function public.get_auth_release_enabled() to service_role;"
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "update mwvip_private.auth_release_control set auth_release_enabled=true, updated_at=now() where singleton=true;"
 expect_release_status true
 
