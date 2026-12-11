@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           eval "$(supabase status -o env)"
-          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/new-project-migrations/20261211090000_auth_release_control.sql
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/new-project-migrations/20261211202230_auth_release_control.sql
           echo "LOCAL_AUTH_RELEASE_DEFAULT_OFF=PASS"
 
       - name: Start local Edge Functions with local-only credentials
