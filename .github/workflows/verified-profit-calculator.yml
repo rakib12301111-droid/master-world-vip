@@ -1,0 +1,27 @@
+name: Verified Profit Calculator
+on:
+  pull_request:
+    paths:
+      - 'app/shared/verified-profit.mjs'
+      - 'scripts/ci/test-verified-profit.mjs'
+      - 'docs/VERIFIED_PROFIT_CALCULATOR_BN.md'
+      - '.github/workflows/verified-profit-calculator.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/shared/verified-profit.mjs'
+      - 'scripts/ci/test-verified-profit.mjs'
+      - 'docs/VERIFIED_PROFIT_CALCULATOR_BN.md'
+      - '.github/workflows/verified-profit-calculator.yml'
+permissions:
+  contents: read
+jobs:
+  verified-profit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test verified profit calculation and evidence gates
+        run: node scripts/ci/test-verified-profit.mjs
