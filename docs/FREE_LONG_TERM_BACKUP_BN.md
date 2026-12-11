@@ -1,40 +1,44 @@
-# MASTER WORLD VIP — Zero-cost long-term backup guidance (Bangla)
+# MASTER WORLD VIP — Zero-cost backup operating decision (Bangla)
 
-**Status: Guidance committed for review; no new off-site destination has been configured or tested.**
+**Current decision: Cloudflare R2 is paused. Do not activate an R2 subscription, add a payment method, accept usage-based billing authorization, or create a paid plan. Continue with the existing GitHub Actions encrypted-backup and disposable-restore workflow.**
 
-## Verified current position
+## Verified backup baseline
 
-- The public GitHub repository's DB-safety workflow creates an encrypted logical backup, restores it to a disposable PostgreSQL database, compares public table and row counts, and runs a read-only migration preview.
-- The latest verified run is [48786274786](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/48786274786).
-- Its encrypted artifact is a GitHub Actions artifact, not an independent long-term backup service.
-- This repository is **public**. Never upload database dumps, even encrypted ones, as public GitHub Release assets or commit them to the repository. Keep encryption passphrases out of GitHub, chat, issues, and logs.
-- Public-repository Actions artifacts have a maximum retention of 90 days; a workflow setting cannot make them permanent. GitHub storage/quota policies still apply.
+- The DB-safety workflow creates an encrypted logical backup, restores it to a disposable PostgreSQL database, compares public table and row counts, and runs a read-only migration preview.
+- Latest confirmed successful GitHub artifact/restore run: [48786274786](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/48786274786).
+- Its encrypted artifact ID was `16523923356`; the reported SHA-256 was `c16f0cbcbcee5e4d5b73a287d10d019f8cae3f79f661b72de13166924348a76f`.
+- The artifact is a GitHub Actions artifact, not a permanent or independent off-site backup.
+- The workflow uses 90-day artifact retention. This is temporary retention, not long-term archival.
+- The R2-enabled workflow path remains optional in code, but R2 upload and second-copy restore must remain skipped unless the owner separately reconsiders the billing decision and completes a new explicit review. Do not interpret a skipped R2 step as success.
+- A repository secret named `R2_ACCOUNT_ID` may exist, but by itself it does not configure or enable R2. Do not add the other R2 credentials while this pause is in effect.
 
-## Recommended zero-recurring-cost fallback: owner-controlled offline copy
+## Operating procedure for GitHub artifact copies
 
-This is a manual second copy, not an automatic cloud archive:
-
-1. After a successful backup/restore run, download the encrypted backup artifact from the run's **Artifacts** section.
-2. Verify the downloaded ZIP opens and contains the encrypted dump plus non-secret restore reports. Do not decrypt it on a shared/public device.
-3. Copy the encrypted ZIP to an owner-controlled external drive or other offline storage kept physically separate from the primary device.
+1. After a successful backup/restore run, download the encrypted backup artifact from that run's **Artifacts** section.
+2. Verify the downloaded ZIP opens and contains the encrypted dump plus non-secret restore reports.
+3. Copy the encrypted ZIP to owner-controlled offline storage, such as an external drive, kept physically separate from the primary device.
 4. Keep the encryption passphrase separately in a secure password manager or sealed offline record. Never store the passphrase beside the backup.
-5. Record the run ID, date, artifact ID, checksum (if available), and restore result in the owner's backup register.
+5. Record the run ID, date, artifact ID, checksum, and restore result in the owner's backup register.
 6. Periodically perform a restore drill in a disposable database. A downloaded ZIP alone is not proof of recoverability.
 7. Keep at least two encrypted copies on separate media/locations where practical; replace a copy only after a newer copy is verified.
 
-**Important:** This fallback requires the owner to download and store each backup. It does not provide automatic off-site replication, and it depends on available local storage/media. No physical copy has been created by this repository change.
+**Important:** GitHub artifact storage is temporary. The offline copy requires the owner to download and store each backup. This repository change does not create a physical copy or an automatic independent off-site replica.
 
-## Optional cloud archive assessment
+## R2 billing safety decision
 
-Cloudflare R2 currently documents a Standard free allowance of 10 GB-month, 1 million Class A requests, and 10 million Class B requests per month; usage above the included allowance can incur charges. The free allowance is not a guarantee of zero cost if usage exceeds it. R2 credentials/bucket are not configured in this project. Do not enable billing, create a paid plan, or add R2 secrets without a separate owner decision and a cost-control review.
+- Do not click **Add R2 subscription to my account** or **Activate R2**.
+- Do not add a payment method, complete billing-address checkout, or accept authorization to charge a card for usage above free limits.
+- Do not create or add `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, or `R2_BUCKET` secrets while R2 is paused.
+- No Cloudflare bucket, API token, subscription, or payment authorization is claimed as configured by this repository change.
+- Reconsidering R2 requires a separate owner decision after reviewing current pricing, billing terms, and spending controls.
 
-## Do not use public GitHub Releases for database backups
+## Public repository restrictions
 
-Because this repository is public, Release assets would be publicly downloadable. Encryption reduces exposure but does not make public distribution an acceptable backup destination for production database data. Do not change the workflow to publish encrypted database dumps as release assets.
+This repository is public. Never upload database dumps, even encrypted ones, as public GitHub Release assets or commit them to the repository. Keep encryption passphrases out of GitHub, chat, issues, and logs.
 
 ## Explicit safety boundaries
 
-- This document change does not access or modify any Supabase database.
+- This documentation update does not access or modify any Supabase database.
 - No production migration is applied or authorized.
-- Login Release, Worker Runtime, Wallet, and Payment remain disabled unless separately reviewed and approved.
-- Mark long-term off-site backup **NOT COMPLETE** until a second destination is configured or the owner confirms a separate offline copy and a successful restore drill.
+- Login Release, Worker Runtime, Wallet, Payment, and Billing remain disabled unless separately reviewed and approved.
+- Report off-site backup as **NOT COMPLETE** until a separate destination is configured and a second-copy restore drill passes. Report offline-copy status only after the owner confirms the copy exists and has been verified.

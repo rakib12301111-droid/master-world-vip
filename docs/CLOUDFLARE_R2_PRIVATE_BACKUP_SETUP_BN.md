@@ -1,33 +1,34 @@
-# MASTER WORLD VIP — Cloudflare R2 Private Backup Setup
+# MASTER WORLD VIP — Cloudflare R2 integration (PAUSED)
 
-## Purpose
-The backup workflow can upload the encrypted logical database backup to a private Cloudflare R2 bucket, download that exact object again, verify its SHA-256 checksum, decrypt it only inside the ephemeral GitHub Actions runner, and restore it into a second disposable PostgreSQL database.
+## Owner decision
 
-## Required GitHub Actions repository secrets
-Configure these four secrets in the repository's Settings → Secrets and variables → Actions:
-- `R2_ACCOUNT_ID`
-- `R2_ACCESS_KEY_ID`
-- `R2_SECRET_ACCESS_KEY`
-- `R2_BUCKET`
+Cloudflare R2 setup is paused to avoid unexpected charges. Do not activate an R2 subscription, click **Add R2 subscription to my account** or **Activate R2**, add a payment method, complete billing checkout, or accept usage-based billing authorization.
 
-Also retain the existing `NEW_SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE` secrets. Never paste any secret or encryption passphrase into issues, pull requests, chat, logs, or repository files.
+No Cloudflare bucket, API token, R2 subscription, or payment authorization is confirmed as created. The repository may contain the `R2_ACCOUNT_ID` Actions secret, but that single identifier does not activate R2 or permit the workflow to upload objects.
 
-## Bucket and access policy
-Create a dedicated R2 bucket with private access (not public-read). Use an R2 token scoped only to this bucket with the minimum object read/write permissions needed by the workflow. Do not enable public access, website hosting, or broad account-wide credentials. Keep the encryption passphrase separate from the R2 access credentials.
+## Required state while paused
 
-## Workflow behavior
-1. Create an encrypted backup; the plaintext dump is removed from the runner after encryption.
-2. Run the existing disposable restore and compare public table counts and row counts.
-3. If all four R2 secrets are present, upload the encrypted backup, its SHA-256 file, and non-secret reports.
-4. Download the uploaded encrypted object into the runner and verify SHA-256 before decryption.
-5. Decrypt only inside the ephemeral runner and restore to a separate disposable database named `mwvip_restore_r2`.
-6. Compare source and second-restore public table counts and row counts. Any mismatch fails the job.
-7. If R2 secrets are missing, R2 upload and second-copy restore are skipped and the workflow emits a warning. A skipped step is not a successful off-site backup.
+- Do not create or add `R2_ACCESS_KEY_ID`.
+- Do not create or add `R2_SECRET_ACCESS_KEY`.
+- Do not create or add `R2_BUCKET`.
+- Do not run an R2 provisioning or billing action.
+- Keep the optional R2 workflow branch inactive. A skipped R2 upload or restore step is **not** an off-site backup success.
+- Continue using the existing GitHub Actions encrypted backup, disposable restore, row-count verification, and read-only migration preview.
 
-## Cost and retention
-Cloudflare R2 pricing/free allowances can change and usage above free allowances may incur charges. This repository workflow does not create a bucket, create an R2 token, enter billing details, or enable a paid plan. The account owner must review current Cloudflare pricing and account billing settings before configuring R2.
+## Current GitHub backup workflow
 
-GitHub Actions artifacts remain a separate temporary convenience copy with the workflow's configured 90-day retention. R2 retention/lifecycle policy is controlled separately in Cloudflare. Do not claim long-term off-site protection until an actual R2 upload, checksum-verified download, and second-copy restore drill all pass.
+1. Create an encrypted logical backup of the approved NEW Supabase project.
+2. Restore it into a disposable PostgreSQL service database.
+3. Compare source and restored public table counts and row counts.
+4. Run the read-only NEW-project migration preview.
+5. Upload the encrypted archive and non-secret verification reports as a GitHub Actions artifact with the workflow's configured 90-day retention.
+
+The latest confirmed successful artifact/restore run is [48786274786](https://github.com/rakib12301111-droid/master-world-vip/actions/runs/48786274786), artifact ID `16523923356`. GitHub Actions artifacts are temporary and are not permanent off-site storage.
+
+## Optional future reactivation
+
+R2 may be reconsidered only after a separate explicit owner decision. Before any activation, review the then-current pricing, free-tier limits, usage-based billing terms, payment-method requirements, and account spending controls. If the owner still wants R2, create a private bucket and a bucket-scoped least-privilege token, then add the required secrets directly in GitHub. Never paste access keys or secret keys into chat, issues, pull requests, or repository files.
 
 ## Safety boundaries
-This workflow only reads the configured NEW Supabase database to produce a logical backup and runs restore tests in disposable PostgreSQL service databases. The migration command remains `db push --dry-run`; production migrations are not applied. Login Release, Worker Runtime, Wallet/Payment, and Billing remain OFF. No secrets or plaintext database dumps are committed to Git.
+
+This document does not create a bucket or token, change Cloudflare billing, or modify Supabase. Production migrations remain unapplied. Login Release, Worker Runtime, Wallet, and Payment remain OFF.
