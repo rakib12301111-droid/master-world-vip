@@ -1,0 +1,72 @@
+name: Local Supabase Auth JWT and Worker Edge Function Integration
+
+on:
+  pull_request:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - "supabase/**"
+      - "scripts/ci/test-local-auth-worker.sh"
+      - ".github/workflows/local-auth-worker-integration.yml"
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - "supabase/**"
+      - "scripts/ci/test-local-auth-worker.sh"
+      - ".github/workflows/local-auth-worker-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-auth-worker-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Start disposable local Supabase stack
+        run: |
+          supabase start --exclude studio,storage,imgproxy,vector,logflare,supavisor
+          supabase db reset
+      - name: Start local Edge Functions with local-only credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          echo "::add-mask::$ANON_KEY"
+          cat > /tmp/mwvip-functions.env <<EOF
+          SUPABASE_URL=$API_URL
+          SUPABASE_ANON_KEY=$ANON_KEY
+          SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
+          APP_AUTH_ALLOWED_ORIGIN=http://localhost:3000
+          EOF
+          supabase functions serve --env-file /tmp/mwvip-functions.env > /tmp/mwvip-functions.log 2>&1 &
+          for attempt in $(seq 1 90); do
+            code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/role-gate" \
+              -H "apikey: $ANON_KEY" -H "Authorization: Bearer invalid-startup-probe" \
+              -H "Content-Type: application/json" --data '{}' || true)"
+            if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+              {
+                echo "API_URL=$API_URL"
+                echo "DB_URL=$DB_URL"
+                echo "ANON_KEY=$ANON_KEY"
+                echo "SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+              } >> "$GITHUB_ENV"
+              echo "Local Edge Functions are accepting requests."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/mwvip-functions.log
+          echo "Local Edge Functions did not become ready."
+          exit 1
+      - name: Test GoTrue JWT role gates and worker lifecycle
+        run: bash scripts/ci/test-local-auth-worker.sh
+      - name: Stop disposable Supabase stack
+        if: always()
+        run: supabase stop --no-backup
