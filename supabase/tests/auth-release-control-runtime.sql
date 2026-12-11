@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
-\i supabase/new-project-migrations/20261211090000_auth_release_control.sql
+\i supabase/new-project-migrations/20261211202230_auth_release_control.sql
 
 do $$
 declare
