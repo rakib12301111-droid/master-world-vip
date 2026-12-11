@@ -213,9 +213,9 @@ jobs:
           # Exclude every TOC entry mentioning the managed extension, regardless of
           # pg_restore's object-type label/version formatting. Verify exclusion
           # before restore so a future format change fails with a clear message.
-          # Skip only managed extension and comment records; retain cron schema and objects.
-          grep -Evi 'EXTENSION - pg_(graphql|cron)$|COMMENT - EXTENSION pg_(graphql|cron)$' backup/restore-toc.list > backup/restore-toc.filtered.list
-          if grep -Ei 'EXTENSION - pg_(graphql|cron)$|COMMENT - EXTENSION pg_(graphql|cron)$' backup/restore-toc.filtered.list; then
+          # Match managed extension/comment TOC entries even when pg_restore appends metadata after the extension name; retain cron schema and ordinary objects.
+          grep -Evi 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)' backup/restore-toc.list > backup/restore-toc.filtered.list
+          if grep -Ei 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)' backup/restore-toc.filtered.list; then
             echo "::error::Managed pg_graphql/pg_cron extension TOC entry remains in filtered restore list."
             exit 1
           fi
