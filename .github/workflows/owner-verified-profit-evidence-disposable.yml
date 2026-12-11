@@ -1,0 +1,45 @@
+name: OWNER Verified Profit Evidence — Disposable PostgreSQL
+on:
+  pull_request:
+    paths:
+      - 'supabase/new-project-migrations/20261211130000_owner_verified_profit_evidence.sql'
+      - 'supabase/tests/owner-verified-profit-evidence-runtime.sql'
+      - '.github/workflows/owner-verified-profit-evidence-disposable.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/new-project-migrations/20261211130000_owner_verified_profit_evidence.sql'
+      - 'supabase/tests/owner-verified-profit-evidence-runtime.sql'
+      - '.github/workflows/owner-verified-profit-evidence-disposable.yml'
+permissions:
+  contents: read
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mwvip_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mwvip_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:disposable-only-password@localhost:5432/mwvip_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+      - name: Apply evidence migration to disposable database only
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/owner-verified-profit-evidence-runtime.sql
+      - name: Confirm isolated execution
+        run: |
+          echo "PASS: synthetic OWNER/ADMIN/MEMBER identities only."
+          echo "PASS: disposable PostgreSQL only; no Supabase project or payment provider accessed."

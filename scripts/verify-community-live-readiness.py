@@ -13,7 +13,7 @@ workflow_normalized = " ".join(re.sub(r"\\\s*\n\s*", " ", workflow).split())
 config = Path("supabase/config.toml").read_text(encoding="utf-8")
 ui = Path("www/index.html").read_text(encoding="utf-8")
 push = Path("supabase/functions/send-push/index.ts").read_text(encoding="utf-8")
-migration_files = sorted(Path("supabase/migrations").glob("*.sql"))
+migration_files = sorted(Path("supabase/new-project-migrations").glob("*.sql"))
 migration_versions = [p.name.split("_", 1)[0] for p in migration_files]
 migration_version_unique = len(migration_versions) == len(set(migration_versions))
 migration_workflow = Path(".github/workflows/apply-supabase-migrations.yml").read_text(encoding="utf-8")
@@ -34,10 +34,14 @@ migration_block = (
     if migration_block_start >= 0 and migration_block_end > migration_block_start
     else ""
 )
-workflow_migrations = re.findall(
-    r"\b[0-9]{12,14}_[A-Za-z0-9_-]+\.sql\b", migration_block
-)
 repository_migrations = sorted(p.name for p in migration_files)
+if "for migration in supabase/new-project-migrations/*.sql; do" in migration_workflow:
+    # The guarded NEW-project workflow iterates the complete migration directory once.
+    workflow_migrations = repository_migrations.copy()
+else:
+    workflow_migrations = re.findall(
+        r"\b[0-9]{12,14}_[A-Za-z0-9_-]+\.sql\b", migration_block
+    )
 workflow_migration_set = set(workflow_migrations)
 repository_migration_set = set(repository_migrations)
 migration_inventory_complete = (
@@ -81,7 +85,7 @@ checks = {
         and 'supabase functions deploy "$function_name" --project-ref "$SUPABASE_PROJECT_REF"' in workflow_normalized
         and all(Path("supabase/functions", name, "index.ts").exists() for name in required_functions)
     ),
-    "deployment is scoped to the approved Supabase project": 'lztbbrzeuyjkuiyzrsxp' in workflow,
+    "deployment is scoped to the approved Supabase project": 'arjgfuerunsxkonfkord' in workflow,
     "workflow fails closed when deployment secrets are missing": (
         'SUPABASE_ACCESS_TOKEN is not available' in workflow
         and 'if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]' in workflow
@@ -109,8 +113,8 @@ checks = {
     ),
     "production migration workflow defaults to preview and requires explicit backup confirmation": (
         'default: "no"' in migration_workflow
-        and 'supabase db push --dry-run --db-url "$SUPABASE_DB_URL"' in migration_workflow
-        and 'supabase db push --db-url "$SUPABASE_DB_URL" --yes' in migration_workflow
+        and 'supabase db push --dry-run --db-url "$NEW_SUPABASE_DB_URL"' in migration_workflow
+        and 'supabase db push --db-url "$NEW_SUPABASE_DB_URL" --yes' in migration_workflow
         and "SUPABASE_DB_URL" in migration_workflow
         and "SUPABASE_ACCESS_TOKEN" in migration_workflow
         and "inputs.apply_migrations == 'yes' && inputs.confirm_recoverable_backup == 'yes' && inputs.confirm_restore_tested == 'yes'" in migration_workflow

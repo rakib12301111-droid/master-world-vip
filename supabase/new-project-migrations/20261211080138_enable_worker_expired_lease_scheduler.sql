@@ -1,0 +1,2 @@
+-- HISTORICAL VERSION MARKER ONLY; NOT A BOOTSTRAP MIGRATION.
+-- This historical migration was already applied to the NEW Supabase project before the repository source was synchronized. The original SQL source is not available in this repository snapshot. This empty version marker exists only to preserve remote migration history during incremental db push. It is not a bootstrap migration; restore a verified backup before applying later migrations.

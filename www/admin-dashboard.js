@@ -19,7 +19,7 @@
  const main=document.querySelector('main.main');
  if(main&&!$('adminDashboard')){
   const page=document.createElement('section');page.className='page';page.id='adminDashboard';
-  page.innerHTML='<div class="mwa"><h2>🛡️ MASTER WORLD VIP — Admin Dashboard</h2><p class="mwa-muted">Server-verified access · Read-only project and automation overview</p><div class="mwa-status" id="mwaAccess" role="status">Admin permission যাচাই হচ্ছে…</div><div class="mwa-grid"><div class="mwa-stat"><span class="mwa-muted">মোট পরিকল্পিত Project</span><b id="mwaTotal">—</b></div><div class="mwa-stat"><span class="mwa-muted">USD Project</span><b id="mwaUsd">—</b></div><div class="mwa-stat"><span class="mwa-muted">BDT Project</span><b id="mwaBdt">—</b></div><div class="mwa-stat"><span class="mwa-muted">Execution readiness</span><b id="mwaReady">—</b></div></div><h3>Project Registry (সারাংশ)</h3><div class="mwa-list" id="mwaProjects">তথ্য লোড হয়নি।</div><h3>Worker Status</h3><div class="mwa-list" id="mwaWorkers">তথ্য লোড হয়নি।</div><h3>গত ৭ দিনের Task Queue</h3><div class="mwa-list" id="mwaTasks">তথ্য লোড হয়নি।</div><div class="mwa-status" id="mwaNote">এই প্যানেল শুধু সার্ভার থেকে অনুমোদিত তথ্য পড়ে। Worker Service চালু বা Project execution এখানে সক্রিয় করা হয় না।</div><button class="btn secondary" id="mwaRefresh" type="button">↻ নিরাপদে Refresh</button></div>';
+  page.innerHTML='<div class="mwa"><h2>🛡️ MASTER WORLD VIP — Admin Dashboard</h2><p class="mwa-muted">Server-verified access · Read-only project and automation overview</p><div class="mwa-status" id="mwaAccess" role="status">Admin permission যাচাই হচ্ছে…</div><div class="mwa-grid"><div class="mwa-stat"><span class="mwa-muted">মোট পরিকল্পিত Project</span><b id="mwaTotal">—</b></div><div class="mwa-stat"><span class="mwa-muted">USD Project</span><b id="mwaUsd">—</b></div><div class="mwa-stat"><span class="mwa-muted">BDT Project</span><b id="mwaBdt">—</b></div><div class="mwa-stat"><span class="mwa-muted">Execution readiness</span><b id="mwaReady">—</b></div></div><h3>Project Registry (সারাংশ)</h3><div class="mwa-list" id="mwaProjects">তথ্য লোড হয়নি।</div><h3>Worker Status</h3><div class="mwa-list" id="mwaWorkers">তথ্য লোড হয়নি।</div><h3>গত ৭ দিনের Task Queue</h3><div class="mwa-list" id="mwaTasks">তথ্য লোড হয়নি।</div><section id="mwaOwnerProfit" hidden><h3>Owner — Verified Income & Distributable Profit</h3><p class="mwa-muted">শুধু যাচাইকৃত settled payment ও evidence ledger থেকে হিসাব। প্রমাণ না থাকলে আয় ৳0 / Not verified।</p><div class="mwa-grid"><div class="mwa-stat"><span class="mwa-muted">BDT Settled Revenue</span><b id="mwaProfitGross">৳0</b></div><div class="mwa-stat"><span class="mwa-muted">BDT Distributable Net Profit</span><b id="mwaProfitNet">৳0</b></div><div class="mwa-stat"><span class="mwa-muted">Owner Allocation · 20%</span><b id="mwaProfitOwner">৳0</b></div><div class="mwa-stat"><span class="mwa-muted">Available Withdrawal</span><b id="mwaProfitWithdraw">৳0</b></div></div><div class="mwa-status" id="mwaProfitStatus">Verified evidence লোড হয়নি।</div><h3>Settlement Evidence (সর্বশেষ ৫০টি)</h3><div class="mwa-list" id="mwaProfitEvidence">কোনো প্রমাণ লোড হয়নি।</div></section><div class="mwa-status" id="mwaNote">এই প্যানেল শুধু সার্ভার থেকে অনুমোদিত তথ্য পড়ে। Worker Service চালু বা Project execution এখানে সক্রিয় করা হয় না।</div><button class="btn secondary" id="mwaRefresh" type="button">↻ নিরাপদে Refresh</button></div>';
   main.append(page);
  }
  function line(host,text){const el=document.createElement('div');el.className='mwa-row';el.textContent=text;host.append(el);}
@@ -51,6 +51,37 @@
    const th=$('mwaTasks');th.replaceChildren();
    (d.tasks_last_7_days||[]).forEach(t=>line(th,String(t.status)+': '+String(t.count)));
    if(!(d.tasks_last_7_days||[]).length)line(th,'গত ৭ দিনে কোনো Task নেই।');
+   const ownerPanel=$('mwaOwnerProfit');
+   if(ownerPanel){
+    const isOwner=role==='owner'||role==='OWNER';
+    ownerPanel.hidden=!isOwner;
+    if(isOwner){
+     const money=(value,currency='BDT')=>new Intl.NumberFormat('bn-BD',{style:'currency',currency,maximumFractionDigits:2}).format(Number(value||0));
+     try{
+      const profit=await client.rpc('owner_get_verified_profit_summary');
+      if(profit.error)throw profit.error;
+      const pd=profit.data||{},bdt=(pd.currency_totals||{}).BDT||{};
+      $('mwaProfitGross').textContent=money(bdt.settled_gross);
+      $('mwaProfitNet').textContent=money(bdt.distributable_net_profit);
+      $('mwaProfitOwner').textContent=money(bdt.owner_allocation);
+      $('mwaProfitWithdraw').textContent=money((pd.available_owner_withdrawal||{}).BDT);
+      $('mwaProfitStatus').textContent=pd.status==='VERIFIED'
+       ?'VERIFIED · '+String(bdt.evidence_count||0)+'টি settlement evidence; প্রতিটি record-এর hash/reference নিচে আছে।'
+       :'NOT VERIFIED · কোনো প্রমাণিত settlement নেই; বর্তমান আয় ও লাভ ৳0।';
+      const eh=$('mwaProfitEvidence');eh.replaceChildren();
+      (pd.evidence||[]).forEach(e=>line(eh,
+       String(e.recorded_at||'')+' · '+String(e.provider||'')+' · '+String(e.provider_transaction_ref||'')+
+       ' · Gross '+money(e.settled_gross,e.currency||'BDT')+
+       ' · Net '+money(e.distributable_net_profit,e.currency||'BDT')+
+       ' · Owner '+money(e.owner_allocation,e.currency||'BDT')+
+       ' · SHA-256 '+String(e.settlement_payload_sha256||'').slice(0,16)+'…'));
+      if(!(pd.evidence||[]).length)line(eh,'কোনো verified settlement evidence নেই।');
+     }catch(e){
+      $('mwaProfitStatus').textContent='Ledger/RPC এখনো উপলব্ধ নয়; migration ও access verification বাকি। কোনো আয় অনুমান করা হয়নি।';
+      $('mwaProfitEvidence').textContent='Not available — '+(e.message||String(e));
+     }
+    }
+   }
    $('mwaNote').textContent=d.note||'Control-plane status only. No worker execution is started by this dashboard.';
    return true;
   }catch(e){role='unknown';if(status)status.textContent='Server permission বা Registry RPC যাচাই ব্যর্থ: '+(e.message||String(e));return false;}
