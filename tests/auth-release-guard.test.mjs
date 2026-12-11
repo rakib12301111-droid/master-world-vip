@@ -4,18 +4,40 @@ import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("production login remains explicitly locked", async () => {
+test("production login is fail-closed and contains no privileged credential", async () => {
   const config = await read("../app/shared/config.js");
+  const auth = await read("../app/shared/auth.js");
   assert.match(config, /anonKey:\s*"(?:sb_publishable_[A-Za-z0-9_-]+)?"/);
   assert.doesNotMatch(config, /service_role|sb_secret_/i);
-  assert.match(config, /authReleaseEnabled:\s*false/);
+  assert.match(auth, /let authReleaseEnabled = false/);
+  assert.match(auth, /\/functions\/v1\/auth-release-status/);
+  assert.match(auth, /result\?\.authReleaseEnabled === true/);
+  assert.match(auth, /if \(!\(await refreshAuthRelease\(\)\)\)/);
+  assert.doesNotMatch(auth, /service_role|SUPABASE_SERVICE_ROLE_KEY/i);
 });
 
-test("browser authentication refuses release without explicit configuration", async () => {
+test("browser authentication refuses release when server status is missing or unavailable", async () => {
   const auth = await read("../app/shared/auth.js");
-  assert.match(auth, /config\.authReleaseEnabled === true && config\.url && config\.anonKey/);
-  assert.match(auth, /Authentication is not released yet/);
-  assert.doesNotMatch(auth, /service_role|SUPABASE_SERVICE_ROLE_KEY/i);
+  assert.match(auth, /authReleaseEnabled = false/);
+  assert.match(auth, /if \(submit\) submit\.disabled = true/);
+  assert.match(auth, /cache: "no-store"/);
+  assert.match(auth, /response\.ok && result\?\.authReleaseEnabled === true/);
+  assert.match(auth, /catch \{\s*authReleaseEnabled = false;/);
+});
+
+test("OWNER and ADMIN email inputs require explicit unlock to avoid saved-account autofill", async () => {
+  const owner = await read("../app/owner/index.html");
+  const admin = await read("../app/admin/index.html");
+  const auth = await read("../app/shared/auth.js");
+  for (const [role, html] of [["OWNER", owner], ["ADMIN", admin]]) {
+    assert.match(html, /autocomplete="off" readonly/);
+    assert.match(html, /data-enable-email/);
+    assert.match(html, new RegExp("Registered " + role + " email:"));
+    assert.doesNotMatch(html, /name="email"[^>]*value=/);
+  }
+  assert.match(auth, /emailInput\.readOnly = true/);
+  assert.match(auth, /enableEmail\.addEventListener\("click"/);
+  assert.match(auth, /emailInput\.readOnly = false/);
 });
 
 test("role gate validates the bearer token with Supabase Auth before role lookup", async () => {
