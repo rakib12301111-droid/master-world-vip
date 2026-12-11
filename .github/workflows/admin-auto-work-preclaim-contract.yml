@@ -7,6 +7,7 @@ on:
       - "app/shared/admin-auto-work-dispatch.mjs"
       - "scripts/ci/test-admin-auto-work-dispatch.mjs"
       - "supabase/proposals/admin_auto_work_typed_claim.sql"
+      - "scripts/verify-community-live-readiness.py"
       - ".github/workflows/admin-auto-work-preclaim-contract.yml"
   push:
     branches:
@@ -31,3 +32,8 @@ jobs:
           node-version: "22"
       - name: Verify fail-closed pre-claim and typed claim contract
         run: node scripts/ci/test-admin-auto-work-dispatch.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify production migration inventory remains unchanged
+        run: python scripts/verify-community-live-readiness.py
