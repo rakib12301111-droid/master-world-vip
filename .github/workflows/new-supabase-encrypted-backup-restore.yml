@@ -97,3 +97,5 @@ jobs:
           path: backup-output/
           retention-days: 7
           if-no-files-found: error
+
+# Trigger-only comment: no backup logic or secret handling changed.
