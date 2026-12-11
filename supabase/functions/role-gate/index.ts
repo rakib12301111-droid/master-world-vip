@@ -24,7 +24,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const authHeader = req.headers.get("Authorization") ?? "";
-  const token = authHeader.replace(/^Bearer\\s+/i, "");
+  const token = authHeader.replace(/^Bearer\s+/i, "");
   if (!token || token === authHeader) {
     return Response.json({ error: "Missing bearer token" }, { status: 401, headers: corsHeaders });
   }
