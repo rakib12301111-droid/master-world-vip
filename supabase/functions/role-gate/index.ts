@@ -1,8 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
-const allowedOrigin = Deno.env.get("APP_AUTH_ALLOWED_ORIGIN") ?? "";
+const configuredOrigin = Deno.env.get("APP_AUTH_ALLOWED_ORIGIN") ?? "";
+const allowedOrigins = new Set([
+  "https://master-world-vip-new.vercel.app",
+  ...(configuredOrigin ? [configuredOrigin] : []),
+]);
 const corsFor = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": allowedOrigin && origin === allowedOrigin ? allowedOrigin : "null",
+  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -11,7 +15,7 @@ const corsFor = (origin: string | null) => ({
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   const corsHeaders = corsFor(origin);
-  if (origin && (!allowedOrigin || origin !== allowedOrigin)) {
+  if (origin && !allowedOrigins.has(origin)) {
     return Response.json({ error: "Origin not allowed" }, { status: 403, headers: corsHeaders });
   }
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -32,15 +36,29 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Server configuration unavailable" }, { status: 503, headers: corsHeaders });
   }
 
+  const adminClient = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  // Fail closed: the same database flag is authoritative for both the browser
+  // status endpoint and this authenticated backend gate.
+  const { data: releaseEnabled, error: releaseError } = await adminClient.rpc("get_auth_release_enabled");
+  if (releaseError || releaseEnabled !== true) {
+    return Response.json(
+      {
+        error: releaseError ? "Release control unavailable" : "Authentication is not released",
+        code: releaseError ? "AUTH_RELEASE_CONTROL_UNAVAILABLE" : "AUTH_RELEASE_DISABLED",
+      },
+      { status: releaseError ? 503 : 423, headers: { ...corsHeaders, "Cache-Control": "no-store" } },
+    );
+  }
+
   const authClient = createClient(url, anonKey, { auth: { persistSession: false } });
   const { data: userData, error: userError } = await authClient.auth.getUser(token);
   if (userError || !userData.user) {
     return Response.json({ error: "Invalid or expired session" }, { status: 401, headers: corsHeaders });
   }
 
-  const adminClient = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const { data: roleRow, error: roleError } = await adminClient
     .from("user_roles")
     .select("role")
