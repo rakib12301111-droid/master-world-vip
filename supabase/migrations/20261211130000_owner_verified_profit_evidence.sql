@@ -91,6 +91,14 @@ begin
   if jsonb_typeof(coalesce(p_evidence_manifest,'{}'::jsonb)) <> 'object' then
     raise exception 'Evidence manifest must be a JSON object';
   end if;
+  if (coalesce(p_refunds,0)+coalesce(p_chargebacks,0)+coalesce(p_payment_fees,0)
+      +coalesce(p_direct_delivery_costs,0)+coalesce(p_operating_costs,0)
+      +coalesce(p_tax_legal_reserve,0)+coalesce(p_protected_member_liabilities,0)
+      +coalesce(p_required_refund_reserve,0)) > 0
+     and (jsonb_typeof(p_evidence_manifest->'deduction_evidence') <> 'array'
+       or jsonb_array_length(p_evidence_manifest->'deduction_evidence') = 0) then
+    raise exception 'Deduction evidence references are required when costs or reserves are recorded';
+  end if;
   if least(coalesce(p_refunds,0),coalesce(p_chargebacks,0),coalesce(p_payment_fees,0),
       coalesce(p_direct_delivery_costs,0),coalesce(p_operating_costs,0),
       coalesce(p_tax_legal_reserve,0),coalesce(p_protected_member_liabilities,0),
