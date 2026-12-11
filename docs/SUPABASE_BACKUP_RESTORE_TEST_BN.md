@@ -104,3 +104,40 @@ Workflow অনুযায়ী secret-গুলোর প্রয়োজন আ�
 Backup workflow encrypted artifact ও restore table-count report GitHub Actions artifact হিসেবে ৭ দিন রাখে। Artifact download করে GitHub-এর বাইরে নিরাপদ দীর্ঘমেয়াদি storage-এ কপি করুন; ৭ দিনের artifact-কে একমাত্র backup মনে করবেন না। Encryption passphrase আলাদা নিরাপদ জায়গায় রাখুন।
 
 Repository read access দিয়ে GitHub Secret-এর মান বা secret configured আছে কি না দেখা যায় না। GitHub Settings → Secrets and variables → Actions-এ secret names manually যাচাই করতে হবে; values প্রকাশ করবেন না। বিস্তারিত তালিকা: [DB Safety Execution Status](DB_SAFETY_EXECUTION_STATUS_BN.md)।
+
+## Update 2026-12-11 — GitHub Encrypted Artifact Backup (R2 ছাড়া)
+
+### যাচাইকৃত বর্তমান ব্যবস্থা
+
+- `.github/workflows/backup-restore-preview.yml` প্রতিদিন 08:30 Bangladesh time-এ চলে; `workflow_dispatch` দিয়েও হাতে চালানো যায়।
+- NEW project-এর Session Pooler থেকে full logical dump তৈরি করে AES-256-CBC/PBKDF2 দিয়ে encrypt করা হয়। Runner-এ plaintext dump সরিয়ে ফেলা হয়।
+- Encrypted backup আলাদা disposable PostgreSQL database-এ restore করে public table count এবং প্রতিটি public table-এর row count source-এর সঙ্গে তুলনা করা হয়।
+- NEW project remote migration history read-only inspect করা হয় এবং pending migration কেবল `supabase db push --dry-run --remote` দিয়ে preview করা হয়। Production migration apply করা হয় না।
+- R2 secrets চারটি একসঙ্গে configured না থাকলে R2 upload ধাপটি **Skipped** হয়; এটি failure নয়, আবার R2 backup সফল হওয়ার প্রমাণও নয়।
+- R2 ছাড়াও `actions/upload-artifact@v4` encrypted backup এবং non-secret verification reports GitHub Actions artifact হিসেবে রাখে। Workflow-এ `retention-days: 90` নির্দিষ্ট আছে।
+
+### 2026-12-11-এর বাস্তব প্রমাণ
+
+- GitHub Actions Run: `48786274786`
+- Commit: `63fee531db45b34e24ba4099ccdaa71580150c29`
+- Run conclusion: `success`; backup, decrypt/restore, migration-history inspection, migration dry-run preview এবং artifact upload ধাপ সফল।
+- Artifact: `master-world-vip-encrypted-backup-48786274786`
+- Artifact ID: `16523923356`; size: 423,116 bytes; GitHub API-তে `expired=false`; expiry: 2027-03-11 12:51:14 UTC।
+- Download করা ZIP-এর ভিতরে encrypted `master-world-vip.dump.enc`, source/restored table counts, source/restored row counts, `restore_verification.txt` এবং `restore_exclusions.txt` পাওয়া গেছে।
+- Restore verification report-এ `RESTORE_TABLE_COUNT_MATCH=PASS` এবং `RESTORE_PUBLIC_ROW_COUNTS_MATCH=PASS` আছে।
+- Disposable restore-এ Supabase-managed `pg_graphql`, `pg_cron` এবং `cron` schema objects বাদ দেওয়া হয়েছে; encrypted source backup-এ এগুলো বাদ দেওয়ার কোনো workflow filter প্রয়োগ করা হয়নি।
+
+### Retention ও খরচের সীমা
+
+- এই GitHub artifact স্থায়ী/চিরস্থায়ী backup নয়। বর্তমান artifact-এর নির্দিষ্ট expiry 2027-03-11; মেয়াদ শেষে GitHub এটি মুছে দিতে পারে।
+- Public repository-তে per-artifact retention সর্বোচ্চ 90 দিন। নতুন artifact-এর জন্য workflow-তে 90 দিন নির্দিষ্ট; পুরোনো artifact-এ পরিবর্তন retroactive নয়।
+- GitHub Actions artifact/log storage account-এর usage/limit-এর অধীন। এই আপডেটে কোনো paid plan, billing বা R2 resource চালু/পরিবর্তন করা হয়নি; অতিরিক্ত storage charge হবে না—এমন নিশ্চয়তাও দেওয়া হচ্ছে না।
+- 90 দিনের বেশি আলাদা off-site retention দরকার হলে OWNER-কে পরবর্তী storage পদ্ধতি অনুমোদন করতে হবে। R2 credentials chat/commit-এ নয়, GitHub Actions Secrets-এ রাখতে হবে।
+
+### Release gate
+
+**PASS:** এই run-এর encrypted artifact upload এবং disposable restore verification।
+
+**NOT CONFIGURED / SKIPPED:** Cloudflare R2 long-term copy।
+
+**NOT APPROVED:** Production migration apply। এই backup/restore success একা production migration approval নয়; migration order, RLS/RBAC, backup restore scope এবং আলাদা explicit approval gate বহাল থাকবে।
