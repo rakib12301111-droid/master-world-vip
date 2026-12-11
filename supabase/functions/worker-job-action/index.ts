@@ -92,6 +92,32 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Only a mapped MEMBER can update an assigned job" }, { status: 403, headers: corsHeaders });
   }
 
+  // Re-check entitlement for every heartbeat/submit/fail action; browser preflight is not an authorization boundary.
+  const now = new Date().toISOString();
+  const { data: entitlements, error: entitlementError } = await admin
+    .from("work_entitlements")
+    .select("id,plan_code,starts_at,ends_at,quota_limit,quota_used,payment_reference,payment_verified_at")
+    .eq("user_id", userData.user.id)
+    .eq("status", "active")
+    .lte("starts_at", now)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (entitlementError) {
+    return Response.json({ error: "Work entitlement verification unavailable" }, { status: 503, headers: corsHeaders });
+  }
+  const hasVerifiedPaidEntitlement = (entitlements ?? []).some((item: any) =>
+    item.plan_code === "PAID" &&
+    (!item.ends_at || Date.parse(item.ends_at) > Date.now()) &&
+    Number.isSafeInteger(Number(item.quota_limit)) &&
+    Number(item.quota_used) < Number(item.quota_limit) &&
+    Boolean(item.payment_reference) &&
+    Boolean(item.payment_verified_at)
+  );
+  if (!hasVerifiedPaidEntitlement) {
+    return Response.json({ error: "An active verified Paid Plan with remaining quota is required" }, { status: 403, headers: corsHeaders });
+  }
+
   const { data, error } = await admin
     .schema("mwvip_private")
     .rpc("worker_job_action", {
