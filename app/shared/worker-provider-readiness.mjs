@@ -1,9 +1,9 @@
 const MODULE_REQUIREMENTS = Object.freeze({
   ai_data_processing: ["AI_DATA_PROCESSING_PROVIDER_URL", "AI_DATA_PROCESSING_API_KEY"],
   ai_translation_documents: ["AI_TRANSLATION_PROVIDER_URL", "AI_TRANSLATION_API_KEY"],
-  pdf_automation: ["PDF_PROVIDER_URL", "PDF_PROVIDER_API_KEY"],
-  image_processing: ["IMAGE_PROVIDER_URL", "IMAGE_PROVIDER_API_KEY"],
-  website_monitoring_reporting: ["MONITORING_PROVIDER_URL", "MONITORING_PROVIDER_API_KEY"],
+  pdf_automation: ["PDF_PROVIDER_URL", "PDF_API_KEY"],
+  image_processing: ["IMAGE_PROVIDER_URL", "IMAGE_API_KEY"],
+  website_monitoring_reporting: ["MONITORING_PROVIDER_URL", "MONITORING_API_KEY"],
 });
 
 export function evaluateProviderReadiness({ workerEnabled, moduleEnabled, workType, env }) {
