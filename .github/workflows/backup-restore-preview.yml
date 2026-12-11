@@ -193,6 +193,7 @@ jobs:
           echo "Encrypted logical backup created; plaintext dump removed from the runner."
 
       - name: Decrypt backup inside isolated runner and restore to disposable test database
+        id: restore
         run: |
           set -euo pipefail
           openssl enc -d -aes-256-cbc -pbkdf2 \
@@ -206,20 +207,21 @@ jobs:
           PGPASSWORD=restore_test_only PGSSLMODE=disable createdb \
             --host=127.0.0.1 --port=5432 --username=supabase_admin \
             --template=template0 mwvip_restore_empty
-          # Skip only Supabase-managed pg_graphql extension creation in the isolated local restore.
+          # Skip Supabase-managed extensions that cannot be recreated in a non-postgres disposable database.
+          # pg_graphql and pg_cron are platform-managed; pg_cron additionally enforces cron.database_name=postgres.
           pg_restore --list backup/restore-test.dump > backup/restore-toc.list
           # Exclude every TOC entry mentioning the managed extension, regardless of
           # pg_restore's object-type label/version formatting. Verify exclusion
           # before restore so a future format change fails with a clear message.
-          grep -vi 'pg_graphql' backup/restore-toc.list > backup/restore-toc.filtered.list
-          if grep -qi 'pg_graphql' backup/restore-toc.filtered.list; then
-            echo "::error::Managed pg_graphql entry remains in filtered restore TOC."
-            grep -i 'pg_graphql' backup/restore-toc.filtered.list || true
+          grep -Evi 'pg_graphql|pg_cron' backup/restore-toc.list > backup/restore-toc.filtered.list
+          if grep -Eqi 'pg_graphql|pg_cron' backup/restore-toc.filtered.list; then
+            echo "::error::Managed pg_graphql/pg_cron entry remains in filtered restore TOC."
+            grep -Ei 'pg_graphql|pg_cron' backup/restore-toc.filtered.list || true
             exit 1
           fi
-          echo "Verified: pg_graphql TOC entries excluded from disposable restore."
+          echo "Verified: pg_graphql and pg_cron TOC entries excluded from disposable restore."
           PGPASSWORD=restore_test_only PGSSLMODE=disable pg_restore --host=127.0.0.1 --port=5432 --username=supabase_admin --dbname=mwvip_restore_empty --no-owner --no-acl --use-list=backup/restore-toc.filtered.list --exit-on-error backup/restore-test.dump
-          echo 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_graphql' > backup/restore_exclusions.txt
+          printf '%s\\n' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_graphql' 'RESTORE_SKIPPED_MANAGED_EXTENSION=pg_cron' > backup/restore_exclusions.txt
           PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty \
             -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')" \
             > backup/restored_public_table_count.txt
@@ -323,7 +325,11 @@ jobs:
           set -euo pipefail
           echo "BACKUP_REFERENCE=$BACKUP_REFERENCE"
           echo "RESTORE_TEST_REFERENCE=github-actions-run-${GITHUB_RUN_ID}"
-          echo "BACKUP_AND_RESTORE=success"
+          if [ "${{ steps.restore.outcome }}" = "success" ]; then
+            echo "BACKUP_AND_RESTORE=success"
+          else
+            echo "BACKUP_AND_RESTORE=failure"
+          fi
           echo "MIGRATION_PREVIEW=${MIGRATION_PREVIEW_OUTCOME:-not-run}"
           if [ "${MIGRATION_PREVIEW_OUTCOME:-}" = "success" ]; then
             echo "Migration preview passed. Production migrations were NOT applied by this workflow."
