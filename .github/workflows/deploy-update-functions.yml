@@ -1,70 +1,93 @@
-name: MASTER WORLD VIP - Deploy Secure Update Functions
+name: MASTER WORLD VIP - Guarded NEW Project Edge Function Deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "supabase/functions/**"
-      - "supabase/config.toml"
-      - ".github/workflows/deploy-update-functions.yml"
   workflow_dispatch:
+    inputs:
+      deploy_functions:
+        description: "Deploy reviewed Edge Functions to the NEW project"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+      deployment_confirmation:
+        description: "Type exactly DEPLOY-MASTER-WORLD-VIP-EDGE-FUNCTIONS to authorize deployment"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: master-world-vip-supabase-functions
+  group: master-world-vip-new-supabase-functions
   cancel-in-progress: false
 
 jobs:
-  deploy-update-functions:
+  deploy-new-project-functions:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate deployment secrets
+      - name: Preview only by default
+        if: inputs.deploy_functions != 'yes'
+        run: |
+          echo "Preview only. No Edge Functions were deployed."
+          echo "Target is NEW project arjgfuerunsxkonfkord; old Production project is excluded."
+
+      - name: Require exact deployment approval
+        if: inputs.deploy_functions == 'yes'
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: lztbbrzeuyjkuiyzrsxp
+          DEPLOYMENT_CONFIRMATION: ${{ inputs.deployment_confirmation }}
         run: |
           set -euo pipefail
+          test "$DEPLOYMENT_CONFIRMATION" = "DEPLOY-MASTER-WORLD-VIP-EDGE-FUNCTIONS" || {
+            echo "::error::Deployment blocked: exact approval phrase is required."
+            exit 1
+          }
 
+      - name: Validate NEW project deployment credentials
+        if: inputs.deploy_functions == 'yes' && inputs.deployment_confirmation == 'DEPLOY-MASTER-WORLD-VIP-EDGE-FUNCTIONS'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: arjgfuerunsxkonfkord
+        run: |
+          set -euo pipefail
           if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
             echo "::error::SUPABASE_ACCESS_TOKEN is not available (missing)."
             exit 1
           fi
-
           if [[ ! "$SUPABASE_ACCESS_TOKEN" =~ ^sbp_[A-Za-z0-9]+$ ]]; then
             echo "::error::Invalid Supabase Personal Access Token format."
             exit 1
           fi
-
-          if [ "$SUPABASE_PROJECT_REF" != "lztbbrzeuyjkuiyzrsxp" ]; then
-            echo "::error::Project ref does not match the approved project."
+          if [ "$SUPABASE_PROJECT_REF" != "arjgfuerunsxkonfkord" ]; then
+            echo "::error::Project ref does not match the approved NEW project."
             exit 1
           fi
+          echo "NEW project target verified; token value not printed."
 
       - name: Setup Supabase CLI
+        if: inputs.deploy_functions == 'yes' && inputs.deployment_confirmation == 'DEPLOY-MASTER-WORLD-VIP-EDGE-FUNCTIONS'
         uses: supabase/setup-cli@v1
         with:
           version: latest
 
-      - name: Deploy all MASTER WORLD VIP Edge Functions
+      - name: Deploy all MASTER WORLD VIP Edge Functions to NEW project only
+        if: inputs.deploy_functions == 'yes' && inputs.deployment_confirmation == 'DEPLOY-MASTER-WORLD-VIP-EDGE-FUNCTIONS'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: lztbbrzeuyjkuiyzrsxp
+          SUPABASE_PROJECT_REF: arjgfuerunsxkonfkord
         run: |
           set -euo pipefail
-
           for function_dir in supabase/functions/*/; do
             function_name="$(basename "$function_dir")"
-            echo "Deploying $function_name"
-
+            echo "Deploying $function_name to NEW project"
             supabase functions deploy "$function_name" --project-ref "$SUPABASE_PROJECT_REF" --yes
           done
 
       - name: Confirm deployment commands completed
-        run: |
-          echo "All configured MASTER WORLD VIP Edge Function deployment commands completed for the approved project."
+        if: inputs.deploy_functions == 'yes' && inputs.deployment_confirmation == 'DEPLOY-MASTER-WORLD-VIP-EDGE-FUNCTIONS'
+        run: echo "All configured Edge Function deployment commands completed for the NEW project only."
