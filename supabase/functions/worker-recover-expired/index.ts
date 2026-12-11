@@ -60,6 +60,6 @@ Deno.serve(async (req: Request) => {
     success: Boolean(result),
     recovered_retry: result?.recovered_retry ?? 0,
     exhausted_failed: result?.exhausted_failed ?? 0,
-    note: "Manual recovery only; no recurring scheduler is configured.",
+    note: "This endpoint performs manual recovery. The database cron scheduler independently runs expired-lease recovery every five minutes.",
   }, { headers: { ...headers, "Cache-Control": "no-store" } });
 });
