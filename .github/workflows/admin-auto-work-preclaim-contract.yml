@@ -6,7 +6,7 @@ on:
       - "app/shared/worker-provider-readiness.mjs"
       - "app/shared/admin-auto-work-dispatch.mjs"
       - "scripts/ci/test-admin-auto-work-dispatch.mjs"
-      - "supabase/migrations/20261211110000_admin_auto_work_typed_claim.sql"
+      - "supabase/proposals/admin_auto_work_typed_claim.sql"
       - ".github/workflows/admin-auto-work-preclaim-contract.yml"
   push:
     branches:
@@ -15,7 +15,7 @@ on:
       - "app/shared/worker-provider-readiness.mjs"
       - "app/shared/admin-auto-work-dispatch.mjs"
       - "scripts/ci/test-admin-auto-work-dispatch.mjs"
-      - "supabase/migrations/20261211110000_admin_auto_work_typed_claim.sql"
+      - "supabase/proposals/admin_auto_work_typed_claim.sql"
       - ".github/workflows/admin-auto-work-preclaim-contract.yml"
 
 permissions:
