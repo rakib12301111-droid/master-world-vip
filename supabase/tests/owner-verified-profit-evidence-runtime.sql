@@ -47,7 +47,7 @@ declare first_result jsonb; retry_result jsonb; evidence_id uuid; row_count inte
 begin
  first_result:=mwvip_private.post_verified_profit_evidence(
   '20000000-0000-4000-8000-000000000001',100,0,100,500,300,200,1000,500,
-  '{"settlement":[{"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],"costs":[{"ref":"synthetic-receipt-1"}]}'::jsonb,
+  '{"settlement":[{"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],"deduction_evidence":[{"ref":"synthetic-receipt-1","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}'::jsonb,
   'profit-evidence-test-0001');
  if (first_result->>'duplicate')::boolean then raise exception 'First insert unexpectedly duplicate'; end if;
  retry_result:=mwvip_private.post_verified_profit_evidence(
