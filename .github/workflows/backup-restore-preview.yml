@@ -206,10 +206,118 @@ jobs:
           PGPASSWORD=restore_test_only PGSSLMODE=disable createdb \
             --host=127.0.0.1 --port=5432 --username=supabase_admin \
             --template=template0 mwvip_restore_empty
+          # Supabase-managed pg_graphql can only be installed in the local service's
+          # postgres database. Exclude that managed extension entry from the disposable
+          # app-schema restore; the encrypted backup itself remains complete.
+          pg_restore --list backup/restore-test.dump > backup/restore-toc.list
+          grep -vE ' EXTENSION - pg_graphql$| COMMENT - EXTENSION pg_graphql          PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty \
+            -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')" \
+            > backup/restored_public_table_count.txt
+          SOURCE_PUBLIC_TABLES="$(cat backup/source_public_table_count.txt)"
+          RESTORED_PUBLIC_TABLES="$(cat backup/restored_public_table_count.txt)"
+          echo "Source public tables: $SOURCE_PUBLIC_TABLES"
+          echo "Restored public tables: $RESTORED_PUBLIC_TABLES"
+          [[ "$SOURCE_PUBLIC_TABLES" =~ ^[0-9]+$ && "$RESTORED_PUBLIC_TABLES" =~ ^[0-9]+$ ]]
+          test "$SOURCE_PUBLIC_TABLES" -eq "$RESTORED_PUBLIC_TABLES" || {
+            echo "::error::Restore verification failed: restored public table count does not match source."
+            exit 1
+          }
+          PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty -X -v ON_ERROR_STOP=1 -Atc "SELECT format('SELECT %L || chr(9) || count(*)::text FROM %I.%I;', tablename, schemaname, tablename) FROM pg_tables WHERE schemaname='public' ORDER BY tablename" | while IFS= read -r sql; do PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty -X -v ON_ERROR_STOP=1 -Atc "$sql"; done > backup/restored_public_row_counts.txt
+          diff -u backup/source_public_row_counts.txt backup/restored_public_row_counts.txt
+          echo "RESTORE_TABLE_COUNT_MATCH=PASS" | tee backup/restore_verification.txt
+          echo "RESTORE_PUBLIC_ROW_COUNTS_MATCH=PASS" | tee -a backup/restore_verification.txt
+          rm -f backup/restore-test.dump
+          echo "Restore schema-count verification passed in the disposable PostgreSQL service; production was not modified."
+
+      # NEW_SUPABASE_DB_URL belongs to the clean-rebuild project. Use that branch's migration chain,
+      # not the legacy main-branch migrations, for history inspection and dry-run preview.
+      - name: Checkout matching clean-rebuild migration source
+        uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+          path: clean-rebuild
+          fetch-depth: 0
+
+      - name: Inspect remote migration history without changing it
+        id: migration_history
+        run: |
+          set -euo pipefail
+          cd clean-rebuild
+          npx --yes supabase@latest migration list --remote "$SUPABASE_DB_URL"
+          echo "Read-only clean-rebuild migration history inspection complete; no history entries were changed."
+
+      - name: Preview all pending production migrations
+        id: migration_preview
+        run: |
+          set -euo pipefail
+          cd clean-rebuild
+          # --include-all is preview-only here: it resolves older pending versions without applying anything.
+          npx --yes supabase@latest db push --dry-run --include-all --remote "$SUPABASE_DB_URL"
+
+      - name: Copy encrypted backup to private Cloudflare R2 bucket when configured
+        if: ${{ always() && env.R2_ACCOUNT_ID != '' && env.R2_ACCESS_KEY_ID != '' && env.R2_SECRET_ACCESS_KEY != '' && env.R2_BUCKET != '' && steps.backup.outcome == 'success' }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ env.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ env.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes awscli
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          KEY="master-world-vip/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}/"
+          aws s3 cp backup/master-world-vip.dump.enc "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc" --endpoint-url "$ENDPOINT"
+          for report in source_public_table_count.txt restored_public_table_count.txt source_public_row_counts.txt restored_public_row_counts.txt restore_verification.txt restore_exclusions.txt; do
+            if [ -s "backup/$report" ]; then
+              aws s3 cp "backup/$report" "s3://${R2_BUCKET}/${KEY}$report" --endpoint-url "$ENDPOINT"
+            fi
+          done
+          echo "R2_BACKUP_UPLOAD=success; encrypted backup uploaded; available reports copied without credentials."
+
+      - name: Report long-term R2 storage configuration
+        if: ${{ steps.backup.outcome == 'success' && (env.R2_ACCOUNT_ID == '' || env.R2_ACCESS_KEY_ID == '' || env.R2_SECRET_ACCESS_KEY == '' || env.R2_BUCKET == '') }}
+        run: |
+          echo "::warning::Cloudflare R2 upload skipped: configure the four repository Actions secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET. No secret values are requested in chat."
+
+      - name: Upload encrypted backup and non-secret test report
+        if: always() && steps.backup.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: master-world-vip-encrypted-backup-${{ github.run_id }}
+          path: |
+            backup/master-world-vip.dump.enc
+            backup/source_public_table_count.txt
+            backup/restored_public_table_count.txt
+            backup/source_public_row_counts.txt
+            backup/restored_public_row_counts.txt
+            backup/restore_verification.txt
+            backup/restore_exclusions.txt
+          retention-days: 90
+          if-no-files-found: warn
+
+      - name: Print non-secret references for the migration approval record
+        if: always() && steps.backup.outcome == 'success'
+        env:
+          BACKUP_REFERENCE: ${{ steps.backup.outputs.backup_reference }}
+          MIGRATION_PREVIEW_OUTCOME: ${{ steps.migration_preview.outcome }}
+        run: |
+          set -euo pipefail
+          echo "BACKUP_REFERENCE=$BACKUP_REFERENCE"
+          echo "RESTORE_TEST_REFERENCE=github-actions-run-${GITHUB_RUN_ID}"
+          echo "BACKUP_AND_RESTORE=success"
+          echo "MIGRATION_PREVIEW=${MIGRATION_PREVIEW_OUTCOME:-not-run}"
+          if [ "${MIGRATION_PREVIEW_OUTCOME:-}" = "success" ]; then
+            echo "Migration preview passed. Production migrations were NOT applied by this workflow."
+          else
+            echo "Migration preview did not pass. This reference record is informational only; production migrations were NOT applied."
+          fi
+ \
+            backup/restore-toc.list > backup/restore-toc.filtered.list
           PGPASSWORD=restore_test_only PGSSLMODE=disable pg_restore \
             --host=127.0.0.1 --port=5432 --username=supabase_admin \
             --dbname=mwvip_restore_empty --no-owner --no-acl \
-            --exit-on-error backup/restore-test.dump
+            --use-list=backup/restore-toc.filtered.list --exit-on-error backup/restore-test.dump
+          echo "RESTORE_SKIPPED_MANAGED_EXTENSION=pg_graphql" > backup/restore_exclusions.txt
           PGPASSWORD=restore_test_only PGSSLMODE=disable psql -h 127.0.0.1 -U supabase_admin -d mwvip_restore_empty \
             -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')" \
             > backup/restored_public_table_count.txt
