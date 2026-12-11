@@ -58,6 +58,12 @@ expect_release_status false
 expect_status 423 "$OWNER_TOKEN" role-gate '{}' "OWNER blocked while Login Release OFF"
 expect_status 423 "$ADMIN_TOKEN" role-gate '{}' "ADMIN blocked while Login Release OFF"
 expect_status 423 "$MEMBER_TOKEN" role-gate '{}' "MEMBER blocked while Login Release OFF"
+expect_status 423 "$OWNER_TOKEN" owner-admin-permissions '{}' "OWNER permission API blocked while Login Release OFF"
+expect_status 423 "$ADMIN_TOKEN" admin-order-review '{}' "ADMIN order API blocked while Login Release OFF"
+expect_status 423 "$MEMBER_TOKEN" work-access-gate '{}' "MEMBER work API blocked while Login Release OFF"
+expect_status 423 "$MEMBER_TOKEN" worker-claim '{"lease_seconds":300}' "MEMBER worker claim blocked while Login Release OFF"
+expect_status 423 "$MEMBER_TOKEN" worker-job-action '{"job_id":"31000000-0000-4000-8000-000000000001","action":"heartbeat","lease_seconds":300}' "MEMBER worker action blocked while Login Release OFF"
+expect_status 423 "$MEMBER_TOKEN" customer-order-intake '{"request_id":"41000000-0000-4000-8000-000000000001","work_type":"document-processing","description":"Valid disposable request description for release gate."}' "Customer order intake blocked while Login Release OFF"
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "update mwvip_private.auth_release_control set auth_release_enabled=true, updated_at=now() where singleton=true;"
 expect_release_status true
 
