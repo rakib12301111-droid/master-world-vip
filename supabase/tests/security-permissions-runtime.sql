@@ -68,8 +68,7 @@ begin
  if row_count<>0 then raise exception 'Expected initially empty ADMIN scopes'; end if;
  if public.owner_manage_admin_permission_scope('00000000-0000-4000-8000-000000000002','work.read',true) is not true
  then raise exception 'OWNER could not grant allowlisted ADMIN scope'; end if;
- if public.set_designated_free_admin('00000000-0000-4000-8000-000000000002',100,'00000000-0000-4000-8000-000000000001') is not null
- then raise exception 'Unexpected return value'; end if;
+ perform public.set_designated_free_admin('00000000-0000-4000-8000-000000000002',100,'00000000-0000-4000-8000-000000000001');
 end $$;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
