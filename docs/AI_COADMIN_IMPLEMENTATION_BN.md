@@ -82,3 +82,29 @@ AI Co-Administrator-কে “LIVE” বলা যাবে কেবল যখ
 7. OWNER-এর independent account recovery ও final authority অক্ষুণ্ণ।
 
 এই Phase 2 পরিবর্তন readiness visibility ও CI safeguards যোগ করে; উপরের runtime completion criteria পূরণ করে না।
+
+
+## ৫. OWNER-এর বাস্তব Delegation — ১১ ডিসেম্বর ২০২৬
+
+OWNER ChatGPT-কে MASTER WORLD VIP সম্পূর্ণ নির্মাণ ও উন্নয়নের জন্য বিস্তৃত implementation delegation দিয়েছেন—code, database, security, integrations, testing, documentation এবং deployment-সহ; তবে কেবল সংযুক্ত provider-এর বাস্তব অনুমোদিত scope ও tool capability-এর মধ্যে।
+
+এই delegation-এর অর্থ:
+- AI অনুমোদিত প্রযুক্তিগত কাজ নিজে পরিকল্পনা, বাস্তবায়ন, পরীক্ষা এবং read-back verification করতে পারবে।
+- OWNER-এর account, legal ownership, recovery, অর্থ, identity বা final authority AI-এর কাছে transfer হয় না।
+- AI কোনো provider permission না থাকলে তা নিজে থেকে পেয়ে গেছে বলে দাবি করবে না; exact blocker জানাবে।
+- secret, password, OTP, private key বা one-time verification link chat, source code বা logs-এ নেওয়া যাবে না।
+- paid upgrade/new paid resource, অর্থ স্থানান্তর, ownership transfer এবং irreversible deletion-এর আগে সংশ্লিষ্ট operation-এর খরচ/প্রভাব জানিয়ে আলাদা OWNER confirmation নিতে হবে।
+- production auth/login/payment release কেবল সংশ্লিষ্ট acceptance tests PASS হলে চালু হবে।
+
+### ৬. ১১ ডিসেম্বরের connector update
+
+ChatGPT Supabase connector এখন MASTER-WORLD-VIP-NEW organization এবং project arjgfuerunsxkonfkord দেখতে পাচ্ছে; project ACTIVE_HEALTHY, PostgreSQL 17.12। এটি আগের project-visibility blocker-এর পরিবর্তন। Supabase-এর নতুন public-alpha scoped OAuth access project selection এবং connecting member-এর role enforce করতে পারে; তবে এই ChatGPT connector session-এ ওই exact scoped OAuth setting-এর UI/state স্বাধীনভাবে যাচাই হয়নি।
+
+Supabase Trusted Partner Database Token Access আলাদা private alpha/invite-only সুবিধা। এটি OAuth approval-এর সমার্থক নয় এবং RLS bypass করতে পারে; তাই MASTER WORLD VIP-এর জন্য এটিকে default বা shortcut হিসেবে enable করা হবে না।
+
+### ৭. CI failures to reconcile before merge
+
+- Referral reward checker currently expects a 15-minute scheduled cron while the actual processor workflow is intentionally manual-only; preserve Referral Bonus OFF and align the test with the safe manual-only policy.
+- AI Co-Administrator checker has a wording-only mismatch for the human OWNER authority statement; update the document/check so the intended OWNER-final-control policy is explicitly verified.
+- Helpline checker has a stale service-worker cache assertion (mwvip-pwa-v37) while the branch is at v38; update the assertion to the current version after confirming the branch source.
+- These are feature-branch CI failures. They do not invalidate the successful isolated PostgreSQL migration test or imply that production should be released.
