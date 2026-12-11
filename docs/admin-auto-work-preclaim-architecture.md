@@ -15,7 +15,7 @@ This change adds a tested orchestration contract and an unapplied SQL proposal f
 7. Worker verifies a real, reviewed handler is registered for the candidate work type.
 8. Only then may it call `worker_claim_admin_auto_work_job(p_work_type)`.
 9. The typed SQL RPC independently filters by `p_work_type`, applies existing budget/attempt/concurrency checks and uses `FOR UPDATE SKIP LOCKED`.
-10. The worker must execute the returned job with lease heartbeat, timeout, bounded output, idempotency and cost checks; then submit/fail using the existing finish RPC.
+10. The current Admin Auto Work schema does not yet implement worker identity, lease token, lease expiry, heartbeat, or expired-lease recovery. These must be added and tested before any real worker is allowed to claim. Once available, the worker must execute with lease heartbeat, timeout, bounded output, idempotency and cost checks; finish must verify the worker identity and lease token.
 
 ## Fail-closed behavior
 
