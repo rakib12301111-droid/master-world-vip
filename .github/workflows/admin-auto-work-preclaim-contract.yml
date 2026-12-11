@@ -1,0 +1,33 @@
+name: Admin Auto Work Pre-claim Contract
+
+on:
+  pull_request:
+    paths:
+      - "app/shared/worker-provider-readiness.mjs"
+      - "app/shared/admin-auto-work-dispatch.mjs"
+      - "scripts/ci/test-admin-auto-work-dispatch.mjs"
+      - "supabase/migrations/20261211110000_admin_auto_work_typed_claim.sql"
+      - ".github/workflows/admin-auto-work-preclaim-contract.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "app/shared/worker-provider-readiness.mjs"
+      - "app/shared/admin-auto-work-dispatch.mjs"
+      - "scripts/ci/test-admin-auto-work-dispatch.mjs"
+      - "supabase/migrations/20261211110000_admin_auto_work_typed_claim.sql"
+      - ".github/workflows/admin-auto-work-preclaim-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  preclaim-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify fail-closed pre-claim and typed claim contract
+        run: node scripts/ci/test-admin-auto-work-dispatch.mjs
