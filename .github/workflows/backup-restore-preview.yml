@@ -213,9 +213,9 @@ jobs:
           # Supabase-managed extensions and the pg_cron-owned schema are environment-specific.
           # The encrypted source backup remains complete; omit these managed objects only
           # from the disposable PostgreSQL restore, where pg_cron cannot be installed.
-          # Also omit every TOC object whose namespace is cron (including TABLE DATA cron.job).
-          grep -Evi 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)|SCHEMA - cron([[:space:]]|$)|^[0-9]+;[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]+[^[:space:]]+[[:space:]]+cron[[:space:]]' backup/restore-toc.list > backup/restore-toc.filtered.list
-          if grep -Ei 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)|SCHEMA - cron([[:space:]]|$)|^[0-9]+;[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]+[^[:space:]]+[[:space:]]+cron[[:space:]]' backup/restore-toc.filtered.list; then
+          # Omit every TOC entry with a cron schema reference, including multi-token descriptions such as TABLE DATA cron.job and FK CONSTRAINT cron.*.
+          grep -Evi 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)|SCHEMA - cron([[:space:]]|$)|^[0-9]+;.*[[:space:]]cron[[:space:]]' backup/restore-toc.list > backup/restore-toc.filtered.list
+          if grep -Ei 'EXTENSION - pg_(graphql|cron)([[:space:]]|$)|COMMENT - EXTENSION pg_(graphql|cron)([[:space:]]|$)|SCHEMA - cron([[:space:]]|$)|^[0-9]+;.*[[:space:]]cron[[:space:]]' backup/restore-toc.filtered.list; then
             echo "::error::Managed pg_graphql/pg_cron extension or cron-schema TOC entry remains in filtered restore list."
             exit 1
           fi
