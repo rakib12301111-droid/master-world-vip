@@ -115,6 +115,13 @@ for (const [path, role] of rolePages) {
   const html = read(path);
   assert.ok(html.includes('data-expected-role="' + role + '"'), role + " expected-role binding missing");
   assert.ok(!/name="email"[^>]*value=/.test(html), role + " login must not prefill a personal email");
+  if (role === "OWNER" || role === "ADMIN") {
+    assert.match(html, /autocomplete="off" readonly/, role + " email must not be browser-autofilled before explicit unlock");
+    assert.match(html, /data-enable-email/, role + " email must require an explicit unlock action");
+    assert.match(auth, /emailInput\.readOnly = true/);
+    assert.match(auth, /enableEmail\.addEventListener\("click"/);
+    assert.match(auth, /emailInput\.readOnly = false/);
+  }
   assert.ok(html.includes('type="submit" disabled'), role + " login must remain disabled");
   assert.match(html, /data-auth-status/, role + " status region missing");
   const dashboardHtml = read(path.replace("/index.html", "/dashboard.html"));
