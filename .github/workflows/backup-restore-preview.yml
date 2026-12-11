@@ -289,7 +289,7 @@ jobs:
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           KEY="master-world-vip/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}/"
           # Record the encrypted object's SHA-256 before upload; never upload plaintext.
-          sha256sum backup/master-world-vip.dump.enc > backup/master-world-vip.dump.enc.sha256
+          (cd backup && sha256sum master-world-vip.dump.enc > master-world-vip.dump.enc.sha256)
           aws s3 cp backup/master-world-vip.dump.enc "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc" --endpoint-url "$ENDPOINT"
           aws s3 cp backup/master-world-vip.dump.enc.sha256 "s3://${R2_BUCKET}/${KEY}master-world-vip.dump.enc.sha256" --endpoint-url "$ENDPOINT"
           for report in source_public_table_count.txt restored_public_table_count.txt source_public_row_counts.txt restored_public_row_counts.txt restore_verification.txt restore_exclusions.txt; do
@@ -356,6 +356,7 @@ jobs:
           name: master-world-vip-encrypted-backup-${{ github.run_id }}
           path: |
             backup/master-world-vip.dump.enc
+            backup/master-world-vip.dump.enc.sha256
             backup/source_public_table_count.txt
             backup/restored_public_table_count.txt
             backup/source_public_row_counts.txt
