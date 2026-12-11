@@ -32,6 +32,14 @@ jobs:
         run: |
           supabase start --exclude studio,storage-api,imgproxy,vector,logflare,supavisor
           supabase db reset
+      - name: Apply Login Release control migration to disposable local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/new-project-migrations/20261212143000_auth_release_control.sql
+          echo "LOCAL_AUTH_RELEASE_DEFAULT_OFF=PASS"
+
       - name: Start local Edge Functions with local-only credentials
         shell: bash
         run: |
@@ -57,7 +65,7 @@ jobs:
             code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/role-gate" \
               -H "apikey: $ANON_KEY" -H "Authorization: Bearer invalid-startup-probe" \
               -H "Content-Type: application/json" --data '{}' || true)"
-            if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            if [ "$code" = "423" ]; then
               {
                 echo "API_URL=$API_URL"
                 echo "DB_URL=$DB_URL"
