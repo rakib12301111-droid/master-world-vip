@@ -56,9 +56,9 @@ insert into public.work_entitlements(user_id,plan_code,status,starts_at,quota_li
 insert into public.customer_orders(id,order_code,work_type,work_class,description,currency,customer_amount,status,payment_status,assigned_member_id) values
  ('21000000-0000-4000-8000-000000000001','CI-WORK-001','document-processing','STANDARD_BDT','Disposable local worker integration task one.','BDT',100,'funded','verified',:'member_id'::uuid),
  ('21000000-0000-4000-8000-000000000002','CI-WORK-002','document-processing','STANDARD_BDT','Disposable local worker integration task two.','BDT',100,'funded','verified',:'member_id'::uuid);
-insert into public.worker_jobs(id,order_id,assigned_member_id,status,max_attempts) values
- ('31000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000001',:'member_id'::uuid,'queued',2),
- ('31000000-0000-4000-8000-000000000002','21000000-0000-4000-8000-000000000002',:'member_id'::uuid,'queued',2);
+insert into public.worker_jobs(id,order_id,assigned_member_id,status,max_attempts,priority) values
+ ('31000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000001',:'member_id'::uuid,'queued',2,100),
+ ('31000000-0000-4000-8000-000000000002','21000000-0000-4000-8000-000000000002',:'member_id'::uuid,'queued',2,50);
 SQL
 
 expect_json "$OWNER_TOKEN" role-gate '{}' '.role=="OWNER" and .permission_scopes==["*"]' "OWNER JWT and governance scope"
