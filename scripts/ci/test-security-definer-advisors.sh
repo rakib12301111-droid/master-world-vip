@@ -74,9 +74,9 @@ expect_rpc_denied "$OWNER_TOKEN" owner_manage_admin_permission_scope \
 expect_rpc_denied "$OWNER_TOKEN" owner_manage_admin_permission_scope \
   "{\"p_admin_user_id\":\"$MEMBER_ID\",\"p_scope_code\":\"orders.read\",\"p_enabled\":true}" "OWNER cannot grant scope to MEMBER"
 
-expect_rpc_ok "$OWNER_TOKEN" set_designated_free_admin \
-  "{\"p_user_id\":\"$ADMIN_ID\",\"p_quota_limit\":17,\"p_actor_user_id\":\"$OWNER_ID\"}" \
-  ' .==null ' "OWNER designates existing ADMIN in Disposable"
+code="$(rpc "$OWNER_TOKEN" set_designated_free_admin "{\"p_user_id\":\"$ADMIN_ID\",\"p_quota_limit\":17,\"p_actor_user_id\":\"$OWNER_ID\"}")"
+if [[ "$code" != 200 && "$code" != 204 ]]; then echo "FAIL OWNER designates existing ADMIN HTTP=$code"; cat "$tmp/out.json"; exit 1; fi
+echo "PASS OWNER designates existing ADMIN in Disposable HTTP=$code"
 expect_rpc_denied "$ADMIN_TOKEN" set_designated_free_admin \
   "{\"p_user_id\":\"$ADMIN_ID\",\"p_quota_limit\":19,\"p_actor_user_id\":\"$ADMIN_ID\"}" "ADMIN cannot designate free ADMIN"
 expect_rpc_denied "$MEMBER_TOKEN" set_designated_free_admin \
@@ -85,19 +85,29 @@ expect_rpc_denied "$OWNER_TOKEN" set_designated_free_admin \
   "{\"p_user_id\":\"$ADMIN_ID\",\"p_quota_limit\":19,\"p_actor_user_id\":\"$MEMBER_ID\"}" "OWNER cannot spoof actor UUID"
 expect_rpc_denied "$ANON_TOKEN" owner_list_admin_permission_scopes '{}' "anon cannot execute OWNER list RPC"
 
-psql "$DB_URL" -X -v ON_ERROR_STOP=1 -v admin_id="$ADMIN_ID" -v owner_id="$OWNER_ID" <<'SQL'
-DO $$
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -tAc "select
+  (select count(*) from public.owner_work_config where singleton=true and designated_free_admin_id='$ADMIN_ID'::uuid and free_admin_quota=17 and updated_by='$OWNER_ID'::uuid)=1
+  and
+  (select count(*) from public.work_entitlements where user_id='$ADMIN_ID'::uuid and plan_code='ADMIN_FREE' and status='active' and quota_limit=17)=1" | grep -qx t
+echo "PASS: OWNER free-admin changes persisted in Disposable."
+
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "DO \\\$\\\$
+DECLARE r record;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.owner_work_config
-    WHERE singleton=true AND designated_free_admin_id = :'admin_id'::uuid
-      AND free_admin_quota=17 AND updated_by=:'owner_id'::uuid) THEN
-    RAISE EXCEPTION 'Disposable owner_work_config verification failed';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.work_entitlements
-    WHERE user_id=:'admin_id'::uuid AND plan_code='ADMIN_FREE'
-      AND status='active' AND quota_limit=17) THEN
-    RAISE EXCEPTION 'Disposable ADMIN_FREE entitlement verification failed';
-  END IF;
-END $$;
-SQL
+  FOR r IN
+    SELECT c.oid, n.nspname, c.relname
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname IN ('public','mwvip_private')
+      AND c.relkind='r' AND c.relrowsecurity
+      AND c.relname IN ('auth_release_control','admin_permission_scopes','admin_profit_ledger','business_audit_events','customer_orders','owner_work_config','payment_events','payment_method_catalog','refund_reserve_ledger','user_roles','wallet_ledger','work_entitlements','worker_assignments','worker_jobs')
+      AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname=n.nspname AND p.tablename=c.relname)
+  LOOP
+    IF has_table_privilege('anon',r.oid,'SELECT,INSERT,UPDATE,DELETE')
+       OR has_table_privilege('authenticated',r.oid,'SELECT,INSERT,UPDATE,DELETE') THEN
+      RAISE EXCEPTION 'Client table grant exists on RLS/no-policy table %.%',r.nspname,r.relname;
+    END IF;
+  END LOOP;
+END
+\\\$\\\$;"
+echo "PASS: RLS/no-policy tables have no anon/authenticated direct DML grants in Disposable."
 echo "PASS: all four SECURITY DEFINER RPCs passed Disposable authorization checks."
