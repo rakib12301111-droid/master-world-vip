@@ -43,6 +43,16 @@ ADMIN_TOKEN="$(sign_in admin-sdef-ci@example.test)"
 MEMBER_TOKEN="$(sign_in member-sdef-ci@example.test)"
 ANON_TOKEN="$ANON_KEY"
 
+# Prove the direct Auth token endpoint issues a disposable JWT while the shared
+# application Login Release remains OFF, then prove the protected route rejects it.
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -tAc "select auth_release_enabled=false from mwvip_private.auth_release_control where singleton=true" | grep -qx t
+echo "PASS: disposable Login Release flag is OFF before direct Auth sign-in test."
+code="$(curl -sS -o "$tmp/role-gate.json" -w '%{http_code}' -X POST "$API_URL/functions/v1/role-gate" \
+  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $OWNER_TOKEN" \
+  -H "Content-Type: application/json" --data '{}')"
+if [[ "$code" != 423 ]]; then echo "FAIL direct Auth JWT must be blocked by app route while release OFF: HTTP=$code"; cat "$tmp/role-gate.json"; exit 1; fi
+echo "PASS: Auth-issued disposable JWT is blocked by role-gate HTTP=423 while Login Release OFF."
+
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -v owner_id="$OWNER_ID" -v admin_id="$ADMIN_ID" -v member_id="$MEMBER_ID" <<'SQL'
 insert into public.user_roles(user_id,role) values
   (:'owner_id'::uuid,'OWNER'),(:'admin_id'::uuid,'ADMIN'),(:'member_id'::uuid,'MEMBER');
