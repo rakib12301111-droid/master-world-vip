@@ -12,10 +12,13 @@
     .permission-panel{max-width:980px;margin:24px auto;padding:20px;border:1px solid #43516a;border-radius:16px;background:#101a2b}
     .admin-card{padding:16px;margin:14px 0;border:1px solid #43516a;border-radius:12px}
     .scope-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:14px 0}
-    .scope-item{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #43516a;border-radius:9px}
-    .scope-item input{width:18px;height:18px}
-    .scope-item button{margin-left:auto}
+    .scope-item{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px;border:1px solid #65758f;border-radius:9px;cursor:pointer;user-select:none}
+    .scope-item:focus-within{outline:2px solid #8db8ff;outline-offset:2px}
+    .scope-item input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;display:inline-block;flex:0 0 24px;width:24px;height:24px;min-width:24px;margin:0;accent-color:#62a7ff;cursor:pointer}
+    .scope-item input[type="checkbox"]:disabled{cursor:wait;opacity:.65}
+    .scope-item span{display:inline-block;line-height:1.45}
     .hint{color:#b8c3d5;line-height:1.6}
+    .scope-instructions{padding:12px 14px;border:1px solid #5576a5;border-radius:10px;background:#14243a;color:#e7efff}
     button{cursor:pointer}
   </style>
 </head>
@@ -24,6 +27,7 @@
   <p class="eyebrow">MASTER WORLD VIP · OWNER ONLY</p>
   <h1>ADMIN Permission Control</h1>
   <p class="hint">এখানে OWNER নির্দিষ্ট ADMIN-কে অনুমোদিত scope দিতে বা প্রত্যাহার করতে পারবেন। নতুন ADMIN-কে কোনো scope স্বয়ংক্রিয়ভাবে দেওয়া হয় না। প্রতিটি পরিবর্তন Supabase-এর OWNER-only policy দিয়ে যাচাই হয়।</p>
+  <p class="scope-instructions"><strong>Permission পরিবর্তন:</strong> প্রতিটি Scope-এর বাম পাশে দৃশ্যমান Checkbox-এ ট্যাপ করুন। টিক দিলে অনুমতি Grant হবে, টিক তুলে দিলে Revoke হবে। প্রতিটি পরিবর্তন সঙ্গে সঙ্গে Supabase-এ সংরক্ষণের চেষ্টা হবে; সফল/ব্যর্থ অবস্থা উপরের Status লাইনে দেখাবে। আলাদা Save বাটন নেই।</p>
   <p class="note" data-status role="status" aria-live="polite">OWNER session যাচাই হচ্ছে…</p>
   <section data-admin-list aria-live="polite"></section>
   <p class="hint">কোনো ADMIN তালিকায় না থাকলে Auth account ও user_roles mapping যাচাই করুন। অনুমতি প্রত্যাহার করলে পরবর্তী API অনুরোধে তা কার্যকর হবে।</p>
