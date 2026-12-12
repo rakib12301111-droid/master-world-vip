@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 -- This test runs only against an isolated PostgreSQL 17 service.
 insert into auth.users(id,email,raw_user_meta_data,created_at,confirmed_at,banned_until) values
  ('20000000-0000-4000-8000-000000000001','owner@example.invalid','{}',now(),now(),null),
