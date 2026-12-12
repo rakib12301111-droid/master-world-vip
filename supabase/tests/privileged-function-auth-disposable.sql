@@ -41,7 +41,7 @@ begin
  if not public.owner_manage_admin_permission_scope(
   '10000000-0000-4000-8000-000000000002','work.execute',true
  ) then raise exception 'OWNER could not grant work.execute'; end if;
- if not exists(select 1 from public.admin_permission_scopes
+ if not exists(select 1 from public.owner_list_admin_permission_scopes()
   where admin_user_id='10000000-0000-4000-8000-000000000002' and scope_code='work.execute'
   and granted_by='10000000-0000-4000-8000-000000000001') then
   raise exception 'OWNER grant attribution failed';
