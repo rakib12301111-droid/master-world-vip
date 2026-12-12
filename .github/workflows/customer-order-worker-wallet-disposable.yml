@@ -5,7 +5,7 @@ on:
     branches:
       - clean-rebuild-master-world-vip
     paths:
-      - "supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
+      - "supabase/migrations/20261210222503_customer_order_worker_wallet.sql"
       - "supabase/tests/customer-order-worker-wallet-runtime.sql"
       - "supabase/functions/worker-claim/**"
       - "supabase/functions/worker-job-action/**"
@@ -16,7 +16,7 @@ on:
     branches:
       - clean-rebuild-master-world-vip
     paths:
-      - "supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
+      - "supabase/migrations/20261210222503_customer_order_worker_wallet.sql"
       - "supabase/tests/customer-order-worker-wallet-runtime.sql"
       - "supabase/functions/worker-claim/**"
       - "supabase/functions/worker-job-action/**"
@@ -76,7 +76,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261201120000_customer_order_worker_wallet.sql"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261210222503_customer_order_worker_wallet.sql"
 
       - name: Run RLS, grants, worker lease, payment and immutable ledger tests
         shell: bash

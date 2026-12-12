@@ -1,0 +1,13 @@
+create index if not exists admin_permission_scopes_granted_by_idx on public.admin_permission_scopes (granted_by);
+create index if not exists admin_profit_ledger_owner_user_id_idx on public.admin_profit_ledger (owner_user_id);
+create index if not exists business_audit_events_actor_user_id_idx on public.business_audit_events (actor_user_id);
+create index if not exists customer_orders_created_by_idx on public.customer_orders (created_by);
+create index if not exists owner_work_config_designated_free_admin_id_idx on public.owner_work_config (designated_free_admin_id);
+create index if not exists owner_work_config_updated_by_idx on public.owner_work_config (updated_by);
+create index if not exists refund_reserve_ledger_source_order_id_idx on public.refund_reserve_ledger (source_order_id);
+create index if not exists wallet_ledger_account_user_id_fk_idx on public.wallet_ledger (account_user_id);
+create index if not exists work_entitlements_granted_by_idx on public.work_entitlements (granted_by);
+create index if not exists worker_assignments_assigned_by_idx on public.worker_assignments (assigned_by);
+create index if not exists worker_assignments_job_id_idx on public.worker_assignments (job_id);
+create index if not exists worker_assignments_order_id_idx on public.worker_assignments (order_id);
+create index if not exists worker_jobs_assigned_member_id_idx on public.worker_jobs (assigned_member_id);
