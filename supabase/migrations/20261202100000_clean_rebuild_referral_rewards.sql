@@ -3,6 +3,12 @@
 -- Rewards default OFF. Both Member and Owner rewards require confirmed funding.
 -- No production migration is performed by this file or its CI workflow.
 
+-- The private schema is required by the trigger function below. Create it here
+-- so a clean local reset does not depend on a later historical migration.
+create schema if not exists mwvip_private;
+revoke all on schema mwvip_private from public, anon, authenticated;
+grant usage on schema mwvip_private to service_role;
+
 create table if not exists public.member_referral_codes (
   user_id uuid primary key references auth.users(id) on delete cascade,
   code text not null unique check (code ~ '^MW[0-9A-F]{10}$'),

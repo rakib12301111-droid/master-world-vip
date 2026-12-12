@@ -1,8 +1,15 @@
--- Restrict the event-trigger helper to database administration only.
--- The ensure_rls event trigger remains enabled; application roles do not need RPC execution.
-REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM anon;
-REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM authenticated;
+-- Restrict the event-trigger helper to database administration only when
+-- that legacy helper exists in this database history. Clean rebuilds may not
+-- install the optional event-trigger helper at all.
+DO $acl$
+BEGIN
+  IF to_regprocedure('public.rls_auto_enable()') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC';
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM anon';
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM authenticated';
+  END IF;
+END
+$acl$;
 
 -- Keep the authenticated RPCs that implement the intended OWNER/ADMIN
 -- permission model. Their bodies validate auth.uid() and enforce role checks.
