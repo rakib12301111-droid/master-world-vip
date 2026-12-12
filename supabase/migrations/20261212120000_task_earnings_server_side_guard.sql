@@ -14,6 +14,55 @@ alter table public.admin_permission_scopes
     'subscriptions.read','wallet.read','integrations.read','international_income.read'
   ));
 
+-- Keep the SQL RPC allowlist aligned with the scope constraint above.
+create or replace function public.owner_manage_admin_permission_scope(
+  p_admin_user_id uuid,
+  p_scope_code text,
+  p_enabled boolean
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare target_role text;
+begin
+  if auth.uid() is null then
+    raise exception 'A verified OWNER session is required';
+  end if;
+  if not exists (
+    select 1 from public.user_roles
+    where user_id = auth.uid() and role = 'OWNER'
+  ) then
+    raise exception 'Only OWNER can manage ADMIN permission scopes';
+  end if;
+  if p_admin_user_id is null or p_scope_code is null or p_enabled is null then
+    raise exception 'Admin UUID, scope and enabled state are required';
+  end if;
+  if p_scope_code not in (
+    'work.read','work.execute','work.queue.manage',
+    'ads.read','ads.campaigns.manage','orders.read','orders.review',
+    'subscriptions.read','wallet.read','integrations.read','international_income.read'
+  ) then
+    raise exception 'Scope is not in the approved ADMIN allowlist';
+  end if;
+  select role into target_role from public.user_roles where user_id=p_admin_user_id;
+  if target_role is distinct from 'ADMIN' then
+    raise exception 'Permission scopes can only be assigned to an existing ADMIN';
+  end if;
+  if p_enabled then
+    insert into public.admin_permission_scopes(admin_user_id,scope_code,granted_by)
+    values(p_admin_user_id,p_scope_code,auth.uid())
+    on conflict(admin_user_id,scope_code) do update
+      set granted_by=excluded.granted_by,created_at=now();
+  else
+    delete from public.admin_permission_scopes
+      where admin_user_id=p_admin_user_id and scope_code=p_scope_code;
+  end if;
+  return p_enabled;
+end;
+$;
+
 -- Reassert the intended JWT-only RPC surface. PUBLIC and anon cannot invoke these
 -- SECURITY DEFINER functions; authenticated calls are validated against auth.uid().
 revoke all on function public.current_admin_permission_scopes() from public, anon;
