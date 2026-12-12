@@ -1,4 +1,3 @@
-\set ON_ERROR_STOP on
 -- Disposable-only fixtures for the three-role persistent queue foundation.
 insert into auth.users(id,email) values
  ('10000000-0000-4000-8000-000000000001','owner@example.invalid'),
