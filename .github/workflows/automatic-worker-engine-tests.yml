@@ -1,0 +1,25 @@
+name: Automatic Worker Engine — Free MVP Tests
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/automatic-worker-engine/**"
+      - ".github/workflows/automatic-worker-engine-tests.yml"
+  push:
+    branches:
+      - clean-rebuild-master-world-vip
+    paths:
+      - "supabase/functions/automatic-worker-engine/**"
+      - ".github/workflows/automatic-worker-engine-tests.yml"
+permissions:
+  contents: read
+jobs:
+  deno-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run deterministic task engine tests
+        run: deno test supabase/functions/automatic-worker-engine/lib_test.ts
