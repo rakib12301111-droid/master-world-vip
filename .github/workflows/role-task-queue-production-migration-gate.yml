@@ -47,7 +47,11 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: "^3"
-      - name: Install PostgreSQL client\n        run: |\n          sudo apt-get update\n          sudo apt-get install -y postgresql-client\n      - name: Verify pending migrations are exactly Referral, Task Queue and Earnings Guard
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Verify pending migrations are exactly Referral, Task Queue and Earnings Guard
         shell: bash
         run: |
           set -euo pipefail
