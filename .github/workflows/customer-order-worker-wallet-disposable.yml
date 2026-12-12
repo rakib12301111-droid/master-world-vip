@@ -88,3 +88,5 @@ jobs:
         run: |
           echo "PASS: tests used only the disposable PostgreSQL 17 service."
           echo "No Supabase project URL, production secret, external payment provider or live customer data was used."
+
+# Manual disposable validation rerun requested by OWNER; no production resources are targeted.
