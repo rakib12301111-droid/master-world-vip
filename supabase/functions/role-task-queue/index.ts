@@ -38,8 +38,9 @@ Deno.serve(async (req: Request) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "JSON body required" }, 400, headers); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Object body required" }, 400, headers);
-  const action = body.action;
-  if (!["list", "create", "claim", "submit", "review"].includes(action)) return json({ error: "Unsupported action" }, 400, headers);
+  const actionValue = body.action;
+  if (typeof actionValue !== "string" || !["list", "create", "claim", "submit", "review"].includes(actionValue)) return json({ error: "Unsupported action" }, 400, headers);
+  const action = actionValue;
 
   if (role === "ADMIN") {
     const needed = action === "claim" ? "work.execute" : "work.read";
@@ -70,9 +71,11 @@ Deno.serve(async (req: Request) => {
     const taskCode = typeof body.task_code === "string" ? body.task_code.trim().toUpperCase() : "";
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const description = typeof body.description === "string" ? body.description : "";
-    const eligibleRole = body.eligible_role;
+    const eligibleRoleValue = body.eligible_role;
+    if (typeof eligibleRoleValue !== "string" || !["OWNER", "ADMIN", "MEMBER"].includes(eligibleRoleValue)) return json({ error: "Invalid eligible role" }, 400, headers);
+    const eligibleRole = eligibleRoleValue;
     const skills = Array.isArray(body.required_skills) && body.required_skills.every(x => typeof x === "string" && x.length <= 40) ? body.required_skills.slice(0,20) : [];
-    if (!/^[A-Z0-9_-]{3,80}$/.test(taskCode) || title.length < 3 || title.length > 160 || description.length > 10000 || !["OWNER","ADMIN","MEMBER"].includes(eligibleRole)) return json({ error: "Invalid task details" }, 400, headers);
+    if (!/^[A-Z0-9_-]{3,80}$/.test(taskCode) || title.length < 3 || title.length > 160 || description.length > 10000) return json({ error: "Invalid task details" }, 400, headers);
     // Funding is deliberately not accepted from browser input. New tasks are always unfunded and zero-value.
     const { data, error } = await db.from("role_task_queue").insert({
       task_code: taskCode, title, description, eligible_role: eligibleRole, required_skills: skills,
