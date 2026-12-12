@@ -46,10 +46,10 @@ begin
   and granted_by='10000000-0000-4000-8000-000000000001') then
   raise exception 'OWNER grant attribution failed';
  end if;
- if public.set_designated_free_admin(
+ perform public.set_designated_free_admin(
   '10000000-0000-4000-8000-000000000002',25,
   '10000000-0000-4000-8000-000000000001'
- ) is distinct from null then null; end if;
+ );
 end $$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 do $$
