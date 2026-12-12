@@ -1,0 +1,86 @@
+name: Referral Rewards — Disposable PostgreSQL Safety Tests
+on:
+  pull_request:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - "supabase/migrations/20261202100000_clean_rebuild_referral_rewards.sql"
+      - "supabase/tests/referral-rewards-disposable.sql"
+      - ".github/workflows/referral-rewards-disposable.yml"
+  push:
+    branches: [clean-rebuild-master-world-vip]
+    paths:
+      - "supabase/migrations/20261202100000_clean_rebuild_referral_rewards.sql"
+      - "supabase/tests/referral-rewards-disposable.sql"
+      - ".github/workflows/referral-rewards-disposable.yml"
+permissions:
+  contents: read
+jobs:
+  disposable-referral:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mwvip_referral_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mwvip_referral_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:disposable-only-password@localhost:5432/mwvip_referral_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated Supabase-compatible fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          create extension if not exists pgcrypto;
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          create schema auth;
+          create schema mwvip_private;
+          create table auth.users(
+            id uuid primary key,
+            email text unique,
+            raw_user_meta_data jsonb not null default '{}'::jsonb,
+            created_at timestamptz not null default now(),
+            confirmed_at timestamptz,
+            banned_until timestamptz
+          );
+          create or replace function auth.uid() returns uuid
+          language sql stable as $$
+            select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+          $$;
+          create or replace function auth.role() returns text
+          language sql stable as $$
+            select nullif(current_setting('request.jwt.claim.role',true),'')
+          $$;
+          create table public.user_roles(
+            user_id uuid primary key references auth.users(id),
+            role text not null check(role in ('OWNER','ADMIN','MEMBER'))
+          );
+          create table public.profiles(
+            user_id uuid primary key references auth.users(id),
+            display_name text
+          );
+          create table public.wallet_ledger(
+            id uuid primary key default gen_random_uuid(),
+            amount numeric(14,2) not null,
+            source_type text not null,
+            idempotency_key text not null unique
+          );
+          grant usage on schema mwvip_private to service_role;
+          SQL
+      - name: Apply referral migration to disposable database only
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202100000_clean_rebuild_referral_rewards.sql
+      - name: Test attribution, role access, RLS and funding safeguards
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/referral-rewards-disposable.sql
+      - name: Confirm production isolation
+        run: |
+          echo "PASS: isolated PostgreSQL 17 only."
+          echo "No Supabase project credentials, production data, wallet credits or payment provider used."
