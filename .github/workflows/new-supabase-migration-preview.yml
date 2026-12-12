@@ -143,7 +143,8 @@ jobs:
             if not (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.admin_permission_scopes'::regclass) then raise exception 'ADMIN scope RLS not enabled and forced'; end if;
             if has_table_privilege('authenticated','public.admin_permission_scopes','SELECT') then raise exception 'authenticated can read ADMIN scope ledger'; end if;
             if not exists (select 1 from supabase_migrations.schema_migrations where version = '20261204073000') then raise exception 'ADMIN scope migration history missing'; end if;
-            if exists (select 1 from supabase_migrations.schema_migrations where version in ('20261210222503','20261202100000')) then raise exception 'Unrelated Wallet/Referral migration unexpectedly recorded'; end if;
+            if not exists (select 1 from supabase_migrations.schema_migrations where version = '20261210222503') then raise exception 'Expected existing Customer Order/Worker/Wallet migration history is missing'; end if;
+            if exists (select 1 from supabase_migrations.schema_migrations where version = '20261202100000') then raise exception 'Referral migration should remain pending until separately approved'; end if;
           end
           $verify$;
           select version from supabase_migrations.schema_migrations
@@ -154,7 +155,7 @@ jobs:
           where n.nspname='public' and c.relname='admin_permission_scopes';
           rollback;
           SQL
-          echo "PASS: live ADMIN scope objects and migration history verified read-only; Wallet/Referral migrations remain unapplied."
+          echo "PASS: live ADMIN scope objects verified read-only; existing Wallet migration history confirmed; Referral migration remains pending."
 
   apply-approved-migrations:
     name: Apply exact owner-approved migrations after all gates
