@@ -46,6 +46,8 @@ jobs:
           create table auth.users(id uuid primary key,email text unique);
           create table public.user_roles(user_id uuid primary key references auth.users(id),role text not null check(role in ('OWNER','ADMIN','MEMBER')));
           create table public.admin_permission_scopes(admin_user_id uuid not null,scope_code text not null,granted_by uuid not null,primary key(admin_user_id,scope_code));
+          grant usage on schema mwvip_private to service_role;
+          grant all on public.admin_permission_scopes to service_role;
           SQL
       - name: Apply queue migration to disposable database only
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261212090000_three_role_persistent_task_queues.sql
