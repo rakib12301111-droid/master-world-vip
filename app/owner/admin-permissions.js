@@ -6,17 +6,21 @@ const list = document.querySelector("[data-admin-list]");
 const signOut = document.querySelector("[data-sign-out]");
 const client = config.url && config.anonKey ? createClient(config.url, config.anonKey) : null;
 
+// OWNER-approved least-privilege UI: only these five read-only scopes are selectable.
+const approvedReadOnlyScopes = [
+  "work.read",
+  "ads.read",
+  "orders.read",
+  "subscriptions.read",
+  "integrations.read"
+];
+
 const labels = {
   "work.read": "Automatic Work · Read",
-  "work.queue.manage": "Automatic Work · Queue Manage",
   "ads.read": "Ads · Read",
-  "ads.campaigns.manage": "Ads · Campaign Manage",
   "orders.read": "Customer Orders · Read",
-  "orders.review": "Customer Orders · Review",
   "subscriptions.read": "Subscriptions · Read",
-  "wallet.read": "Wallet · Read",
-  "integrations.read": "App Connections · Read",
-  "international_income.read": "International Income · Read"
+  "integrations.read": "App Connections · Read"
 };
 
 function message(value) { status.textContent = value; }
@@ -44,12 +48,15 @@ async function loadInventory(session) {
     id.textContent = "User ID: " + admin.user_id;
     const scopeList = document.createElement("div");
     scopeList.className = "scope-list";
-    for (const scope of result.available_scopes) {
+    const available = new Set(result.available_scopes || []);
+    for (const scope of approvedReadOnlyScopes) {
+      if (!available.has(scope)) continue;
       const row = document.createElement("label");
       row.className = "scope-item";
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
-      checkbox.checked = admin.scopes.includes(scope);
+      checkbox.checked = (admin.scopes || []).includes(scope);
+      checkbox.setAttribute("aria-label", labels[scope]);
       checkbox.addEventListener("change", async () => {
         checkbox.disabled = true;
         message((checkbox.checked ? "Permission grant" : "Permission revoke") + " যাচাই হচ্ছে…");
@@ -74,11 +81,18 @@ async function loadInventory(session) {
         }
       });
       const text = document.createElement("span");
-      text.textContent = labels[scope] || scope;
+      text.textContent = labels[scope];
       row.append(checkbox, text);
       scopeList.append(row);
     }
-    card.append(title, id, scopeList);
+    if (!scopeList.children.length) {
+      const unavailable = document.createElement("p");
+      unavailable.className = "hint";
+      unavailable.textContent = "অনুমোদিত Read-only scope তালিকা API থেকে পাওয়া যায়নি; নিরাপত্তার জন্য কোনো পরিবর্তন দেখানো হচ্ছে না।";
+      card.append(title, id, unavailable);
+    } else {
+      card.append(title, id, scopeList);
+    }
     list.append(card);
   }
   message("OWNER session যাচাই হয়েছে · " + (result.admins?.length || 0) + " ADMIN account পাওয়া গেছে।");
