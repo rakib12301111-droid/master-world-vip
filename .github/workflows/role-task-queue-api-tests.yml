@@ -1,0 +1,45 @@
+name: Role Task Queue API Security Checks
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/role-task-queue/**"
+      - "app/shared/role-task-queue-ui.js"
+      - "app/shared/dashboard.js"
+      - ".github/workflows/role-task-queue-api-tests.yml"
+  push:
+    branches: [feature/role-task-queue-api-and-migration-gate]
+    paths:
+      - "supabase/functions/role-task-queue/**"
+      - "app/shared/role-task-queue-ui.js"
+      - "app/shared/dashboard.js"
+      - ".github/workflows/role-task-queue-api-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  type-and-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check authenticated Edge Function
+        run: deno check supabase/functions/role-task-queue/index.ts
+      - name: Verify server-side security invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          f=supabase/functions/role-task-queue/index.ts
+          grep -q 'auth.getUser(token)' "$f"
+          grep -q 'get_auth_release_enabled' "$f"
+          grep -q 'work.execute' "$f"
+          grep -q 'Only OWNER may review task submissions' "$f"
+          grep -q 'funding_status: "unfunded"' "$f"
+          grep -q 'reward_amount: 0' "$f"
+          grep -q 'No wallet, payment, or payout action' "$f"
+          ! grep -q 'SUPABASE_SERVICE_ROLE_KEY' app/shared/config.js
+          echo "PASS: API source contains auth, release, role/scope, owner-review and zero-funding guards."
