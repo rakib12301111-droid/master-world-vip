@@ -160,7 +160,7 @@ jobs:
   apply-approved-migrations:
     name: Apply exact owner-approved migrations after all gates
     needs: [preview-only, disposable-sql-validation]
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'APPLY-MASTER-WORLD-VIP-MIGRATIONS')
+    if: false # Legacy apply path disabled; use role-task-queue-production-migration-gate.yml with exact manual approval input.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
