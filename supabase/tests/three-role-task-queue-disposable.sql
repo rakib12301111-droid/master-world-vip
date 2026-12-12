@@ -1,15 +1,4 @@
--- Disposable-only fixtures for the three-role persistent queue foundation.
-insert into auth.users(id,email) values
- ('10000000-0000-4000-8000-000000000001','owner@example.invalid'),
- ('10000000-0000-4000-8000-000000000002','admin@example.invalid'),
- ('10000000-0000-4000-8000-000000000003','member@example.invalid');
-insert into public.user_roles(user_id,role) values
- ('10000000-0000-4000-8000-000000000001','OWNER'),
- ('10000000-0000-4000-8000-000000000002','ADMIN'),
- ('10000000-0000-4000-8000-000000000003','MEMBER');
-insert into public.admin_permission_scopes(admin_user_id,scope_code,granted_by)
- values ('10000000-0000-4000-8000-000000000002','work.read','10000000-0000-4000-8000-000000000001');
-
+-- Disposable-only tests for role queues, OWNER review and server-validated earnings.
 do $$
 declare t text;
 begin
@@ -43,51 +32,104 @@ values
 
 set role service_role;
 do $$
-declare r record;
+declare r record; member_task uuid;
 begin
  select * into r from mwvip_private.claim_role_task('10000000-0000-4000-8000-000000000001','OWNER');
  if r.task_code <> 'OWNER-001' then raise exception 'OWNER queue claim failed'; end if;
  select * into r from mwvip_private.claim_role_task('10000000-0000-4000-8000-000000000003','MEMBER');
  if r.task_code <> 'MEMBER-001' then raise exception 'MEMBER queue claim failed'; end if;
+ member_task := r.task_id;
+
+ delete from public.admin_permission_scopes
+  where admin_user_id='10000000-0000-4000-8000-000000000002' and scope_code='work.execute';
  begin
   perform * from mwvip_private.claim_role_task('10000000-0000-4000-8000-000000000002','ADMIN');
-  raise exception 'ADMIN claimed work without work.execute scope';
+  raise exception 'TEST_SENTINEL: ADMIN claimed without work.execute';
  exception when raise_exception then
-  if sqlerrm='ADMIN claimed work without work.execute scope' then raise; end if;
+  if sqlerrm like 'TEST_SENTINEL:%' then raise; end if;
   if position('work.execute' in sqlerrm)=0 then raise; end if;
  end;
  insert into public.admin_permission_scopes(admin_user_id,scope_code,granted_by)
  values ('10000000-0000-4000-8000-000000000002','work.execute','10000000-0000-4000-8000-000000000001');
  select * into r from mwvip_private.claim_role_task('10000000-0000-4000-8000-000000000002','ADMIN');
  if r.task_code <> 'ADMIN-001' then raise exception 'ADMIN claim after OWNER scope grant failed'; end if;
+
+ begin
+  insert into public.role_earnings_ledger(task_id,user_id,role_snapshot,amount,currency,funding_verified,approval_verified,payout_status)
+  values(member_task,'10000000-0000-4000-8000-000000000003','MEMBER',100,'BDT',true,true,'eligible_unpaid');
+  raise exception 'TEST_SENTINEL: premature earnings posted before OWNER review';
+ exception when raise_exception then
+  if sqlerrm like 'TEST_SENTINEL:%' then raise; end if;
+  if position('approved' in sqlerrm)=0 and position('OWNER' in sqlerrm)=0 then raise; end if;
+ end;
+
+ begin
+  insert into public.role_task_submissions(task_id,submitted_by,submitter_role,result_summary)
+  values(member_task,'10000000-0000-4000-8000-000000000003','ADMIN','Forged role submission');
+  raise exception 'TEST_SENTINEL: mismatched role submission accepted';
+ exception when raise_exception then
+  if sqlerrm like 'TEST_SENTINEL:%' then raise; end if;
+  if position('assigned task and role' in sqlerrm)=0 then raise; end if;
+ end;
+
+ insert into public.role_task_submissions(task_id,submitted_by,submitter_role,result_summary,evidence)
+ values(member_task,'10000000-0000-4000-8000-000000000003','MEMBER','Disposable result submitted','{"proof":"fixture-only"}');
+ if (select status from public.role_task_queue where id=member_task) <> 'submitted' then
+  raise exception 'Submission did not advance task state';
+ end if;
+
+ begin
+  update public.role_task_submissions
+   set review_status='approved',reviewed_by='10000000-0000-4000-8000-000000000002',reviewed_at=now()
+   where task_id=member_task;
+  raise exception 'TEST_SENTINEL: ADMIN reviewed task';
+ exception when raise_exception then
+  if sqlerrm like 'TEST_SENTINEL:%' then raise; end if;
+  if position('OWNER' in sqlerrm)=0 then raise; end if;
+ end;
+
+ update public.role_task_submissions
+  set review_status='approved',reviewed_by='10000000-0000-4000-8000-000000000001',
+      reviewed_at=now(),review_note='OWNER-approved disposable fixture'
+  where task_id=member_task;
+ if (select status from public.role_task_queue where id=member_task) <> 'approved' then
+  raise exception 'OWNER approval did not advance task state';
+ end if;
+
+ begin
+  insert into public.role_earnings_ledger(task_id,user_id,role_snapshot,amount,currency,funding_verified,approval_verified,payout_status)
+  values(member_task,'10000000-0000-4000-8000-000000000003', 'MEMBER',99,'BDT',false,false,'eligible_unpaid');
+  raise exception 'TEST_SENTINEL: mismatched earnings amount accepted';
+ exception when raise_exception then
+  if sqlerrm like 'TEST_SENTINEL:%' then raise; end if;
+  if position('match' in sqlerrm)=0 then raise; end if;
+ end;
+
+ insert into public.role_earnings_ledger(task_id,user_id,role_snapshot,amount,currency,funding_verified,approval_verified,payout_status)
+ values(member_task,'10000000-0000-4000-8000-000000000003','MEMBER',100,'BDT',false,false,'eligible_unpaid');
+ if not exists(select 1 from public.role_earnings_ledger where task_id=member_task
+  and funding_verified and approval_verified and payout_status='eligible_unpaid') then
+  raise exception 'Validated accrual evidence was not recorded';
+ end if;
+
+ begin
+  update public.role_earnings_ledger set amount=1 where task_id=member_task;
+  raise exception 'TEST_SENTINEL: earnings ledger update accepted';
+ exception when raise_exception then
+  if sqlerrm like 'TEST_SENTINEL:%' then raise; end if;
+  if position('append-only' in sqlerrm)=0 then raise; end if;
+ end;
+ begin
+  delete from public.role_earnings_ledger where task_id=member_task;
+  raise exception 'TEST_SENTINEL: earnings ledger delete accepted';
+ exception when raise_exception then
+  if sqlerrm like 'TEST_SENTINEL:%' then raise; end if;
+  if position('append-only' in sqlerrm)=0 then raise; end if;
+ end;
+
  if exists(select 1 from public.role_task_queue where task_code='MEMBER-UNFUNDED' and status<>'queued') then
   raise exception 'Unfunded task was claimed';
  end if;
- insert into public.role_task_submissions(task_id,submitted_by,submitter_role,result_summary)
- select id,'10000000-0000-4000-8000-000000000003','MEMBER','Disposable result submitted'
- from public.role_task_queue where task_code='MEMBER-001';
- update public.role_task_submissions set review_status='approved',
- reviewed_by='10000000-0000-4000-8000-000000000001',reviewed_at=now()
- where task_id=(select id from public.role_task_queue where task_code='MEMBER-001');
- insert into public.role_earnings_ledger(task_id,user_id,role_snapshot,amount,currency,funding_verified,approval_verified,payout_status)
- select q.id,q.assigned_user_id,q.eligible_role,q.reward_amount,q.currency,true,true,'eligible_unpaid'
- from public.role_task_queue q where q.task_code='MEMBER-001'
- and exists(select 1 from public.role_task_submissions s where s.task_id=q.id and s.review_status='approved');
- if (select count(*) from public.role_earnings_ledger)<>1 then raise exception 'Per-user accrual evidence not recorded'; end if;
 end $$;
 reset role;
-
-do $$
-begin
- begin
-  insert into public.role_earnings_ledger(task_id,user_id,role_snapshot,amount,currency,funding_verified,approval_verified,payout_status)
-  select id,'10000000-0000-4000-8000-000000000003','MEMBER',1,'BDT',false,false,'eligible_unpaid'
-  from public.role_task_queue where task_code='MEMBER-UNFUNDED';
-  raise exception 'Unfunded earnings were incorrectly made payable';
- exception when check_violation then null;
- end;
- if (select count(*) from public.role_earnings_ledger where payout_status='eligible_unpaid')<>1 then
-  raise exception 'Unexpected payable ledger count';
- end if;
-end $$;
-select 'PASS: role-separated persistent queues, OWNER/ADMIN/MEMBER claim, ADMIN work.execute gate, unfunded task exclusion, submission/review, private RLS/grants and per-user non-wallet accrual evidence.' as result;
+select 'PASS: OWNER/ADMIN/MEMBER role queues, ADMIN work.execute gate, funded-only claims, role-matched submissions, OWNER-only review, immutable validated accrual ledger, private RLS/grants.' as result;
