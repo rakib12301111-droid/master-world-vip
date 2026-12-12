@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { startMemberWorkerRuntime } from "./member-worker-runtime.js";
+import { renderRoleTaskQueue } from "./role-task-queue-ui.js";
 
 const config = window.MWVIP_SUPABASE_CONFIG ?? {};
 const expectedRole = document.body.dataset.expectedRole;
@@ -56,6 +57,8 @@ async function protectDashboard() {
   if (expectedRole === "MEMBER") {
     startMemberWorkerRuntime({ client, config, userId: session.user.id, show });
   }
+
+  await renderRoleTaskQueue({ client, role: expectedRole, permissionScopes: permissionScopes ?? [] });
 
   // UI visibility is not an authorization boundary; every data/action API must enforce scopes server-side.
   if (signOutButton) {

@@ -1,0 +1,112 @@
+name: Role Task Queue Production Migration Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_marker:
+        description: Type APPLY-MASTER-WORLD-VIP-MIGRATIONS exactly to authorize this isolated migration apply.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: master-world-vip-production-migrations
+  cancel-in-progress: false
+
+jobs:
+  preview-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.NEW_SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: clean-rebuild-master-world-vip
+      - name: Require exact approval marker and validate target identity
+        shell: bash
+        env:
+          APPROVAL_MARKER: ${{ inputs.approval_marker }}
+        run: |
+          set -euo pipefail
+          test "$APPROVAL_MARKER" = "APPLY-MASTER-WORLD-VIP-MIGRATIONS"
+          test -n "${DATABASE_URL:-}"
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse, unquote
+          expected = "arjgfuerunsxkonfkord"
+          u = urlparse(os.environ["DATABASE_URL"])
+          assert u.scheme in ("postgres", "postgresql")
+          assert (u.hostname or "").endswith(".pooler.supabase.com")
+          assert unquote(u.username or "") == "postgres." + expected
+          assert u.port == 5432 and u.path == "/postgres"
+          print("PASS: exact MASTER-WORLD-VIP-NEW target verified; credential hidden.")
+          PY
+      - uses: supabase/setup-cli@v3
+        with:
+          version: "^3"
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Verify pending migrations are exactly Referral, Task Queue and Earnings Guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db push --dry-run --include-all --remote="$DATABASE_URL" 2>&1 | tee "$RUNNER_TEMP/preview.txt"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          output = Path(os.environ["RUNNER_TEMP"] + "/preview.txt").read_text()
+          if "Would push these migrations:" not in output:
+              raise SystemExit("Cannot identify pending migration list; refusing apply.")
+          section = output.split("Would push these migrations:", 1)[1].split("Finished supabase db push.", 1)[0]
+          found = [line.strip().split()[-1] for line in section.splitlines() if line.strip() and ".sql" in line]
+          expected = [
+              "20261202100000_clean_rebuild_referral_rewards.sql",
+              "20261212090000_three_role_persistent_task_queues.sql",
+              "20261212120000_task_earnings_server_side_guard.sql",
+          ]
+          if found != expected:
+              raise SystemExit("Pending migration set differs from the exact approved three-file set; apply blocked.")
+          print("PASS: exact three-file pending set verified.")
+          PY
+      - name: Verify project remains the expected NEW Supabase project before apply
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "select current_database(), current_setting('transaction_read_only'), (select count(*) from supabase_migrations.schema_migrations where version in ('20261202100000','20261212090000','20261212120000'));" | tee "$RUNNER_TEMP/before.txt"
+          grep -q '^postgres|off|0$' "$RUNNER_TEMP/before.txt"
+      - name: Apply the three approved migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db push --include-all --remote="$DATABASE_URL"
+      - name: Read-only verify migration history, RLS and empty financial ledgers
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PGOPTIONS='-c default_transaction_read_only=on'
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          begin transaction read only;
+          do $verify$
+          begin
+            if (select count(*) from supabase_migrations.schema_migrations where version in ('20261202100000','20261212090000','20261212120000')) <> 3 then
+              raise exception 'Expected three migration history rows';
+            end if;
+            if to_regclass('public.role_task_queue') is null or to_regclass('public.role_task_submissions') is null or to_regclass('public.role_earnings_ledger') is null then
+              raise exception 'Role task queue tables missing';
+            end if;
+            if not (select relrowsecurity and relforcerowsecurity from pg_class where oid='public.role_task_queue'::regclass) then raise exception 'Queue RLS not forced'; end if;
+            if not (select relrowsecurity and relforcerowsecurity from pg_class where oid='public.role_task_submissions'::regclass) then raise exception 'Submission RLS not forced'; end if;
+            if not (select relrowsecurity and relforcerowsecurity from pg_class where oid='public.role_earnings_ledger'::regclass) then raise exception 'Earnings RLS not forced'; end if;
+            if (select count(*) from public.role_task_queue) <> 0 then raise exception 'Unexpected production tasks found'; end if;
+            if (select count(*) from public.role_task_submissions) <> 0 then raise exception 'Unexpected production submissions found'; end if;
+            if (select count(*) from public.role_earnings_ledger) <> 0 then raise exception 'Unexpected production earnings found'; end if;
+          end
+          $verify$;
+          select version from supabase_migrations.schema_migrations where version in ('20261202100000','20261212090000','20261212120000') order by version;
+          rollback;
+          SQL
