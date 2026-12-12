@@ -24,7 +24,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $owner$
 declare target_role text;
 begin
   if auth.uid() is null then
@@ -61,7 +61,7 @@ begin
   end if;
   return p_enabled;
 end;
-$;
+$owner$;
 
 -- Reassert the intended JWT-only RPC surface. PUBLIC and anon cannot invoke these
 -- SECURITY DEFINER functions; authenticated calls are validated against auth.uid().
